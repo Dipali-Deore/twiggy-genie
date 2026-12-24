@@ -5,6 +5,7 @@ import {
   loadCountsForVerification,
   loadDatabaseStateFromPostgres,
   runPostgresMigrations,
+  sanitizeDbError,
   seedPostgresFromOfficialDataset,
   syncTransactionDiffToPostgres,
   type MutableDbTables,
@@ -58,13 +59,40 @@ interface RawDish {
   rating: number;
 }
 
+const DEFAULT_DB_INIT_TIMEOUT_MS = 45_000;
+
+function parseDbInitTimeoutMs(): number {
+  const parsed = Number(process.env.DB_INIT_TIMEOUT_MS);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : DEFAULT_DB_INIT_TIMEOUT_MS;
+}
+
+async function withInitTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(`PostgreSQL initialization timed out after ${timeoutMs}ms.`));
+        }, timeoutMs);
+        timer.unref();
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 export class TwiggyDatabase {
   public state: DatabaseState;
   public restaurantById = new Map<string, Restaurant>();
   public dishById = new Map<string, Dish>();
   public dishesByRestaurant = new Map<string, Dish[]>();
   public mode: 'postgres' | 'json' = 'json';
+  public initStatus: 'idle' | 'initializing' | 'ready' | 'failed' = 'idle';
+  public initError: string | null = null;
   private initialized = false;
+  private initPromise: Promise<void> | null = null;
   private writeChain: Promise<void> = Promise.resolve();
 
   constructor() {
@@ -86,11 +114,13 @@ export class TwiggyDatabase {
 
     if (isPostgresConfigured()) {
       this.mode = 'postgres';
-      // Hydrated asynchronously via await db.init() before serving traffic
+      this.initStatus = 'idle';
+      // Hydrated asynchronously via await db.init() before serving API/MCP traffic
     } else {
       this.mode = 'json';
       this.loadAndSeedJson();
       this.initialized = true;
+      this.initStatus = 'ready';
     }
   }
 
@@ -100,29 +130,52 @@ export class TwiggyDatabase {
 
   public async init(): Promise<void> {
     if (this.initialized) return;
+    if (this.initPromise) return this.initPromise;
 
     if (isPostgresConfigured()) {
       this.mode = 'postgres';
-      await runPostgresMigrations();
-      const counts = await loadCountsForVerification();
-      if (counts.restaurants !== 120 || counts.dishes !== 3000) {
-        const seeded = await seedPostgresFromOfficialDataset();
-        console.info(
-          `[DB:PG] Seeded official dataset into PostgreSQL: ${seeded.restaurants_imported} restaurants (${seeded.closed_restaurants} closed, ${seeded.injection_flagged_restaurants} injection-flagged), ${seeded.dishes_imported} dishes.`
-        );
-      }
-      this.state = await loadDatabaseStateFromPostgres();
-      this.rebuildIndexes();
-      this.initialized = true;
-      console.info(
-        `[DB:PG] Runtime persistence active on PostgreSQL (${this.state.restaurants.length} restaurants, ${this.state.dishes.length} dishes, ${this.state.users.length} users, ${this.state.orders.length} orders).`
-      );
-      return;
+      this.initStatus = 'initializing';
+      this.initError = null;
+      const timeoutMs = parseDbInitTimeoutMs();
+
+      this.initPromise = withInitTimeout(
+        (async () => {
+          await runPostgresMigrations();
+          const counts = await loadCountsForVerification();
+          if (counts.restaurants !== 120 || counts.dishes !== 3000) {
+            const seeded = await seedPostgresFromOfficialDataset();
+            console.info(
+              `[DB:PG] Seeded official dataset into PostgreSQL: ${seeded.restaurants_imported} restaurants (${seeded.closed_restaurants} closed, ${seeded.injection_flagged_restaurants} injection-flagged), ${seeded.dishes_imported} dishes.`
+            );
+          }
+          this.state = await loadDatabaseStateFromPostgres();
+          this.rebuildIndexes();
+          this.initialized = true;
+          this.initStatus = 'ready';
+          this.initError = null;
+          console.info(
+            `[DB:PG] Runtime persistence active on PostgreSQL (${this.state.restaurants.length} restaurants, ${this.state.dishes.length} dishes, ${this.state.users.length} users, ${this.state.orders.length} orders).`
+          );
+        })(),
+        timeoutMs
+      ).catch((err) => {
+        const safeMessage = sanitizeDbError(err);
+        this.initStatus = 'failed';
+        this.initError = safeMessage;
+        console.error(`[DB:PG] Initialization failed: ${safeMessage}`);
+        throw new Error(safeMessage);
+      }).finally(() => {
+        this.initPromise = null;
+      });
+
+      return this.initPromise;
     }
 
     this.mode = 'json';
     this.loadAndSeedJson();
     this.initialized = true;
+    this.initStatus = 'ready';
+    this.initError = null;
   }
 
   private ensureDir(): void {
