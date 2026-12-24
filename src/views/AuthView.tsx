@@ -104,7 +104,8 @@ export function AuthView({ onAuthenticated, onNotify }: AuthViewProps) {
             : 'Launch evaluation profile'}
         </h1>
         <p className="mt-2 text-sm text-[#57534E]">
-          Session tokens are held in memory for isolated cart, order, and MCP access.
+          Session tokens are saved in this browser tab&apos;s session storage for isolated cart,
+          order, and MCP access.
         </p>
       </div>
 
