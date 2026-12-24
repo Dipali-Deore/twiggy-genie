@@ -8,10 +8,20 @@ import {
   Terminal,
   AlertCircle,
   CheckCircle2,
+  Loader2,
+  Square,
 } from 'lucide-react';
+import { ChatMarkdown } from '../components/ChatMarkdown';
+import { ChatRestaurantCards } from '../components/ChatRestaurantCards';
 import { OrderPreviewCard } from '../components/OrderPreviewCard';
 import { apiFetch, formatAllergenLabel, streamSse } from '../lib/api';
-import type { ChatMessage, OrderPreviewPayload, ToolTraceEntry, User } from '../types';
+import type {
+  ChatMessage,
+  ChatRestaurantCard,
+  OrderPreviewPayload,
+  ToolTraceEntry,
+  User,
+} from '../types';
 
 interface ChatViewProps {
   token: string | null;
@@ -38,6 +48,17 @@ const SUGGESTED_PROMPTS = [
   'Something nice',
 ];
 
+const TOOL_PHASE_LABELS: Record<string, string> = {
+  search_restaurants: 'Searching safe restaurants…',
+  get_menu: 'Checking menu & allergens…',
+  add_to_cart: 'Adding dish to cart…',
+  view_cart: 'Checking your cart…',
+  preview_order: 'Preparing order preview…',
+  place_order: 'Placing your order…',
+  track_order: 'Checking order status…',
+  cancel_order: 'Cancelling order…',
+};
+
 export function ChatView({
   token,
   user,
@@ -53,11 +74,22 @@ export function ChatView({
   const [streaming, setStreaming] = useState(false);
   const [liveTrace, setLiveTrace] = useState<ToolTraceEntry[]>([]);
   const [livePreview, setLivePreview] = useState<OrderPreviewPayload | null>(null);
+  const [liveRestaurants, setLiveRestaurants] = useState<ChatRestaurantCard[]>([]);
+  const [liveTotalMatches, setLiveTotalMatches] = useState<number>(0);
+  const [elapsedMs, setElapsedMs] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [expandedTraces, setExpandedTraces] = useState<Record<string, boolean>>({});
   const [placedOrdersByConf, setPlacedOrdersByConf] = useState<Record<string, string>>({});
   const [placingConfId, setPlacingConfId] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const activeAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      activeAbortRef.current?.abort();
+      activeAbortRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     if (!token) {
@@ -85,7 +117,19 @@ export function ChatView({
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, liveTrace, streaming]);
+  }, [messages, liveTrace, liveRestaurants, livePreview, streaming]);
+
+  useEffect(() => {
+    if (!streaming) {
+      setElapsedMs(0);
+      return;
+    }
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      setElapsedMs(Date.now() - started);
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [streaming]);
 
   const sendMessage = async (textOverride?: string) => {
     if (!token) {
@@ -99,6 +143,8 @@ export function ChatView({
     setErrorMsg(null);
     setLiveTrace([]);
     setLivePreview(null);
+    setLiveRestaurants([]);
+    setLiveTotalMatches(0);
     setStreaming(true);
 
     const optimisticUserMsg: ChatMessage = {
@@ -109,11 +155,17 @@ export function ChatView({
     };
     setMessages((prev) => [...prev, optimisticUserMsg]);
 
+    const abortController = new AbortController();
+    activeAbortRef.current = abortController;
+
     try {
       await streamSse('/api/chat', {
         method: 'POST',
         token,
         body: { message: text },
+        signal: abortController.signal,
+        timeoutMs: 65_000,
+        idleTimeoutMs: 30_000,
         onEvent: (event, data) => {
           if (event === 'tool_start') {
             const payload = data as { id: string; tool_name: string; arguments: Record<string, unknown> };
@@ -141,6 +193,15 @@ export function ChatView({
             if (['add_to_cart', 'place_order', 'cancel_order'].includes(entry.tool_name)) {
               onCartMutated();
             }
+          } else if (event === 'restaurants') {
+            const payload = data as {
+              restaurants?: ChatRestaurantCard[];
+              total_matches?: number;
+            };
+            if (Array.isArray(payload.restaurants)) {
+              setLiveRestaurants(payload.restaurants);
+              setLiveTotalMatches(payload.total_matches ?? payload.restaurants.length);
+            }
           } else if (event === 'preview') {
             setLivePreview(data as OrderPreviewPayload);
           } else if (event === 'done') {
@@ -148,6 +209,8 @@ export function ChatView({
             setMessages((prev) => [...prev, payload.message]);
             setLiveTrace([]);
             setLivePreview(null);
+            setLiveRestaurants([]);
+            setLiveTotalMatches(0);
             onCartMutated();
           } else if (event === 'error') {
             const err = data as { error?: string };
@@ -156,10 +219,21 @@ export function ChatView({
         },
       });
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to reach Genie agent.');
+      if (abortController.signal.aborted && !(err instanceof Error && err.message.includes('timed out'))) {
+        setErrorMsg('Request cancelled.');
+      } else {
+        setErrorMsg(err instanceof Error ? err.message : 'Unable to reach Genie agent.');
+      }
     } finally {
+      if (activeAbortRef.current === abortController) {
+        activeAbortRef.current = null;
+      }
       setStreaming(false);
     }
+  };
+
+  const handleStopStreaming = () => {
+    activeAbortRef.current?.abort();
   };
 
   const handleReset = async () => {
@@ -169,6 +243,8 @@ export function ChatView({
       setMessages([]);
       setLiveTrace([]);
       setLivePreview(null);
+      setLiveRestaurants([]);
+      setLiveTotalMatches(0);
       setErrorMsg(null);
     } catch {
       // ignore
@@ -196,6 +272,17 @@ export function ChatView({
       setPlacingConfId(null);
     }
   };
+
+  const handleSelectRestaurant = (r: ChatRestaurantCard) => {
+    void sendMessage(`Show safe dishes from ${r.name} (${r.id})`);
+  };
+
+  const activeRunningTool = [...liveTrace].reverse().find((t) => t.result_summary === 'Running…');
+  const activePhaseLabel = activeRunningTool
+    ? TOOL_PHASE_LABELS[activeRunningTool.tool_name] ?? `Running ${activeRunningTool.tool_name}…`
+    : liveTrace.length > 0
+      ? 'Putting together a concise reply…'
+      : 'Understanding your request…';
 
   if (!user || !token) {
     return (
@@ -338,10 +425,20 @@ export function ChatView({
                       </div>
                     )}
 
-                    {/* Assistant Response */}
-                    <div className="rounded-md border border-[#E6E0D5] bg-white px-5 py-4 text-sm leading-relaxed text-[#1C1917] whitespace-pre-wrap">
-                      {msg.text}
+                    {/* Assistant Response (Markdown) */}
+                    <div className="rounded-md border border-[#E6E0D5] bg-white px-5 py-4">
+                      <ChatMarkdown text={msg.text} />
                     </div>
+
+                    {/* Compact Restaurant Cards (top 3 initially) */}
+                    {msg.restaurants && msg.restaurants.length > 0 && (
+                      <ChatRestaurantCards
+                        restaurants={msg.restaurants}
+                        totalMatches={msg.total_restaurant_matches}
+                        disabled={streaming}
+                        onSelectRestaurant={handleSelectRestaurant}
+                      />
+                    )}
 
                     {/* Inline Order Preview Card */}
                     {msg.preview_card && (
@@ -359,24 +456,67 @@ export function ChatView({
             </div>
           ))}
 
-          {/* Live tool execution indicator */}
+          {/* Live AI processing indicator */}
           {streaming && (
-            <div className="max-w-3xl space-y-3">
+            <div className="max-w-3xl space-y-3" role="status" aria-live="polite">
               <div className="rounded-md border border-[#E6E0D5] bg-[#F2EFE9]/80 px-4 py-3 text-xs">
-                <p className="font-medium text-[#1C1917]">
-                  Working with Twiggy Genie MCP tools…
-                </p>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 font-medium text-[#1C1917]">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C2410C]" />
+                    <span>{activePhaseLabel}</span>
+                    <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+                      <span className="h-1 w-1 animate-pulse rounded-full bg-[#C2410C]" />
+                      <span className="h-1 w-1 animate-pulse rounded-full bg-[#C2410C] [animation-delay:150ms]" />
+                      <span className="h-1 w-1 animate-pulse rounded-full bg-[#C2410C] [animation-delay:300ms]" />
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <span className="font-mono text-[11px] text-[#78716C] tabular-nums">
+                      {(elapsedMs / 1000).toFixed(1)}s
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleStopStreaming}
+                      className="inline-flex items-center gap-1 rounded border border-[#E6E0D5] bg-white px-2 py-0.5 text-[11px] font-medium text-[#57534E] hover:border-[#B91C1C] hover:text-[#B91C1C]"
+                    >
+                      <Square className="h-2.5 w-2.5 fill-current" />
+                      Stop
+                    </button>
+                  </div>
+                </div>
                 {liveTrace.length > 0 && (
-                  <ul className="mt-2 space-y-1.5">
-                    {liveTrace.map((t) => (
-                      <li key={t.id} className="flex items-center justify-between gap-2 text-[#57534E]">
-                        <span className="font-mono text-[#1C1917]">{t.tool_name}</span>
-                        <span className="truncate">{t.result_summary}</span>
-                      </li>
-                    ))}
+                  <ul className="mt-2.5 space-y-1.5 border-t border-[#E6E0D5] pt-2">
+                    {liveTrace.map((t) => {
+                      const isRunning = t.result_summary === 'Running…';
+                      return (
+                        <li
+                          key={t.id}
+                          className="flex items-center justify-between gap-2 text-[#57534E]"
+                        >
+                          <span className="inline-flex min-w-0 items-center gap-1.5 font-mono text-[#1C1917]">
+                            {isRunning ? (
+                              <Loader2 className="h-3 w-3 shrink-0 animate-spin text-[#C2410C]" />
+                            ) : t.ok ? (
+                              <CheckCircle2 className="h-3 w-3 shrink-0 text-[#15803D]" />
+                            ) : (
+                              <AlertCircle className="h-3 w-3 shrink-0 text-[#B91C1C]" />
+                            )}
+                            <span className="truncate">{t.tool_name}</span>
+                          </span>
+                          <span className="truncate text-[11px]">{t.result_summary}</span>
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
               </div>
+              {liveRestaurants.length > 0 && (
+                <ChatRestaurantCards
+                  restaurants={liveRestaurants}
+                  totalMatches={liveTotalMatches}
+                  disabled
+                />
+              )}
               {livePreview && (
                 <OrderPreviewCard
                   preview={livePreview}
