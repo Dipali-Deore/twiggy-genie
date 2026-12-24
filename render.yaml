@@ -1,0 +1,31 @@
+# Render Blueprint — Twiggy Genie Backend API + Remote MCP Server (/mcp)
+services:
+  - type: web
+    name: twiggy-genie-backend
+    runtime: node
+    plan: starter
+    region: singapore
+    # Include devDependencies so tsx is available for startCommand & seed scripts
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npx tsx server.ts
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: PG_SSL
+        value: "true"
+      - key: APP_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: MCP_ALLOWED_ORIGINS
+        sync: false
