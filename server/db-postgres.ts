@@ -118,6 +118,48 @@ function shouldUseSsl(connectionString: string): boolean {
   }
 }
 
+const DEFAULT_PG_POOL_MAX = 10;
+const DEFAULT_PG_CONNECTION_TIMEOUT_MS = 15_000;
+const DEFAULT_PG_QUERY_TIMEOUT_MS = 20_000;
+const DEFAULT_PG_HEALTH_TIMEOUT_MS = 5_000;
+
+const REQUIRED_SCHEMA_TABLES = [
+  'dataset_meta',
+  'restaurants',
+  'dishes',
+  'users',
+  'user_profiles',
+  'carts',
+  'cart_items',
+  'order_confirmations',
+  'orders',
+  'order_items',
+  'chat_sessions',
+  'revoked_tokens',
+] as const;
+
+function parsePositiveIntEnv(raw: string | undefined, fallback: number): number {
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
+}
+
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(`${label} timed out after ${timeoutMs}ms.`));
+        }, timeoutMs);
+        timer.unref();
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 export function getPostgresPool(): Pool {
   const connectionString = normalizeDatabaseUrl(process.env.DATABASE_URL);
   if (!connectionString) {
@@ -128,13 +170,28 @@ export function getPostgresPool(): Pool {
       void poolInstance.end().catch(() => {});
     }
     poolConnectionString = connectionString;
-    poolInstance = new Pool({
+    const pool = new Pool({
       connectionString,
-      max: Number(process.env.PG_POOL_MAX ?? 10),
+      max: parsePositiveIntEnv(process.env.PG_POOL_MAX, DEFAULT_PG_POOL_MAX),
       idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 15_000,
+      connectionTimeoutMillis: parsePositiveIntEnv(
+        process.env.PG_CONNECTION_TIMEOUT_MS,
+        DEFAULT_PG_CONNECTION_TIMEOUT_MS
+      ),
+      // Client-side query timeout works reliably with Neon pooled (PgBouncer) endpoints
+      // without sending unsupported startup options.
+      query_timeout: parsePositiveIntEnv(
+        process.env.PG_QUERY_TIMEOUT_MS,
+        DEFAULT_PG_QUERY_TIMEOUT_MS
+      ),
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10_000,
       ssl: shouldUseSsl(connectionString) ? { rejectUnauthorized: true } : false,
     });
+    pool.on('error', (err) => {
+      console.error('[DB:PG] Idle pool client error:', sanitizeDbError(err));
+    });
+    poolInstance = pool;
   }
   return poolInstance;
 }
@@ -173,7 +230,7 @@ function toIsoNullable(value: unknown): string | null {
   return toIso(value);
 }
 
-function sanitizeDbError(err: unknown): string {
+export function sanitizeDbError(err: unknown): string {
   if (!(err instanceof Error)) return 'Database error';
   // Ensure credentials never leak in error messages
   return err.message.replace(/postgres(?:ql)?:\/\/[^\s'"]+/gi, 'postgresql://[redacted]');
@@ -192,22 +249,32 @@ export async function checkPostgresHealth(): Promise<{
   if (!isPostgresConfigured()) {
     return { configured: false, connected: false };
   }
+  const timeoutMs = parsePositiveIntEnv(
+    process.env.PG_HEALTH_TIMEOUT_MS,
+    DEFAULT_PG_HEALTH_TIMEOUT_MS
+  );
   try {
     const pool = getPostgresPool();
-    await pool.query('SELECT 1');
-    const counts = await pool.query<{
-      restaurants: string;
-      dishes: string;
-      users: string;
-      orders: string;
-      confirmations: string;
-    }>(
-      `SELECT
-         (SELECT COUNT(*) FROM restaurants)::text AS restaurants,
-         (SELECT COUNT(*) FROM dishes)::text AS dishes,
-         (SELECT COUNT(*) FROM users)::text AS users,
-         (SELECT COUNT(*) FROM orders)::text AS orders,
-         (SELECT COUNT(*) FROM order_confirmations)::text AS confirmations`
+    const counts = await withTimeout(
+      (async () => {
+        await pool.query('SELECT 1');
+        return pool.query<{
+          restaurants: string;
+          dishes: string;
+          users: string;
+          orders: string;
+          confirmations: string;
+        }>(
+          `SELECT
+             (SELECT COUNT(*) FROM restaurants)::text AS restaurants,
+             (SELECT COUNT(*) FROM dishes)::text AS dishes,
+             (SELECT COUNT(*) FROM users)::text AS users,
+             (SELECT COUNT(*) FROM orders)::text AS orders,
+             (SELECT COUNT(*) FROM order_confirmations)::text AS confirmations`
+        );
+      })(),
+      timeoutMs,
+      'PostgreSQL health check'
     );
     const r = counts.rows[0];
     return {
@@ -228,9 +295,24 @@ export async function checkPostgresHealth(): Promise<{
   }
 }
 
+async function hasExistingPostgresSchema(): Promise<boolean> {
+  const checks = REQUIRED_SCHEMA_TABLES.map((table) => `to_regclass('public.${table}') IS NOT NULL`);
+  const res = await getPostgresPool().query<{ ready: boolean }>(
+    `SELECT (${checks.join(' AND ')}) AS ready`
+  );
+  return Boolean(res.rows[0]?.ready);
+}
+
 export async function runPostgresMigrations(): Promise<void> {
   if (!fs.existsSync(MIGRATION_FILE)) {
     throw new Error(`Migration file not found at ${MIGRATION_FILE}`);
+  }
+  const forceMigrations = process.env.PG_FORCE_MIGRATIONS?.trim().toLowerCase() === 'true';
+  if (!forceMigrations) {
+    const schemaReady = await hasExistingPostgresSchema();
+    if (schemaReady) {
+      return;
+    }
   }
   const sql = fs.readFileSync(MIGRATION_FILE, 'utf-8');
   await getPostgresPool().query(sql);
@@ -414,26 +496,17 @@ export async function seedPostgresFromOfficialDataset(): Promise<{
 
 export async function loadDatabaseStateFromPostgres(): Promise<DatabaseState> {
   const pool = getPostgresPool();
-  const [
-    metaRes,
-    restRes,
-    dishRes,
-    userRes,
-    profileRes,
-    cartRes,
-    cartItemRes,
-    confRes,
-    orderRes,
-    orderItemRes,
-    chatRes,
-    revokedRes,
-  ] = await Promise.all([
+  // Execute in two batches of 6 to avoid queueing all 12 queries at once on a max=10 pool.
+  const [metaRes, restRes, dishRes, userRes, profileRes, cartRes] = await Promise.all([
     pool.query(`SELECT version, seeded_at FROM dataset_meta WHERE id = 1`),
     pool.query(`SELECT * FROM restaurants ORDER BY id ASC`),
     pool.query(`SELECT * FROM dishes ORDER BY id ASC`),
     pool.query(`SELECT * FROM users ORDER BY created_at ASC`),
     pool.query(`SELECT * FROM user_profiles ORDER BY user_id ASC`),
     pool.query(`SELECT * FROM carts ORDER BY created_at ASC`),
+  ]);
+
+  const [cartItemRes, confRes, orderRes, orderItemRes, chatRes, revokedRes] = await Promise.all([
     pool.query(`SELECT * FROM cart_items ORDER BY created_at ASC`),
     pool.query(`SELECT * FROM order_confirmations ORDER BY created_at ASC`),
     pool.query(`SELECT * FROM orders ORDER BY created_at ASC`),
