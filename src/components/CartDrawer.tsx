@@ -1,4 +1,4 @@
-import { Minus, Plus, ShieldCheck, Trash2, X, AlertTriangle } from 'lucide-react';
+import { Minus, Plus, ShieldAlert, Trash2, X, AlertTriangle } from 'lucide-react';
 import type { CartView } from '../types';
 import { formatAllergenLabel, formatINR } from '../lib/api';
 
@@ -77,15 +77,27 @@ export function CartDrawer({
             <div className="space-y-5">
               {/* Compliance status */}
               {cart && cart.all_items_safe ? (
-                <div className="flex items-start gap-2.5 border-b border-[#E6E0D5] pb-4 text-xs text-[#15803D]">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>
-                    All items verified for <strong className="font-semibold uppercase">{cart.diet_checked}</strong> diet
-                    {cart.allergens_checked.length > 0
-                      ? ` · excluding ${cart.allergens_checked.map(formatAllergenLabel).join(', ')}`
-                      : ' · no allergen restrictions'}
-                    .
-                  </span>
+                <div className="space-y-2 border-b border-[#E6E0D5] pb-4 text-xs">
+                  <div className="flex items-start gap-2.5 text-[#57534E]">
+                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]" />
+                    <span>
+                      Diet checked for <strong className="font-semibold uppercase text-[#1C1917]">{cart.diet_checked}</strong>
+                      {cart.allergens_checked.length > 0
+                        ? ` · excluding ${cart.allergens_checked.map(formatAllergenLabel).join(', ')} (allergen absence is unverified)`
+                        : ' · no allergen restrictions'}
+                      .
+                    </span>
+                  </div>
+                  {cart.allergen_verification_warning && (
+                    <div className="rounded-md border border-[#B45309]/35 bg-[#FFFBEB] p-2.5 text-[#92400E]">
+                      {cart.allergen_verification_warning}
+                    </div>
+                  )}
+                  {cart.cross_contact_warning && (
+                    <div className="rounded-md border border-[#C2410C]/35 bg-[#FFF1EB] p-2.5 text-[#9A3412]">
+                      {cart.cross_contact_warning}
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="rounded-md border border-[#B91C1C]/30 bg-[#FEF2F2] p-3 text-xs text-[#B91C1C]">
@@ -122,9 +134,17 @@ export function CartDrawer({
                         {' · '}
                         <span className="tabular-nums">{formatINR(item.unit_price)} each</span>
                       </p>
-                      {item.allergen_conflicts.length > 0 && (
+                      {item.allergen_conflicts.length > 0 ? (
                         <p className="mt-1 text-xs font-medium text-[#B91C1C]">
                           Contains {item.allergen_conflicts.map(formatAllergenLabel).join(', ')}
+                        </p>
+                      ) : item.allergens.length > 0 ? (
+                        <p className="mt-1 text-[11px] text-[#78716C]">
+                          Listed allergens: {item.allergens.map(formatAllergenLabel).join(', ')}
+                        </p>
+                      ) : (
+                        <p className="mt-1 text-[11px] text-[#92400E]">
+                          No allergens listed (unverified — confirm with restaurant)
                         </p>
                       )}
                     </div>
@@ -187,15 +207,31 @@ export function CartDrawer({
                 </dd>
               </div>
               <div className="flex justify-between text-[#57534E]">
-                <dt>Packaging & GST (5%)</dt>
-                <dd className="tabular-nums">
-                  {formatINR(cart.pricing.packaging_fee + cart.pricing.taxes)}
-                </dd>
+                <dt>Packaging fee</dt>
+                <dd className="tabular-nums">{formatINR(cart.pricing.packaging_fee)}</dd>
+              </div>
+              <div className="flex justify-between text-[#57534E]">
+                <dt>Taxes (GST 5%)</dt>
+                <dd className="tabular-nums">{formatINR(cart.pricing.taxes)}</dd>
               </div>
               <div className="flex justify-between border-t border-[#E6E0D5] pt-2.5 text-base font-semibold text-[#1C1917]">
-                <dt>Total</dt>
+                <dt>Final Total</dt>
                 <dd className="tabular-nums">{formatINR(cart.pricing.total)}</dd>
               </div>
+              {typeof cart.user_budget === 'number' && (
+                <div
+                  className={`flex justify-between text-xs font-medium ${
+                    cart.within_budget === false ? 'text-[#B91C1C]' : 'text-[#15803D]'
+                  }`}
+                >
+                  <dt>Budget ({formatINR(cart.user_budget)})</dt>
+                  <dd className="tabular-nums">
+                    {cart.within_budget === false
+                      ? `Over by ${formatINR(Math.abs(cart.budget_delta ?? cart.pricing.total - cart.user_budget))}`
+                      : `Within budget`}
+                  </dd>
+                </div>
+              )}
             </dl>
 
             <p className="mt-2.5 text-xs text-[#78716C]">
