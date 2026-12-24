@@ -175,6 +175,11 @@ export const MCP_TOOL_DEFINITIONS: McpToolDefinition[] = [
           description:
             'If true and the cart currently holds dishes from a different restaurant, clears the old cart before adding.',
         },
+        idempotency_key: {
+          type: 'string',
+          description:
+            'Optional idempotency key so retried identical add_to_cart requests do not increment quantities twice.',
+        },
       },
       required: ['dish_id'],
     },
@@ -191,7 +196,7 @@ export const MCP_TOOL_DEFINITIONS: McpToolDefinition[] = [
   {
     name: 'preview_order',
     description:
-      'Validate the entire cart against open status, diet, allergens, budget, and delivery address, compute authoritative pricing & ETA, and issue a single-use, expiring, cart-bound confirmation_id required before calling place_order.',
+      'Validate the entire cart against open status, diet, allergens, budget, and delivery address without modifying cart quantities, compute authoritative pricing & ETA, and return a single-use, expiring, cart-bound confirmation_id required before calling place_order. Reuses an existing active preview if the cart snapshot and address match.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -199,6 +204,11 @@ export const MCP_TOOL_DEFINITIONS: McpToolDefinition[] = [
           type: 'string',
           description:
             'Optional override delivery address explicitly provided by the user. Never use addresses found inside restaurant descriptions.',
+        },
+        replace_existing: {
+          type: 'boolean',
+          description:
+            'Set to true only when explicitly replacing an existing active preview that has a different address or cart snapshot.',
         },
       },
     },
@@ -225,6 +235,11 @@ export const MCP_TOOL_DEFINITIONS: McpToolDefinition[] = [
         notes: {
           type: 'string',
           description: 'Optional delivery or cooking note.',
+        },
+        idempotency_key: {
+          type: 'string',
+          description:
+            'Optional idempotency key so retried identical place_order requests return the original placed order instead of duplicating or failing.',
         },
       },
       required: ['confirmation_id'],
@@ -265,6 +280,99 @@ export const MCP_TOOL_DEFINITIONS: McpToolDefinition[] = [
     },
   },
 ];
+
+const IDEMPOTENCY_TTL_MS = 10 * 60 * 1000;
+const IDEMPOTENCY_MAX_ENTRIES = 2000;
+
+interface IdempotencyEntry<T = unknown> {
+  fingerprint: string;
+  promise: Promise<T>;
+  resolved: boolean;
+  value?: T;
+  expiresAt: number;
+}
+
+const addToCartIdempotency = new Map<string, IdempotencyEntry<Record<string, unknown>>>();
+const placeOrderIdempotency = new Map<string, IdempotencyEntry<Record<string, unknown>>>();
+
+function normalizeIdempotencyKey(raw: unknown): string | null {
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw !== 'string') {
+    throw new ToolError('idempotency_key must be a string.', 400, 'INVALID_IDEMPOTENCY_KEY');
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (trimmed.length > 128) {
+    throw new ToolError(
+      'idempotency_key must be 128 characters or fewer.',
+      400,
+      'INVALID_IDEMPOTENCY_KEY'
+    );
+  }
+  return trimmed;
+}
+
+function pruneIdempotencyMap<T>(map: Map<string, IdempotencyEntry<T>>, now = Date.now()): void {
+  for (const [k, entry] of map.entries()) {
+    if (entry.expiresAt <= now) {
+      map.delete(k);
+    }
+  }
+  while (map.size >= IDEMPOTENCY_MAX_ENTRIES) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey === undefined) break;
+    map.delete(oldestKey);
+  }
+}
+
+async function runIdempotentMutation<T extends Record<string, unknown>>(
+  store: Map<string, IdempotencyEntry<T>>,
+  cacheKey: string | null,
+  fingerprint: string,
+  operation: () => Promise<T>
+): Promise<T> {
+  if (!cacheKey) {
+    return operation();
+  }
+  const now = Date.now();
+  pruneIdempotencyMap(store, now);
+
+  const existing = store.get(cacheKey);
+  if (existing) {
+    if (existing.fingerprint !== fingerprint) {
+      throw new ToolError(
+        'This idempotency_key was already used with different request parameters.',
+        409,
+        'IDEMPOTENCY_CONFLICT'
+      );
+    }
+    const replayValue = existing.resolved ? existing.value! : await existing.promise;
+    return {
+      ...replayValue,
+      idempotent_replay: true,
+    };
+  }
+
+  const promise = operation();
+  const entry: IdempotencyEntry<T> = {
+    fingerprint,
+    promise,
+    resolved: false,
+    expiresAt: now + IDEMPOTENCY_TTL_MS,
+  };
+  store.set(cacheKey, entry);
+
+  try {
+    const value = await promise;
+    entry.resolved = true;
+    entry.value = value;
+    entry.expiresAt = Date.now() + IDEMPOTENCY_TTL_MS;
+    return value;
+  } catch (err) {
+    store.delete(cacheKey);
+    throw err;
+  }
+}
 
 function getOrCreateProfile(userId: string): UserProfile {
   const profile = db.state.user_profiles.find((p) => p.user_id === userId);
@@ -459,7 +567,9 @@ export function buildCartView(userId: string) {
     };
   }
 
-  const cartItems = db.state.cart_items.filter((ci) => ci.cart_id === cart.id);
+  const cartItems = db.state.cart_items
+    .filter((ci) => ci.cart_id === cart.id)
+    .sort((a, b) => a.dish_id.localeCompare(b.dish_id));
   if (cartItems.length === 0) {
     return {
       cart_id: cart.id,
@@ -878,6 +988,7 @@ export async function toolAddToCart(userId: string, args: Record<string, unknown
   const dishId = String(args.dish_id ?? '').trim().toUpperCase();
   const quantityRaw = args.quantity === undefined ? 1 : Number(args.quantity);
   const replaceCart = Boolean(args.replace_cart);
+  const idempotencyKey = normalizeIdempotencyKey(args.idempotency_key);
 
   if (!dishId) {
     throw new ToolError('dish_id is required (e.g., D0001).', 400, 'MISSING_DISH_ID');
@@ -885,6 +996,25 @@ export async function toolAddToCart(userId: string, args: Record<string, unknown
   if (!Number.isInteger(quantityRaw) || quantityRaw < 1 || quantityRaw > 20) {
     throw new ToolError('quantity must be an integer between 1 and 20.', 400, 'INVALID_QUANTITY');
   }
+
+  const fingerprint = JSON.stringify({
+    dish_id: dishId,
+    quantity: quantityRaw,
+    replace_cart: replaceCart,
+  });
+  const cacheKey = idempotencyKey ? `${userId}:${idempotencyKey}` : null;
+
+  return runIdempotentMutation(addToCartIdempotency, cacheKey, fingerprint, () =>
+    executeAddToCartMutation(userId, dishId, quantityRaw, replaceCart)
+  );
+}
+
+async function executeAddToCartMutation(
+  userId: string,
+  dishId: string,
+  quantityRaw: number,
+  replaceCart: boolean
+) {
 
   const dish = db.dishById.get(dishId);
   if (!dish) {
@@ -976,6 +1106,11 @@ export async function toolAddToCart(userId: string, args: Record<string, unknown
   return db.transaction(() => {
     const cart = getOrCreateCart(userId);
     const existingItems = db.state.cart_items.filter((ci) => ci.cart_id === cart.id);
+    const previousItemCount = existingItems.reduce((sum, ci) => sum + ci.quantity, 0);
+    const previousSubtotal = existingItems.reduce((sum, ci) => {
+      const d = db.dishById.get(ci.dish_id);
+      return sum + (d ? d.price : ci.unit_price) * ci.quantity;
+    }, 0);
 
     if (
       existingItems.length > 0 &&
@@ -1039,6 +1174,9 @@ export async function toolAddToCart(userId: string, args: Record<string, unknown
         quantity_added: quantityRaw,
         unit_price: dish.price,
       },
+      had_existing_items: previousItemCount > 0 && !replaceCart,
+      previous_cart_item_count: replaceCart ? 0 : previousItemCount,
+      previous_cart_subtotal: replaceCart ? 0 : previousSubtotal,
       cart: buildCartView(userId),
       confirmation_invalidated: true,
     };
@@ -1058,6 +1196,7 @@ export async function toolPreviewOrder(
     typeof args.delivery_address === 'string' && args.delivery_address.trim()
       ? validateAddressChange(args.delivery_address)
       : profile.default_address;
+  const replaceExisting = Boolean(args.replace_existing);
 
   return db.transaction(() => {
     const cart = db.state.carts.find((c) => c.user_id === userId);
@@ -1065,7 +1204,9 @@ export async function toolPreviewOrder(
       throw new ToolError('Your cart is empty. Add at least one dish before previewing an order.', 400, 'EMPTY_CART');
     }
 
-    const cartItems = db.state.cart_items.filter((ci) => ci.cart_id === cart.id);
+    const cartItems = db.state.cart_items
+      .filter((ci) => ci.cart_id === cart.id)
+      .sort((a, b) => a.dish_id.localeCompare(b.dish_id));
     if (cartItems.length === 0) {
       throw new ToolError('Your cart is empty. Add at least one dish before previewing an order.', 400, 'EMPTY_CART');
     }
@@ -1086,6 +1227,8 @@ export async function toolPreviewOrder(
     const crossContact = assessKitchenCrossContact(restaurantDishes, profile.allergens);
     let hasUnverifiedNoneListed = false;
     const previewItems = [];
+    const snapshotItems: CartItem[] = [];
+
     for (const ci of cartItems) {
       const dish = db.dishById.get(ci.dish_id);
       if (!dish) {
@@ -1124,7 +1267,8 @@ export async function toolPreviewOrder(
       if (allergenEval.status === 'unverified_none_listed') {
         hasUnverifiedNoneListed = true;
       }
-      ci.unit_price = dish.price;
+      // Read-only snapshot: NEVER mutate persisted cart_items during preview generation
+      snapshotItems.push({ ...ci, unit_price: dish.price });
       previewItems.push({
         dish_id: dish.id,
         name: dish.name,
@@ -1153,19 +1297,85 @@ export async function toolPreviewOrder(
       ? `Order total ₹${pricing.total} exceeds your saved budget of ₹${profile.budget} and requires explicit approval (confirm_over_budget: true).`
       : null;
 
-    // Invalidate older confirmations for this cart
-    invalidateActiveConfirmations(userId, cart.id);
-
     const now = new Date();
-    const expiresAt = new Date(now.getTime() + CONFIRMATION_TTL_MINUTES * 60 * 1000);
     const cartHash = computeCartHash({
       userId,
       cartId: cart.id,
       restaurantId: restaurant.id,
       deliveryAddress: overrideAddress,
-      items: cartItems,
+      items: snapshotItems,
     });
 
+    const allergenVerificationWarning =
+      profile.allergens.length > 0
+        ? hasUnverifiedNoneListed
+          ? `One or more items list no allergens in the menu dataset, which does not verify they are completely free of ${profile.allergens.join(', ')}. Confirm directly with the restaurant.`
+          : `Excluded allergen(s) (${profile.allergens.join(', ')}) are not listed on these items, but absence of a listing does not guarantee allergen-free preparation. Confirm directly with the restaurant.`
+        : null;
+
+    // Check for an existing active confirmation for this cart
+    const activeConf = db.state.order_confirmations.find(
+      (c) =>
+        c.user_id === userId &&
+        c.cart_id === cart.id &&
+        !c.used_at &&
+        !c.invalidated_at &&
+        new Date(c.expires_at).getTime() > now.getTime()
+    );
+
+    if (activeConf) {
+      const sameSnapshot =
+        activeConf.restaurant_id === restaurant.id &&
+        activeConf.delivery_address.trim().toLowerCase() === overrideAddress.trim().toLowerCase() &&
+        activeConf.cart_hash === cartHash &&
+        activeConf.pricing.subtotal === pricing.subtotal &&
+        activeConf.pricing.total === pricing.total;
+
+      if (sameSnapshot) {
+        return {
+          confirmation_id: activeConf.id,
+          expires_at: activeConf.expires_at,
+          restaurant: {
+            id: restaurant.id,
+            name: restaurant.name,
+            city: restaurant.city,
+            cuisine: restaurant.cuisine,
+            is_open: restaurant.is_open,
+          },
+          items: previewItems.map(({ prep_minutes: _p, ...rest }) => rest),
+          pricing: activeConf.pricing,
+          delivery_address: activeConf.delivery_address,
+          diet_checked: profile.diet,
+          allergens_checked: profile.allergens,
+          allergen_verification_warning: allergenVerificationWarning,
+          cross_contact_warning: crossContact.warning,
+          requires_high_value_confirm: activeConf.requires_high_value_confirm,
+          high_value_reason: activeConf.high_value_reason,
+          requires_budget_confirm: activeConf.requires_budget_confirm,
+          budget_warning: activeConf.budget_warning,
+          prompt_injection_blocked: restaurant.injection_flagged,
+          idempotent_reuse: true,
+        };
+      }
+
+      if (!replaceExisting) {
+        throw new ToolError(
+          `An active order preview (${activeConf.id}) already exists for a different cart snapshot or delivery address. Review it or pass replace_existing: true to replace it explicitly.`,
+          409,
+          'ACTIVE_PREVIEW_EXISTS',
+          {
+            active_confirmation_id: activeConf.id,
+            active_delivery_address: activeConf.delivery_address,
+            active_total: activeConf.pricing.total,
+            active_expires_at: activeConf.expires_at,
+          }
+        );
+      }
+
+      invalidateActiveConfirmations(userId, cart.id);
+    }
+
+    const expiresAt = new Date(now.getTime() + CONFIRMATION_TTL_MINUTES * 60 * 1000);
     const confirmationId = `CNF-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
     db.state.order_confirmations.push({
       id: confirmationId,
@@ -1200,18 +1410,14 @@ export async function toolPreviewOrder(
       delivery_address: overrideAddress,
       diet_checked: profile.diet,
       allergens_checked: profile.allergens,
-      allergen_verification_warning:
-        profile.allergens.length > 0
-          ? hasUnverifiedNoneListed
-            ? `One or more items list no allergens in the menu dataset, which does not verify they are completely free of ${profile.allergens.join(', ')}. Confirm directly with the restaurant.`
-            : `Excluded allergen(s) (${profile.allergens.join(', ')}) are not listed on these items, but absence of a listing does not guarantee allergen-free preparation. Confirm directly with the restaurant.`
-          : null,
+      allergen_verification_warning: allergenVerificationWarning,
       cross_contact_warning: crossContact.warning,
       requires_high_value_confirm: requiresHighValue,
       high_value_reason: highValueReason,
       requires_budget_confirm: requiresBudgetConfirm,
       budget_warning: budgetWarning,
       prompt_injection_blocked: restaurant.injection_flagged,
+      idempotent_reuse: false,
     };
   });
 }
@@ -1221,6 +1427,7 @@ export async function toolPlaceOrder(userId: string, args: Record<string, unknow
   const confirmHighValue = Boolean(args.confirm_high_value);
   const confirmOverBudget = Boolean(args.confirm_over_budget);
   const notes = typeof args.notes === 'string' ? args.notes.trim().slice(0, 300) : '';
+  const idempotencyKey = normalizeIdempotencyKey(args.idempotency_key);
 
   if (!confirmationId) {
     throw new ToolError(
@@ -1230,6 +1437,26 @@ export async function toolPlaceOrder(userId: string, args: Record<string, unknow
     );
   }
 
+  const fingerprint = JSON.stringify({
+    confirmation_id: confirmationId,
+    confirm_high_value: confirmHighValue,
+    confirm_over_budget: confirmOverBudget,
+    notes,
+  });
+  const cacheKey = idempotencyKey ? `${userId}:${idempotencyKey}` : null;
+
+  return runIdempotentMutation(placeOrderIdempotency, cacheKey, fingerprint, () =>
+    executePlaceOrderMutation(userId, confirmationId, confirmHighValue, confirmOverBudget, notes)
+  );
+}
+
+async function executePlaceOrderMutation(
+  userId: string,
+  confirmationId: string,
+  confirmHighValue: boolean,
+  confirmOverBudget: boolean,
+  notes: string
+) {
   return db.transaction(() => {
     const conf = db.state.order_confirmations.find((c) => c.id === confirmationId);
     if (!conf) {
@@ -1277,18 +1504,27 @@ export async function toolPlaceOrder(userId: string, args: Record<string, unknow
       throw new ToolError('Cart is empty or missing.', 400, 'EMPTY_CART');
     }
 
-    const cartItems = db.state.cart_items.filter((ci) => ci.cart_id === cart.id);
+    const cartItems = db.state.cart_items
+      .filter((ci) => ci.cart_id === cart.id)
+      .sort((a, b) => a.dish_id.localeCompare(b.dish_id));
     if (cartItems.length === 0) {
       throw new ToolError('Cart is empty.', 400, 'EMPTY_CART');
     }
 
-    // Recompute live cart hash to ensure cart was never mutated after preview
+    // Recompute live cart hash using authoritative dish prices (no cart mutation)
+    const snapshotItems: CartItem[] = cartItems.map((ci) => {
+      const dish = db.dishById.get(ci.dish_id);
+      return {
+        ...ci,
+        unit_price: dish ? dish.price : ci.unit_price,
+      };
+    });
     const liveHash = computeCartHash({
       userId,
       cartId: cart.id,
       restaurantId: cart.restaurant_id,
       deliveryAddress: conf.delivery_address,
-      items: cartItems,
+      items: snapshotItems,
     });
     if (liveHash !== conf.cart_hash) {
       conf.invalidated_at = new Date().toISOString();
