@@ -154,6 +154,7 @@ export interface OrderPreviewPayload {
   requires_budget_confirm?: boolean;
   budget_warning: string | null;
   prompt_injection_blocked: boolean;
+  idempotent_reuse?: boolean;
 }
 
 export interface OrderItem {
@@ -212,12 +213,31 @@ export interface ToolTraceEntry {
   timestamp: string;
 }
 
+export interface ChatRestaurantCard {
+  id: string;
+  name: string;
+  city: string;
+  cuisine: string;
+  rating: number;
+  price_band: number;
+  min_dish_price: number;
+  max_dish_price: number;
+  min_eta_minutes: number;
+  avg_eta_minutes: number;
+  is_open: boolean;
+  open_hours: string;
+  safe_dish_count?: number;
+  injection_flagged?: boolean;
+}
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   text: string;
   tool_trace?: ToolTraceEntry[];
   preview_card?: OrderPreviewPayload | null;
+  restaurants?: ChatRestaurantCard[];
+  total_restaurant_matches?: number;
   created_at: string;
 }
 
