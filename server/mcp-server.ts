@@ -61,6 +61,12 @@ const SearchRestaurantsInputSchema = z
       .max(4)
       .optional()
       .describe('Maximum price band (1 = budget to 4 = premium).'),
+    max_price: z
+      .number()
+      .positive()
+      .max(100000)
+      .optional()
+      .describe('Maximum individual dish price in INR. Only restaurants with at least one matching dish priced at or below this limit are returned.'),
     open_only: z
       .boolean()
       .optional()
