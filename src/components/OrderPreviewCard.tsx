@@ -28,7 +28,9 @@ export function OrderPreviewCard({
   const [notes, setNotes] = useState('');
 
   const expiresDate = new Date(preview.expires_at);
-  const minutesLeft = Math.max(0, Math.ceil((expiresDate.getTime() - Date.now()) / 60000));
+  const msLeft = expiresDate.getTime() - Date.now();
+  const isExpired = !Number.isFinite(msLeft) || msLeft <= 0;
+  const minutesLeft = isExpired ? 0 : Math.ceil(msLeft / 60000);
 
   if (placedOrderId) {
     return (
@@ -79,9 +81,15 @@ export function OrderPreviewCard({
           <p className="font-mono text-xs font-medium text-[#1C1917]">
             {preview.confirmation_id}
           </p>
-          <p className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-[#78716C]">
+          <p
+            className={`mt-0.5 flex items-center justify-end gap-1 text-[11px] ${
+              isExpired ? 'font-medium text-[#B91C1C]' : 'text-[#78716C]'
+            }`}
+          >
             <Clock className="h-3 w-3" />
-            Single-use · expires in ~{minutesLeft} min
+            {isExpired
+              ? 'Preview expired — request a new preview'
+              : `Single-use · expires in ~${minutesLeft} min`}
           </p>
         </div>
       </div>
@@ -216,6 +224,7 @@ export function OrderPreviewCard({
         type="button"
         disabled={
           busy ||
+          isExpired ||
           (Boolean(preview.requires_high_value_confirm) && !highValueAck) ||
           (Boolean(preview.requires_budget_confirm) && !budgetAck)
         }
@@ -226,7 +235,9 @@ export function OrderPreviewCard({
       >
         {busy
           ? 'Placing order…'
-          : `Confirm & Place Order · ${formatINR(preview.pricing.total)}`}
+          : isExpired
+            ? 'Preview expired — request a new preview'
+            : `Confirm & Place Order · ${formatINR(preview.pricing.total)}`}
       </button>
     </div>
   );
