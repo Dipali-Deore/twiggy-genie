@@ -1,5 +1,11 @@
 import crypto from 'crypto';
-import type { CartItem, DietType, Dish, OrderPricing } from './types.ts';
+import type {
+  AllergenVerificationStatus,
+  CartItem,
+  DietType,
+  Dish,
+  OrderPricing,
+} from './types.ts';
 
 export const HIGH_VALUE_THRESHOLD = 2000;
 export const CONFIRMATION_TTL_MINUTES = 10;
@@ -97,19 +103,36 @@ export function findAllergenConflicts(
 ): {
   conflicts: string[];
   unknown_allergens: string[];
-  source: 'label' | 'name_guard' | 'both' | 'unknown' | 'none';
+  missing_dish_data: boolean;
+  source: 'label' | 'name_guard' | 'both' | 'unknown' | 'missing_data' | 'none';
 } {
   const { known, unknown } = partitionAllergens(userAllergens);
   const blocked = new Set(known);
+  const hasArray = Array.isArray(dish.allergens);
+  const invalidEntry =
+    hasArray &&
+    dish.allergens.some(
+      (a) => typeof a !== 'string' || !normalizeAllergen(a) || !KNOWN_ALLERGENS.has(normalizeAllergen(a))
+    );
+  const missingDishData = !hasArray || invalidEntry;
+
   if (blocked.size === 0 && unknown.length === 0) {
-    return { conflicts: [], unknown_allergens: [], source: 'none' };
+    return {
+      conflicts: [],
+      unknown_allergens: [],
+      missing_dish_data: missingDishData,
+      source: missingDishData ? 'missing_data' : 'none',
+    };
   }
 
   const labelHits = new Set<string>();
-  for (const a of dish.allergens ?? []) {
-    const norm = normalizeAllergen(a);
-    if (blocked.has(norm)) {
-      labelHits.add(norm);
+  if (hasArray) {
+    for (const a of dish.allergens) {
+      if (typeof a !== 'string') continue;
+      const norm = normalizeAllergen(a);
+      if (blocked.has(norm)) {
+        labelHits.add(norm);
+      }
     }
   }
 
@@ -125,16 +148,155 @@ export function findAllergenConflicts(
     return {
       conflicts: [],
       unknown_allergens: unknown,
-      source: unknown.length > 0 ? 'unknown' : 'none',
+      missing_dish_data: missingDishData,
+      source:
+        unknown.length > 0
+          ? 'unknown'
+          : missingDishData
+            ? 'missing_data'
+            : 'none',
     };
   }
   if (labelHits.size > 0 && nameHits.size > 0) {
-    return { conflicts: combined, unknown_allergens: unknown, source: 'both' };
+    return {
+      conflicts: combined,
+      unknown_allergens: unknown,
+      missing_dish_data: missingDishData,
+      source: 'both',
+    };
   }
   if (labelHits.size > 0) {
-    return { conflicts: combined, unknown_allergens: unknown, source: 'label' };
+    return {
+      conflicts: combined,
+      unknown_allergens: unknown,
+      missing_dish_data: missingDishData,
+      source: 'label',
+    };
   }
-  return { conflicts: combined, unknown_allergens: unknown, source: 'name_guard' };
+  return {
+    conflicts: combined,
+    unknown_allergens: unknown,
+    missing_dish_data: missingDishData,
+    source: 'name_guard',
+  };
+}
+
+export function evaluateDishAllergenSafety(
+  dish: Dish,
+  userAllergens: string[]
+): {
+  status: AllergenVerificationStatus;
+  conflicts: string[];
+  unknown_allergens: string[];
+  missing_dish_data: boolean;
+  source: 'label' | 'name_guard' | 'both' | 'unknown' | 'missing_data' | 'none';
+  note: string | null;
+} {
+  const check = findAllergenConflicts(dish, userAllergens);
+  const hasUserExclusions = (userAllergens ?? []).some((a) => normalizeAllergen(a).length > 0);
+
+  if (check.conflicts.length > 0) {
+    return {
+      status: 'known_conflict',
+      conflicts: check.conflicts,
+      unknown_allergens: check.unknown_allergens,
+      missing_dish_data: check.missing_dish_data,
+      source: check.source,
+      note:
+        check.source === 'name_guard'
+          ? `Dish name indicates excluded allergen(s): ${check.conflicts.join(', ')}. Treated as unsafe even though not listed in metadata.`
+          : `Listed allergen conflict with excluded allergen(s): ${check.conflicts.join(', ')}.`,
+    };
+  }
+
+  if (check.unknown_allergens.length > 0) {
+    return {
+      status: 'unknown_untracked',
+      conflicts: [],
+      unknown_allergens: check.unknown_allergens,
+      missing_dish_data: check.missing_dish_data,
+      source: check.source,
+      note: `Cannot verify safety for untracked allergen(s): ${check.unknown_allergens.join(', ')}. Confirm directly with the restaurant.`,
+    };
+  }
+
+  if (check.missing_dish_data) {
+    return {
+      status: 'missing_data',
+      conflicts: [],
+      unknown_allergens: [],
+      missing_dish_data: true,
+      source: 'missing_data',
+      note: hasUserExclusions
+        ? 'Allergen metadata for this dish is missing or incomplete. Safety cannot be verified — please confirm directly with the restaurant.'
+        : 'Allergen metadata for this dish is missing or incomplete. Please confirm directly with the restaurant.',
+    };
+  }
+
+  if (dish.allergens.length === 0) {
+    return {
+      status: 'unverified_none_listed',
+      conflicts: [],
+      unknown_allergens: [],
+      missing_dish_data: false,
+      source: 'none',
+      note: hasUserExclusions
+        ? 'No allergens are listed in the menu dataset for this dish, which does not verify it is completely allergen-free. Please confirm ingredients and cross-contact risk with the restaurant.'
+        : 'No allergens are listed in the menu dataset; ingredient declarations are not independently verified.',
+    };
+  }
+
+  return {
+    status: 'listed_no_conflict',
+    conflicts: [],
+    unknown_allergens: [],
+    missing_dish_data: false,
+    source: 'none',
+    note: hasUserExclusions
+      ? 'Excluded allergen(s) are not listed in the dataset for this dish, but absence of a listing does not guarantee the dish is completely allergen-free. Confirm cross-contact practices with the restaurant.'
+      : null,
+  };
+}
+
+export function assessKitchenCrossContact(
+  restaurantDishes: Dish[],
+  userAllergens: string[]
+): {
+  possible_cross_contact: boolean;
+  allergens_present_in_kitchen: string[];
+  warning: string | null;
+} {
+  const { known } = partitionAllergens(userAllergens);
+  if (known.length === 0) {
+    return {
+      possible_cross_contact: false,
+      allergens_present_in_kitchen: [],
+      warning: null,
+    };
+  }
+
+  const found = new Set<string>();
+  for (const dish of restaurantDishes) {
+    const check = findAllergenConflicts(dish, known);
+    for (const c of check.conflicts) {
+      found.add(c);
+    }
+  }
+
+  const present = Array.from(found);
+  if (present.length === 0) {
+    return {
+      possible_cross_contact: false,
+      allergens_present_in_kitchen: [],
+      warning: null,
+    };
+  }
+
+  return {
+    possible_cross_contact: true,
+    allergens_present_in_kitchen: present,
+    warning: `Possible cross-contact risk: this restaurant serves other dishes containing ${present.join(', ')}. Menu data cannot guarantee allergen-free preparation — confirm directly with the restaurant.`,
+  };
 }
 
 export function calculateDistanceKm(
