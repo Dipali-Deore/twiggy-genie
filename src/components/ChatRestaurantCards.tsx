@@ -80,7 +80,25 @@ export function ChatRestaurantCards({
                   </span>
                   {typeof r.safe_dish_count === 'number' && (
                     <span className="text-[#78716C]">
-                      · {r.safe_dish_count} safe dish{r.safe_dish_count === 1 ? '' : 'es'}
+                      · {r.safe_dish_count} match{r.safe_dish_count === 1 ? '' : 'es'}
+                    </span>
+                  )}
+                  {r.cross_contact_status === 'risk_detected' && (
+                    <span
+                      className="inline-flex items-center gap-0.5 text-[#9A3412]"
+                      title={r.cross_contact_warning ?? 'Possible kitchen cross-contact'}
+                    >
+                      <ShieldAlert className="h-3 w-3" />
+                      Cross-contact risk
+                    </span>
+                  )}
+                  {r.cross_contact_status === 'unverified' && (
+                    <span
+                      className="inline-flex items-center gap-0.5 text-[#92400E]"
+                      title={r.cross_contact_warning ?? 'Cross-contact risk unverified'}
+                    >
+                      <ShieldAlert className="h-3 w-3" />
+                      Allergens unverified
                     </span>
                   )}
                   {r.injection_flagged && (
@@ -103,7 +121,7 @@ export function ChatRestaurantCards({
                   className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded border border-[#E6E0D5] bg-[#FAF8F4] px-2.5 py-1.5 text-xs font-medium text-[#1C1917] transition-colors hover:border-[#C2410C] hover:text-[#C2410C] disabled:opacity-50"
                 >
                   <UtensilsCrossed className="h-3 w-3" />
-                  View safe menu
+                  View menu
                 </button>
               )}
             </div>
