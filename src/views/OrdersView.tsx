@@ -113,6 +113,7 @@ export function ConfirmOrderView({
             const orderId = await onConfirmPlaceOrder(id, highVal, notes, overBudget);
             if (orderId) onOpenOrder(orderId);
           }}
+          onRequestNewPreview={() => void onRefreshPreview(addressDraft.trim() || undefined)}
           onOpenOrder={onOpenOrder}
         />
       </div>
@@ -340,11 +341,15 @@ export function OrdersView({
                 <dd className="tabular-nums">{formatINR(liveOrder.delivery_fee)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt>Packaging & GST</dt>
-                <dd className="tabular-nums">{formatINR(liveOrder.packaging_fee + liveOrder.taxes)}</dd>
+                <dt>Packaging fee</dt>
+                <dd className="tabular-nums">{formatINR(liveOrder.packaging_fee)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt>Taxes (GST 5%)</dt>
+                <dd className="tabular-nums">{formatINR(liveOrder.taxes)}</dd>
               </div>
               <div className="flex justify-between border-t border-[#E6E0D5] pt-2 text-base font-semibold text-[#1C1917]">
-                <dt>Total</dt>
+                <dt>Final Total</dt>
                 <dd className="tabular-nums">{formatINR(liveOrder.total)}</dd>
               </div>
             </dl>
