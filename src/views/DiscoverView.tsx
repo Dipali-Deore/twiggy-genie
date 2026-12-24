@@ -54,6 +54,8 @@ export function DiscoverView({
   const [dishes, setDishes] = useState<MenuDish[]>([]);
   const [filteredDietCount, setFilteredDietCount] = useState(0);
   const [filteredAllergenCount, setFilteredAllergenCount] = useState(0);
+  const [crossContactWarning, setCrossContactWarning] = useState<string | null>(null);
+  const [allergenWarning, setAllergenWarning] = useState<string | null>(null);
   const [loadingMenu, setLoadingMenu] = useState(false);
   const [menuQuery, setMenuQuery] = useState('');
   const [menuMaxPrice, setMenuMaxPrice] = useState('');
@@ -116,17 +118,23 @@ export function DiscoverView({
           dishes: MenuDish[];
           filtered_out_diet: number;
           filtered_out_allergen: number;
+          cross_contact_warning?: string | null;
+          allergen_verification_warning?: string | null;
         }>(`/api/restaurants/${selectedRestaurantId}/menu?${params.toString()}`, { token });
         if (!cancelled) {
           setRestaurant(data.restaurant);
           setDishes(data.dishes);
           setFilteredDietCount(data.filtered_out_diet);
           setFilteredAllergenCount(data.filtered_out_allergen);
+          setCrossContactWarning(data.cross_contact_warning ?? null);
+          setAllergenWarning(data.allergen_verification_warning ?? null);
         }
       } catch {
         if (!cancelled) {
           setRestaurant(null);
           setDishes([]);
+          setCrossContactWarning(null);
+          setAllergenWarning(null);
         }
       } finally {
         if (!cancelled) setLoadingMenu(false);
@@ -211,6 +219,20 @@ export function DiscoverView({
                     <span>
                       This kitchen is currently closed. Ordering is blocked until opening hours ({restaurant.open_hours}).
                     </span>
+                  </div>
+                )}
+
+                {allergenWarning && (
+                  <div className="mt-3 flex items-start gap-2 rounded-md border border-[#B45309]/35 bg-[#FFFBEB] p-3 text-xs text-[#92400E]">
+                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{allergenWarning}</span>
+                  </div>
+                )}
+
+                {crossContactWarning && (
+                  <div className="mt-3 flex items-start gap-2 rounded-md border border-[#C2410C]/35 bg-[#FFF1EB] p-3 text-xs text-[#9A3412]">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{crossContactWarning}</span>
                   </div>
                 )}
               </div>
@@ -328,9 +350,20 @@ export function DiscoverView({
                         </span>
                       </div>
 
-                      {dish.allergens.length > 0 && (
+                      {dish.allergen_status === 'missing_data' ? (
+                        <p className="mt-2 text-xs font-medium text-[#B45309]">
+                          Allergen data missing or incomplete — safety cannot be verified.
+                        </p>
+                      ) : dish.allergens.length > 0 ? (
                         <p className="mt-2 text-xs text-[#78716C]">
-                          Allergens: {dish.allergens.map(formatAllergenLabel).join(', ')}
+                          Listed allergens: {dish.allergens.map(formatAllergenLabel).join(', ')}
+                          {user && user.profile.allergens.length > 0
+                            ? ' (unverified — confirm with restaurant)'
+                            : ''}
+                        </p>
+                      ) : (
+                        <p className="mt-2 text-xs text-[#92400E]">
+                          No allergens listed in dataset (unverified — confirm with restaurant)
                         </p>
                       )}
 
@@ -523,7 +556,12 @@ export function DiscoverView({
               </p>
               {user && r.safe_dish_count !== undefined && (
                 <p className="mt-1 text-xs text-[#78716C] tabular-nums">
-                  {r.safe_dish_count} dishes match your safety profile
+                  {r.safe_dish_count} matching dish{r.safe_dish_count === 1 ? '' : 'es'}
+                  {user.profile.allergens.length > 0
+                    ? r.cross_contact_status === 'risk_detected'
+                      ? ' · cross-contact risk'
+                      : ' · allergens unverified'
+                    : ''}
                 </p>
               )}
             </button>
