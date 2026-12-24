@@ -274,7 +274,7 @@ export function ChatView({
   };
 
   const handleSelectRestaurant = (r: ChatRestaurantCard) => {
-    void sendMessage(`Show safe dishes from ${r.name} (${r.id})`);
+    void sendMessage(`Show dishes from ${r.name} (${r.id}) matching my profile`);
   };
 
   const activeRunningTool = [...liveTrace].reverse().find((t) => t.result_summary === 'Running…');
@@ -318,7 +318,7 @@ export function ChatView({
             <ShieldCheck className="h-3.5 w-3.5 text-[#15803D]" />
             {user.profile.city} · {user.profile.diet.toUpperCase()}
             {user.profile.allergens.length > 0
-              ? ` · No ${user.profile.allergens.map(formatAllergenLabel).join(', ')}`
+              ? ` · Excluding ${user.profile.allergens.map(formatAllergenLabel).join(', ')} (verify with restaurant)`
               : ' · No allergen blocks'}
           </p>
         </div>
@@ -447,6 +447,7 @@ export function ChatView({
                         busy={placingConfId === msg.preview_card.confirmation_id}
                         placedOrderId={placedOrdersByConf[msg.preview_card.confirmation_id] ?? null}
                         onConfirmPlaceOrder={handleConfirm}
+                        onRequestNewPreview={() => void sendMessage('Preview my order')}
                         onOpenOrder={onOpenOrder}
                       />
                     )}
