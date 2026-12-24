@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
 import { CartDrawer } from './components/CartDrawer';
 import { Header } from './components/Header';
 import { ApiError, apiFetch } from './lib/api';
@@ -17,10 +18,37 @@ import { DiscoverView } from './views/DiscoverView';
 import { LandingView } from './views/LandingView';
 import { ConfirmOrderView, OrdersView } from './views/OrdersView';
 
+const AUTH_TOKEN_KEY = 'twiggy_genie_auth_token';
+
+function readStoredToken(): string | null {
+  try {
+    return sessionStorage.getItem(AUTH_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredToken(value: string): void {
+  try {
+    sessionStorage.setItem(AUTH_TOKEN_KEY, value);
+  } catch {
+    // ignore storage quota/access errors
+  }
+}
+
+function clearStoredToken(): void {
+  try {
+    sessionStorage.removeItem(AUTH_TOKEN_KEY);
+  } catch {
+    // ignore storage access errors
+  }
+}
+
 export default function App() {
   const [route, setRoute] = useState<ViewRoute>('home');
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
+  const [authChecking, setAuthChecking] = useState<boolean>(true);
   const [stats, setStats] = useState<DatasetStats | null>(null);
 
   const [cart, setCart] = useState<CartView | null>(null);
@@ -80,6 +108,44 @@ export default function App() {
     }
   }, []);
 
+  // Restore session from sessionStorage on initial mount
+  useEffect(() => {
+    const savedToken = readStoredToken();
+
+    if (!savedToken) {
+      setAuthChecking(false);
+      return;
+    }
+
+    let cancelled = false;
+
+    apiFetch<{ user: User }>('/api/auth/me', {
+      token: savedToken,
+    })
+      .then((res) => {
+        if (cancelled) return;
+        setToken(savedToken);
+        setUser(res.user);
+        setRoute('dashboard');
+      })
+      .catch(() => {
+        if (cancelled) return;
+        clearStoredToken();
+        setToken(null);
+        setUser(null);
+        setRoute('home');
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setAuthChecking(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   useEffect(() => {
     if (token) {
       void refreshCart(token);
@@ -92,6 +158,7 @@ export default function App() {
   }, [token, refreshCart, refreshOrders]);
 
   const handleAuthenticated = (nextToken: string, nextUser: User) => {
+    writeStoredToken(nextToken);
     setToken(nextToken);
     setUser(nextUser);
     if (pendingChatPrompt) {
@@ -102,18 +169,26 @@ export default function App() {
   };
 
   const handleLogout = async () => {
-    if (token) {
-      try {
-        await apiFetch('/api/auth/logout', { method: 'POST', token });
-      } catch {
-        // ignore
+    const activeToken = token ?? readStoredToken();
+    try {
+      if (activeToken) {
+        await apiFetch('/api/auth/logout', { method: 'POST', token: activeToken });
       }
+    } catch {
+      // ignore logout API failure and still clear local session
+    } finally {
+      clearStoredToken();
+      setToken(null);
+      setUser(null);
+      setCart(null);
+      setCartOpen(false);
+      setOrders([]);
+      setOrderPreview(null);
+      setSelectedOrderId(null);
+      setPendingChatPrompt(null);
+      setRoute('home');
+      notify('Signed out safely.');
     }
-    setToken(null);
-    setUser(null);
-    setSelectedOrderId(null);
-    setRoute('home');
-    notify('Signed out safely.');
   };
 
   const handleAddToCart = async (dishId: string, _restaurantId: string, dishName: string) => {
@@ -265,6 +340,21 @@ export default function App() {
     }
     setRoute(next);
   };
+
+  if (authChecking) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF8F4] px-4 text-[#1C1917]">
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex flex-col items-center gap-3 text-center"
+        >
+          <Loader2 className="h-6 w-6 animate-spin text-[#C2410C]" />
+          <p className="text-sm font-medium text-[#57534E]">Restoring your session...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#FAF8F4] text-[#1C1917]">
