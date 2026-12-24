@@ -16,8 +16,10 @@ import {
 } from './server/auth.ts';
 import { db } from './server/db.ts';
 import {
+  assessKitchenCrossContact,
   calculateDistanceKm,
   calculateEtaMinutes,
+  evaluateDishAllergenSafety,
   findAllergenConflicts,
   getCityDefaults,
   isDishCompatibleWithDiet,
@@ -405,6 +407,10 @@ app.get('/api/restaurants', (req: Request, res: Response) => {
     const q = typeof req.query.q === 'string' && req.query.q.trim() ? req.query.q.trim().toLowerCase() : undefined;
     const minRating = req.query.min_rating ? Number(req.query.min_rating) : undefined;
     const maxPriceBand = req.query.max_price_band ? Number(req.query.max_price_band) : undefined;
+    const maxPrice =
+      req.query.max_price && Number.isFinite(Number(req.query.max_price)) && Number(req.query.max_price) > 0
+        ? Number(req.query.max_price)
+        : undefined;
     const maxEta = req.query.max_eta ? Number(req.query.max_eta) : undefined;
     const openOnly = req.query.open_only === 'true';
     const diet =
@@ -448,8 +454,15 @@ app.get('/api/restaurants', (req: Request, res: Response) => {
       const safeDishes = dishes.filter(
         (d) =>
           (!diet || isDishCompatibleWithDiet(d, diet)) &&
-          findAllergenConflicts(d, excludeAllergens).conflicts.length === 0
+          (maxPrice === undefined || d.price <= maxPrice) &&
+          findAllergenConflicts(d, excludeAllergens).conflicts.length === 0 &&
+          !findAllergenConflicts(d, excludeAllergens).missing_dish_data
       );
+      if (maxPrice !== undefined && safeDishes.length === 0) continue;
+      const unverifiedDishCount = safeDishes.filter(
+        (d) => Array.isArray(d.allergens) && d.allergens.length === 0
+      ).length;
+      const crossContact = assessKitchenCrossContact(dishes, excludeAllergens);
 
       if (q) {
         const hit =
@@ -457,7 +470,7 @@ app.get('/api/restaurants', (req: Request, res: Response) => {
           r.cuisine.toLowerCase().includes(q) ||
           r.city.toLowerCase().includes(q) ||
           r.id.toLowerCase() === q ||
-          dishes.some((d) => d.name.toLowerCase().includes(q));
+          safeDishes.some((d) => d.name.toLowerCase().includes(q));
         if (!hit) continue;
       }
 
@@ -469,6 +482,10 @@ app.get('/api/restaurants', (req: Request, res: Response) => {
       items.push({
         ...summary,
         safe_dish_count: safeDishes.length,
+        unverified_dish_count: unverifiedDishCount,
+        cross_contact_risk: crossContact.possible_cross_contact,
+        cross_contact_status: crossContact.cross_contact_status,
+        cross_contact_warning: crossContact.warning,
       });
     }
 
@@ -563,6 +580,7 @@ app.get('/api/restaurants/:id/menu', async (req: Request, res: Response) => {
     const filterDiet = typeof req.query.diet === 'string' && req.query.diet ? normalizeDiet(req.query.diet) : null;
 
     const allDishes = db.dishesByRestaurant.get(id) ?? [];
+    let unverifiedNoneListedCount = 0;
     const dishes = allDishes
       .filter((d) => {
         if (q && !d.name.toLowerCase().includes(q)) return false;
@@ -573,12 +591,25 @@ app.get('/api/restaurants/:id/menu', async (req: Request, res: Response) => {
       })
       .map((d) => {
         const eta = calculateEtaMinutes(d.prep_minutes, dist);
+        const allergenEval = evaluateDishAllergenSafety(d, []);
+        if (allergenEval.status === 'unverified_none_listed') {
+          unverifiedNoneListedCount++;
+        }
         return {
           ...d,
+          allergens: Array.isArray(d.allergens) ? d.allergens : [],
+          allergen_status: allergenEval.status,
+          allergen_verification_note: allergenEval.note,
+          possible_cross_contact: false,
+          cross_contact_warning: null,
           travel_minutes: eta.travel_minutes,
           eta_minutes: eta.eta_minutes,
-          safe_to_order: restaurant.is_open,
-          rejection_reasons: restaurant.is_open ? [] : ['Restaurant is currently closed.'],
+          safe_to_order: restaurant.is_open && !allergenEval.missing_dish_data,
+          rejection_reasons: !restaurant.is_open
+            ? ['Restaurant is currently closed.']
+            : allergenEval.missing_dish_data
+              ? ['Allergen metadata is missing or incomplete; confirm directly with the restaurant.']
+              : [],
         };
       });
 
@@ -590,6 +621,14 @@ app.get('/api/restaurants/:id/menu', async (req: Request, res: Response) => {
       returned_items: dishes.length,
       filtered_out_diet: 0,
       filtered_out_allergen: 0,
+      unverified_none_listed_count: unverifiedNoneListedCount,
+      cross_contact_risk: false,
+      cross_contact_status: 'none_excluded',
+      cross_contact_warning: null,
+      allergen_verification_warning:
+        unverifiedNoneListedCount > 0
+          ? 'Menu allergen declarations are not independently verified. Sign in to apply dietary/allergen filters and confirm directly with the restaurant.'
+          : null,
       dishes,
     });
   } catch (err) {
