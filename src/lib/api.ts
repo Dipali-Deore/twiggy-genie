@@ -108,63 +108,134 @@ export async function streamSse(
     token: string;
     body?: unknown;
     signal?: AbortSignal;
+    timeoutMs?: number;
+    idleTimeoutMs?: number;
     onEvent: (event: string, data: unknown) => void;
   }
 ): Promise<void> {
-  const res = await fetch(resolveApiUrl(path), {
-    method: options.method ?? 'GET',
-    headers: {
-      Authorization: `Bearer ${options.token}`,
-      Accept: 'text/event-stream',
-      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-    },
-    body: options.body ? JSON.stringify(options.body) : undefined,
-    signal: options.signal,
-  });
+  const timeoutMs = options.timeoutMs ?? 65_000;
+  const idleTimeoutMs = options.idleTimeoutMs ?? 30_000;
+  const controller = new AbortController();
+  let timedOutReason: string | null = null;
 
-  if (!res.ok || !res.body) {
-    const text = await res.text();
-    let message = `Stream failed (${res.status})`;
-    try {
-      const parsed = JSON.parse(text) as { error?: string };
-      if (parsed.error) message = parsed.error;
-    } catch {
-      if (text) message = text;
+  const forwardAbort = () => controller.abort();
+  if (options.signal) {
+    if (options.signal.aborted) {
+      controller.abort();
+    } else {
+      options.signal.addEventListener('abort', forwardAbort, { once: true });
     }
-    throw new ApiError(message, res.status);
   }
 
-  const reader = res.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
+  const totalTimer = window.setTimeout(() => {
+    timedOutReason = 'The request timed out. Please try again.';
+    controller.abort();
+  }, timeoutMs);
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
+  let idleTimer = window.setTimeout(() => {
+    timedOutReason = 'Connection stalled waiting for Genie response. Please try again.';
+    controller.abort();
+  }, idleTimeoutMs);
 
-    let separatorIndex: number;
-    while ((separatorIndex = buffer.indexOf('\n\n')) !== -1) {
-      const chunk = buffer.slice(0, separatorIndex);
-      buffer = buffer.slice(separatorIndex + 2);
+  const resetIdleTimer = () => {
+    window.clearTimeout(idleTimer);
+    idleTimer = window.setTimeout(() => {
+      timedOutReason = 'Connection stalled waiting for Genie response. Please try again.';
+      controller.abort();
+    }, idleTimeoutMs);
+  };
 
-      let eventName = 'message';
-      const dataLines: string[] = [];
-      for (const line of chunk.split('\n')) {
-        if (line.startsWith(':')) continue;
-        if (line.startsWith('event:')) {
-          eventName = line.slice('event:'.length).trim();
-        } else if (line.startsWith('data:')) {
-          dataLines.push(line.slice('data:'.length).trim());
-        }
+  const dispatchChunk = (chunk: string) => {
+    const trimmed = chunk.trim();
+    if (!trimmed) return;
+    let eventName = 'message';
+    const dataLines: string[] = [];
+    for (const line of chunk.split('\n')) {
+      if (line.startsWith(':')) continue;
+      if (line.startsWith('event:')) {
+        eventName = line.slice('event:'.length).trim();
+      } else if (line.startsWith('data:')) {
+        dataLines.push(line.slice('data:'.length).trim());
       }
-      if (dataLines.length > 0) {
-        const raw = dataLines.join('\n');
-        try {
-          options.onEvent(eventName, JSON.parse(raw));
-        } catch {
-          options.onEvent(eventName, raw);
-        }
+    }
+    if (dataLines.length > 0) {
+      const raw = dataLines.join('\n');
+      try {
+        options.onEvent(eventName, JSON.parse(raw));
+      } catch {
+        options.onEvent(eventName, raw);
+      }
+    }
+  };
+
+  let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
+  try {
+    const res = await fetch(resolveApiUrl(path), {
+      method: options.method ?? 'GET',
+      headers: {
+        Authorization: `Bearer ${options.token}`,
+        Accept: 'text/event-stream',
+        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: options.body ? JSON.stringify(options.body) : undefined,
+      signal: controller.signal,
+    });
+
+    if (!res.ok || !res.body) {
+      const text = await res.text();
+      let message = `Stream failed (${res.status})`;
+      try {
+        const parsed = JSON.parse(text) as { error?: string };
+        if (parsed.error) message = parsed.error;
+      } catch {
+        if (text) message = text;
+      }
+      throw new ApiError(message, res.status);
+    }
+
+    reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      resetIdleTimer();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      let separatorIndex: number;
+      while ((separatorIndex = buffer.indexOf('\n\n')) !== -1) {
+        const chunk = buffer.slice(0, separatorIndex);
+        buffer = buffer.slice(separatorIndex + 2);
+        dispatchChunk(chunk);
+      }
+    }
+
+    buffer += decoder.decode();
+    if (buffer.trim()) {
+      dispatchChunk(buffer);
+    }
+  } catch (err) {
+    if (timedOutReason) {
+      throw new ApiError(timedOutReason, 504, 'STREAM_TIMEOUT');
+    }
+    throw err;
+  } finally {
+    window.clearTimeout(totalTimer);
+    window.clearTimeout(idleTimer);
+    if (options.signal) {
+      options.signal.removeEventListener('abort', forwardAbort);
+    }
+    if (reader) {
+      try {
+        await reader.cancel();
+      } catch {
+        // Ignore cancel errors on already closed stream
+      }
+      try {
+        reader.releaseLock();
+      } catch {
+        // Ignore release errors
       }
     }
   }
