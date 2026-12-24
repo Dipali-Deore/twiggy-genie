@@ -45,11 +45,18 @@ import {
   handleMcpPost,
   isAllowedMcpOrigin,
 } from './server/mcp-server.ts';
-import { checkPostgresHealth, isPostgresConfigured } from './server/db-postgres.ts';
+import {
+  checkPostgresHealth,
+  closePostgresPool,
+  isPostgresConfigured,
+  sanitizeDbError,
+} from './server/db-postgres.ts';
 import { getOrCreateChatSession, runGenieAgent } from './server/agent.ts';
 import { ALL_ALLERGENS, ALL_CITIES, type OrderStatus, type User, type UserProfile } from './server/types.ts';
 
-const PORT = Number(process.env.PORT ?? 3000);
+const parsedPort = Number(process.env.PORT);
+const PORT =
+  Number.isInteger(parsedPort) && parsedPort > 0 && parsedPort <= 65535 ? parsedPort : 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
 
 const app = express();
@@ -267,6 +274,45 @@ function handleRouteError(res: Response, err: unknown): void {
 // ---------- Health & Public Metadata ----------
 app.get('/api/health', async (_req: Request, res: Response) => {
   const pgConfigured = isPostgresConfigured();
+  if (pgConfigured && (db.initStatus === 'idle' || db.initStatus === 'initializing')) {
+    res.status(503).json({
+      status: 'initializing',
+      service: 'twiggy-genie',
+      timestamp: new Date().toISOString(),
+      ai_configured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+      mcp_endpoint: '/mcp',
+      persistence: {
+        mode: db.mode,
+        runtime_active_store: db.mode,
+        configured: true,
+        connected: false,
+        init_status: db.initStatus,
+      },
+      stats: db.getStats(),
+    });
+    return;
+  }
+
+  if (pgConfigured && db.initStatus === 'failed') {
+    res.status(503).json({
+      status: 'degraded',
+      service: 'twiggy-genie',
+      timestamp: new Date().toISOString(),
+      ai_configured: Boolean(process.env.GEMINI_API_KEY?.trim()),
+      mcp_endpoint: '/mcp',
+      persistence: {
+        mode: db.mode,
+        runtime_active_store: db.mode,
+        configured: true,
+        connected: false,
+        init_status: db.initStatus,
+        error: db.initError ?? 'Database initialization failed.',
+      },
+      stats: db.getStats(),
+    });
+    return;
+  }
+
   const pgHealth = pgConfigured ? await checkPostgresHealth() : null;
   const healthy = !pgConfigured || Boolean(pgHealth?.connected);
   res.status(healthy ? 200 : 503).json({
@@ -281,6 +327,7 @@ app.get('/api/health', async (_req: Request, res: Response) => {
           runtime_active_store: db.mode,
           configured: true,
           connected: Boolean(pgHealth?.connected),
+          init_status: db.initStatus,
           pg_restaurants: pgHealth?.restaurants,
           pg_dishes: pgHealth?.dishes,
           pg_users: pgHealth?.users,
@@ -293,8 +340,37 @@ app.get('/api/health', async (_req: Request, res: Response) => {
           runtime_active_store: db.mode,
           configured: false,
           connected: true,
+          init_status: db.initStatus,
         },
     stats: db.getStats(),
+  });
+});
+
+// Prevent API and MCP requests from reading an unhydrated store while PostgreSQL initializes
+app.use((req: Request, res: Response, next: NextFunction) => {
+  if (!db.isUsingPostgres() || db.initStatus === 'ready') {
+    next();
+    return;
+  }
+  if (req.path === '/api/health' || (!req.path.startsWith('/api/') && req.path !== '/mcp')) {
+    next();
+    return;
+  }
+  const message =
+    db.initStatus === 'failed'
+      ? 'Database initialization failed.'
+      : 'Database is still initializing. Please retry shortly.';
+  if (req.path === '/mcp') {
+    res.status(503).json({
+      jsonrpc: '2.0',
+      id: null,
+      error: { code: -32000, message },
+    });
+    return;
+  }
+  res.status(503).json({
+    error: message,
+    code: db.initStatus === 'failed' ? 'DB_INIT_FAILED' : 'DB_INITIALIZING',
   });
 });
 
@@ -1006,14 +1082,62 @@ app.delete('/mcp', (req: Request, res: Response) => {
 });
 
 // ---------- Frontend Serving (Vite dev middleware or built dist) ----------
+let httpServer: import('http').Server | null = null;
+let simulatorTimer: NodeJS.Timeout | null = null;
+let shuttingDown = false;
+
+async function shutdown(signal: string, exitCode = 0): Promise<void> {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.info(`[Twiggy Genie] Received ${signal}, shutting down...`);
+
+  const forceExitTimer = setTimeout(() => {
+    console.error('[Twiggy Genie] Forced exit after shutdown timeout.');
+    process.exit(exitCode || 1);
+  }, 10_000);
+  forceExitTimer.unref();
+
+  if (simulatorTimer) {
+    clearInterval(simulatorTimer);
+    simulatorTimer = null;
+  }
+
+  for (const subs of orderSubscribers.values()) {
+    for (const sub of subs) {
+      try {
+        sub.end();
+      } catch {
+        // Ignore already closed streams
+      }
+    }
+    subs.clear();
+  }
+
+  if (httpServer) {
+    await new Promise<void>((resolve) => {
+      httpServer!.close(() => resolve());
+    });
+    httpServer = null;
+  }
+
+  try {
+    await closePostgresPool();
+  } catch (err) {
+    console.error('[Twiggy Genie] Error closing PostgreSQL pool:', sanitizeDbError(err));
+  }
+
+  clearTimeout(forceExitTimer);
+  process.exit(exitCode);
+}
+
+process.once('SIGTERM', () => {
+  void shutdown('SIGTERM', 0);
+});
+process.once('SIGINT', () => {
+  void shutdown('SIGINT', 0);
+});
+
 async function startServer(): Promise<void> {
-  // Initialize persistence (hydrates & migrates/seeds Neon PostgreSQL when DATABASE_URL is set)
-  await db.init();
-
-  setInterval(() => {
-    void runOrderStatusSimulator().catch(() => {});
-  }, 10000).unref();
-
   if (!IS_PROD) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -1033,17 +1157,47 @@ async function startServer(): Promise<void> {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    const stats = db.getStats();
-    if (IS_PROD && !process.env.JWT_SECRET?.trim()) {
-      console.warn(
-        '[Twiggy Genie] WARNING: JWT_SECRET is not set in production. Sessions will reset on restart; set a strong random JWT_SECRET.'
-      );
-    }
-    console.info(
-      `[Twiggy Genie] Server listening on http://0.0.0.0:${PORT} | store=${db.mode} | ${stats.restaurants} restaurants, ${stats.dishes} dishes | MCP at /mcp`
-    );
+  // Bind HTTP listener immediately so platforms detect the open port and /api/health
+  // responds promptly while PostgreSQL initializes.
+  httpServer = await new Promise<import('http').Server>((resolve, reject) => {
+    const server = app.listen(PORT, '0.0.0.0', () => {
+      resolve(server);
+    });
+    server.once('error', reject);
   });
+
+  if (IS_PROD && !process.env.JWT_SECRET?.trim()) {
+    console.warn(
+      '[Twiggy Genie] WARNING: JWT_SECRET is not set in production. Sessions will reset on restart; set a strong random JWT_SECRET.'
+    );
+  }
+  console.info(
+    `[Twiggy Genie] Server listening on http://0.0.0.0:${PORT} | store=${db.mode} | init_status=${db.initStatus} | MCP at /mcp`
+  );
+
+  // Initialize persistence (hydrates & migrates/seeds Neon PostgreSQL when DATABASE_URL is set)
+  try {
+    await db.init();
+  } catch (err) {
+    console.error(
+      `[Twiggy Genie] Fatal database initialization error: ${sanitizeDbError(err)}`
+    );
+    await shutdown('DB_INIT_FAILED', 1);
+    return;
+  }
+
+  simulatorTimer = setInterval(() => {
+    void runOrderStatusSimulator().catch(() => {});
+  }, 10_000);
+  simulatorTimer.unref();
+
+  const stats = db.getStats();
+  console.info(
+    `[Twiggy Genie] Ready on http://0.0.0.0:${PORT} | store=${db.mode} | ${stats.restaurants} restaurants, ${stats.dishes} dishes | MCP at /mcp`
+  );
 }
 
-void startServer();
+void startServer().catch(async (err) => {
+  console.error(`[Twiggy Genie] Fatal startup error: ${sanitizeDbError(err)}`);
+  await shutdown('STARTUP_ERROR', 1);
+});
