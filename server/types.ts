@@ -280,6 +280,7 @@ export interface OrderPreviewPayload {
   requires_budget_confirm: boolean;
   budget_warning: string | null;
   prompt_injection_blocked: boolean;
+  idempotent_reuse?: boolean;
 }
 
 export interface DatabaseState {
