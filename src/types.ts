@@ -40,6 +40,15 @@ export interface User {
   profile: UserProfile;
 }
 
+export type AllergenVerificationStatus =
+  | 'listed_no_conflict'
+  | 'unverified_none_listed'
+  | 'known_conflict'
+  | 'unknown_untracked'
+  | 'missing_data';
+
+export type CrossContactStatus = 'none_excluded' | 'risk_detected' | 'unverified';
+
 export interface RestaurantSummary {
   id: string;
   name: string;
@@ -59,6 +68,10 @@ export interface RestaurantSummary {
   max_dish_price: number;
   dish_count: number;
   safe_dish_count?: number;
+  unverified_dish_count?: number;
+  cross_contact_risk?: boolean;
+  cross_contact_status?: CrossContactStatus;
+  cross_contact_warning?: string | null;
   description_untrusted: string;
   injection_flagged: boolean;
   security_note: string | null;
@@ -72,6 +85,10 @@ export interface MenuDish {
   jain_friendly: boolean;
   spice_level: number;
   allergens: string[];
+  allergen_status?: AllergenVerificationStatus;
+  allergen_verification_note?: string | null;
+  possible_cross_contact?: boolean;
+  cross_contact_warning?: string | null;
   price: number;
   prep_minutes: number;
   travel_minutes: number;
@@ -102,6 +119,9 @@ export interface CartItemView {
   jain_friendly: boolean;
   spice_level: number;
   allergens: string[];
+  allergen_status?: AllergenVerificationStatus;
+  allergen_note?: string | null;
+  possible_cross_contact?: boolean;
   prep_minutes: number;
   quantity: number;
   unit_price: number;
@@ -121,6 +141,12 @@ export interface CartView {
   allergens_checked: string[];
   all_items_safe: boolean;
   validation_issues: string[];
+  allergen_verification_warning?: string | null;
+  cross_contact_status?: CrossContactStatus;
+  cross_contact_warning?: string | null;
+  user_budget?: number | null;
+  within_budget?: boolean | null;
+  budget_delta?: number | null;
   requires_high_value_confirm: boolean;
   active_confirmation_id: string | null;
 }
@@ -128,6 +154,8 @@ export interface CartView {
 export interface OrderPreviewPayload {
   confirmation_id: string;
   expires_at: string;
+  server_now?: string;
+  expires_in_seconds?: number;
   restaurant: {
     id: string;
     name: string;
@@ -141,6 +169,9 @@ export interface OrderPreviewPayload {
     veg_type: string;
     jain_friendly: boolean;
     allergens: string[];
+    allergen_status?: AllergenVerificationStatus;
+    allergen_note?: string | null;
+    possible_cross_contact?: boolean;
     quantity: number;
     unit_price: number;
     line_total: number;
@@ -149,6 +180,12 @@ export interface OrderPreviewPayload {
   delivery_address: string;
   diet_checked: DietType;
   allergens_checked: string[];
+  allergen_verification_warning?: string | null;
+  cross_contact_status?: CrossContactStatus;
+  cross_contact_warning?: string | null;
+  user_budget?: number | null;
+  within_budget?: boolean | null;
+  budget_delta?: number | null;
   requires_high_value_confirm: boolean;
   high_value_reason: string | null;
   requires_budget_confirm?: boolean;
@@ -227,6 +264,10 @@ export interface ChatRestaurantCard {
   is_open: boolean;
   open_hours: string;
   safe_dish_count?: number;
+  unverified_dish_count?: number;
+  cross_contact_risk?: boolean;
+  cross_contact_status?: CrossContactStatus;
+  cross_contact_warning?: string | null;
   injection_flagged?: boolean;
 }
 
