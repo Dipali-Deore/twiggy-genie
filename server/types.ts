@@ -223,6 +223,10 @@ export interface ChatRestaurantCard {
   is_open: boolean;
   open_hours: string;
   safe_dish_count?: number;
+  unverified_dish_count?: number;
+  cross_contact_risk?: boolean;
+  cross_contact_status?: 'none_excluded' | 'risk_detected' | 'unverified';
+  cross_contact_warning?: string | null;
   injection_flagged?: boolean;
 }
 
@@ -249,6 +253,8 @@ export interface ChatSession {
 export interface OrderPreviewPayload {
   confirmation_id: string;
   expires_at: string;
+  server_now?: string;
+  expires_in_seconds?: number;
   restaurant: {
     id: string;
     name: string;
@@ -274,7 +280,11 @@ export interface OrderPreviewPayload {
   diet_checked: DietType;
   allergens_checked: string[];
   allergen_verification_warning?: string | null;
+  cross_contact_status?: 'none_excluded' | 'risk_detected' | 'unverified';
   cross_contact_warning?: string | null;
+  user_budget?: number | null;
+  within_budget?: boolean | null;
+  budget_delta?: number | null;
   requires_high_value_confirm: boolean;
   high_value_reason: string | null;
   requires_budget_confirm: boolean;
