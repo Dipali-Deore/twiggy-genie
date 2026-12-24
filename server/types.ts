@@ -9,6 +9,13 @@ export type Allergen =
   | 'egg'
   | 'shellfish';
 
+export type AllergenVerificationStatus =
+  | 'listed_no_conflict'
+  | 'unverified_none_listed'
+  | 'known_conflict'
+  | 'unknown_untracked'
+  | 'missing_data';
+
 export const ALL_ALLERGENS: Allergen[] = [
   'dairy',
   'gluten',
@@ -202,12 +209,31 @@ export interface ToolTraceEntry {
   timestamp: string;
 }
 
+export interface ChatRestaurantCard {
+  id: string;
+  name: string;
+  city: string;
+  cuisine: string;
+  rating: number;
+  price_band: number;
+  min_dish_price: number;
+  max_dish_price: number;
+  min_eta_minutes: number;
+  avg_eta_minutes: number;
+  is_open: boolean;
+  open_hours: string;
+  safe_dish_count?: number;
+  injection_flagged?: boolean;
+}
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   text: string;
   tool_trace?: ToolTraceEntry[];
   preview_card?: OrderPreviewPayload | null;
+  restaurants?: ChatRestaurantCard[];
+  total_restaurant_matches?: number;
   created_at: string;
 }
 
@@ -236,6 +262,9 @@ export interface OrderPreviewPayload {
     veg_type: string;
     jain_friendly: boolean;
     allergens: string[];
+    allergen_status?: AllergenVerificationStatus;
+    allergen_note?: string | null;
+    possible_cross_contact?: boolean;
     quantity: number;
     unit_price: number;
     line_total: number;
@@ -244,6 +273,8 @@ export interface OrderPreviewPayload {
   delivery_address: string;
   diet_checked: DietType;
   allergens_checked: string[];
+  allergen_verification_warning?: string | null;
+  cross_contact_warning?: string | null;
   requires_high_value_confirm: boolean;
   high_value_reason: string | null;
   requires_budget_confirm: boolean;
