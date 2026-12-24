@@ -191,6 +191,15 @@ export default function App() {
     }
   };
 
+  const [pendingReplaceCart, setPendingReplaceCart] = useState<{
+    dishId: string;
+    dishName: string;
+    currentRestaurant: string;
+  } | null>(null);
+
+  const makeMutationKey = (prefix: string) =>
+    `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
   const handleAddToCart = async (dishId: string, _restaurantId: string, dishName: string) => {
     if (!token) {
       setRoute('auth');
@@ -201,24 +210,51 @@ export default function App() {
       const res = await apiFetch<{ cart: CartView }>('/api/cart/items', {
         method: 'POST',
         token,
-        body: JSON.stringify({ dish_id: dishId, quantity: 1 }),
+        body: JSON.stringify({
+          dish_id: dishId,
+          quantity: 1,
+          idempotency_key: makeMutationKey(`ADD-${dishId}`),
+        }),
       });
       setCart(res.cart);
       setOrderPreview(null);
       notify(`Added ${dishName} to your bag.`);
     } catch (err) {
       if (err instanceof ApiError && err.code === 'DIFFERENT_RESTAURANT') {
-        const replace = await apiFetch<{ cart: CartView }>('/api/cart/items', {
-          method: 'POST',
-          token,
-          body: JSON.stringify({ dish_id: dishId, quantity: 1, replace_cart: true }),
+        setPendingReplaceCart({
+          dishId,
+          dishName,
+          currentRestaurant: cart?.restaurant?.name ?? 'another restaurant',
         });
-        setCart(replace.cart);
-        setOrderPreview(null);
-        notify(`Replaced bag with ${dishName} from the new restaurant.`);
       } else {
         notify(err instanceof Error ? err.message : 'Unable to add item.', 'error');
       }
+    } finally {
+      setCartBusy(false);
+    }
+  };
+
+  const handleConfirmReplaceCart = async () => {
+    if (!token || !pendingReplaceCart) return;
+    const target = pendingReplaceCart;
+    setPendingReplaceCart(null);
+    setCartBusy(true);
+    try {
+      const replace = await apiFetch<{ cart: CartView }>('/api/cart/items', {
+        method: 'POST',
+        token,
+        body: JSON.stringify({
+          dish_id: target.dishId,
+          quantity: 1,
+          replace_cart: true,
+          idempotency_key: makeMutationKey(`REP-${target.dishId}`),
+        }),
+      });
+      setCart(replace.cart);
+      setOrderPreview(null);
+      notify(`Replaced bag with ${target.dishName}.`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to replace bag.', 'error');
     } finally {
       setCartBusy(false);
     }
@@ -299,6 +335,7 @@ export default function App() {
           confirm_high_value: confirmHighValue,
           confirm_over_budget: confirmOverBudget,
           notes,
+          idempotency_key: makeMutationKey(`ORD-${confirmationId}`),
         }),
       });
       setOrderPreview(null);
@@ -471,6 +508,44 @@ export default function App() {
         onProceedToPreview={() => void handleProceedToPreview()}
         onBrowse={() => navigate('discover')}
       />
+
+      {pendingReplaceCart && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C1917]/40 p-4 backdrop-blur-[1px]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="replace-cart-title"
+        >
+          <div className="w-full max-w-md rounded-md border border-[#E6E0D5] bg-white p-6 shadow-md">
+            <h2 id="replace-cart-title" className="font-display text-xl font-semibold text-[#1C1917]">
+              Replace your existing bag?
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-[#57534E]">
+              Your bag currently contains items from{' '}
+              <strong className="text-[#1C1917]">{pendingReplaceCart.currentRestaurant}</strong>.
+              Adding <strong className="text-[#1C1917]">{pendingReplaceCart.dishName}</strong> will
+              clear those items. Nothing has been changed yet.
+            </p>
+            <div className="mt-5 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setPendingReplaceCart(null)}
+                className="rounded-md border border-[#E6E0D5] bg-white px-4 py-2 text-xs font-semibold text-[#1C1917] hover:border-[#1C1917]"
+              >
+                Keep existing bag
+              </button>
+              <button
+                type="button"
+                disabled={cartBusy}
+                onClick={() => void handleConfirmReplaceCart()}
+                className="rounded-md bg-[#C2410C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#9A3412] disabled:opacity-50"
+              >
+                Replace bag & add
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {toast && (
         <div className="fixed bottom-5 right-5 z-50 max-w-sm rounded-md border border-[#E6E0D5] bg-[#1C1917] px-4 py-3 text-sm text-white shadow-sm">
