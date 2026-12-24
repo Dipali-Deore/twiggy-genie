@@ -263,6 +263,7 @@ export function assessKitchenCrossContact(
   userAllergens: string[]
 ): {
   possible_cross_contact: boolean;
+  cross_contact_status: 'none_excluded' | 'risk_detected' | 'unverified';
   allergens_present_in_kitchen: string[];
   warning: string | null;
 } {
@@ -270,6 +271,7 @@ export function assessKitchenCrossContact(
   if (known.length === 0) {
     return {
       possible_cross_contact: false,
+      cross_contact_status: 'none_excluded',
       allergens_present_in_kitchen: [],
       warning: null,
     };
@@ -287,13 +289,15 @@ export function assessKitchenCrossContact(
   if (present.length === 0) {
     return {
       possible_cross_contact: false,
+      cross_contact_status: 'unverified',
       allergens_present_in_kitchen: [],
-      warning: null,
+      warning: `Cross-contact risk cannot be verified from menu declarations alone for ${known.join(', ')}. Confirm kitchen preparation practices directly with the restaurant.`,
     };
   }
 
   return {
     possible_cross_contact: true,
+    cross_contact_status: 'risk_detected',
     allergens_present_in_kitchen: present,
     warning: `Possible cross-contact risk: this restaurant serves other dishes containing ${present.join(', ')}. Menu data cannot guarantee allergen-free preparation — confirm directly with the restaurant.`,
   };
