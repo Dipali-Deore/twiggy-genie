@@ -76,6 +76,11 @@ export const MCP_TOOL_DEFINITIONS: McpToolDefinition[] = [
           type: 'integer',
           description: 'Maximum price band (1 = budget to 4 = premium).',
         },
+        max_price: {
+          type: 'number',
+          description:
+            'Maximum individual dish price in INR. Only restaurants with at least one matching dish priced at or below this limit are returned.',
+        },
         open_only: {
           type: 'boolean',
           description: 'Filter to currently open restaurants only. Defaults to true.',
@@ -562,6 +567,12 @@ export function buildCartView(userId: string) {
       allergens_checked: profile.allergens,
       all_items_safe: true,
       validation_issues: [] as string[],
+      allergen_verification_warning: null as string | null,
+      cross_contact_status: 'none_excluded' as const,
+      cross_contact_warning: null as string | null,
+      user_budget: profile.budget,
+      within_budget: profile.budget !== null ? true : null,
+      budget_delta: profile.budget !== null ? -profile.budget : null,
       requires_high_value_confirm: false,
       active_confirmation_id: null as string | null,
     };
@@ -582,6 +593,12 @@ export function buildCartView(userId: string) {
       allergens_checked: profile.allergens,
       all_items_safe: true,
       validation_issues: [] as string[],
+      allergen_verification_warning: null as string | null,
+      cross_contact_status: 'none_excluded' as const,
+      cross_contact_warning: null as string | null,
+      user_budget: profile.budget,
+      within_budget: profile.budget !== null ? true : null,
+      budget_delta: profile.budget !== null ? -profile.budget : null,
       requires_high_value_confirm: false,
       active_confirmation_id: null as string | null,
     };
@@ -703,6 +720,9 @@ export function buildCartView(userId: string) {
       'One or more items list no allergens in the menu dataset, which does not verify they are completely allergen-free. Please confirm with the restaurant.';
   }
 
+  const withinBudget = profile.budget !== null ? pricing.total <= profile.budget : null;
+  const budgetDelta = profile.budget !== null ? pricing.total - profile.budget : null;
+
   return {
     cart_id: cart.id,
     restaurant: restaurant ? formatRestaurantSummary(restaurant, profile) : null,
@@ -715,7 +735,11 @@ export function buildCartView(userId: string) {
     all_items_safe: issues.length === 0,
     validation_issues: issues,
     allergen_verification_warning: allergenVerificationWarning,
+    cross_contact_status: crossContact.cross_contact_status,
     cross_contact_warning: crossContact.warning,
+    user_budget: profile.budget,
+    within_budget: withinBudget,
+    budget_delta: budgetDelta,
     requires_high_value_confirm: pricing.total > HIGH_VALUE_THRESHOLD,
     active_confirmation_id: activeConf ? activeConf.id : null,
   };
@@ -735,6 +759,10 @@ export async function toolSearchRestaurants(
       : undefined;
   const minRating = typeof args.min_rating === 'number' ? args.min_rating : undefined;
   const maxPriceBand = typeof args.max_price_band === 'number' ? args.max_price_band : undefined;
+  const maxPrice =
+    typeof args.max_price === 'number' && Number.isFinite(args.max_price) && args.max_price > 0
+      ? args.max_price
+      : undefined;
   const openOnly = typeof args.open_only === 'boolean' ? args.open_only : true;
   const maxEtaMinutes =
     typeof args.max_eta_minutes === 'number' ? args.max_eta_minutes : undefined;
@@ -760,6 +788,7 @@ export async function toolSearchRestaurants(
       safe_dish_count: number;
       unverified_dish_count: number;
       cross_contact_risk: boolean;
+      cross_contact_status: 'none_excluded' | 'risk_detected' | 'unverified';
       kitchen_allergens_present: string[];
       cross_contact_warning: string | null;
     }
@@ -777,6 +806,7 @@ export async function toolSearchRestaurants(
     const crossContact = assessKitchenCrossContact(dishes, blockedAllergens);
     const matchingDishes = dishes.filter((d) => {
       if (!isDishCompatibleWithDiet(d, effectiveDiet)) return false;
+      if (maxPrice !== undefined && d.price > maxPrice) return false;
       const allergenCheck = findAllergenConflicts(d, blockedAllergens);
       return allergenCheck.conflicts.length === 0 && !allergenCheck.missing_dish_data;
     });
@@ -799,12 +829,16 @@ export async function toolSearchRestaurants(
     if (maxEtaMinutes !== undefined && minEta > maxEtaMinutes) continue;
 
     const formatted = formatRestaurantSummary(r, { ...profile, ...coordRef });
+    const matchedPrices = matchingDishes.map((d) => d.price);
     results.push({
       ...formatted,
+      min_dish_price: maxPrice !== undefined ? Math.min(...matchedPrices) : formatted.min_dish_price,
+      max_dish_price: maxPrice !== undefined ? Math.max(...matchedPrices) : formatted.max_dish_price,
       min_eta_minutes: minEta,
       safe_dish_count: matchingDishes.length,
       unverified_dish_count: unverifiedCount,
       cross_contact_risk: crossContact.possible_cross_contact,
+      cross_contact_status: crossContact.cross_contact_status,
       kitchen_allergens_present: crossContact.allergens_present_in_kitchen,
       cross_contact_warning: crossContact.warning,
     });
@@ -817,7 +851,7 @@ export async function toolSearchRestaurants(
     unknownAllergens.length > 0
       ? `Cannot verify allergen safety for untracked allergen(s): ${unknownAllergens.join(', ')}. Menu data only tracks dairy, gluten, soy, peanut, tree_nut, egg, and shellfish. Ordering is blocked until resolved; please confirm directly with the restaurant.`
       : blockedAllergens.length > 0
-        ? `Menu data only tracks declared dairy, gluten, soy, peanut, tree_nut, egg, and shellfish labels. Absence of a listed allergen does not verify a dish is completely free of ${blockedAllergens.join(', ')} or safe from kitchen cross-contact — please confirm directly with the restaurant.`
+        ? `Menu data only tracks declared dairy, gluten, soy, peanut, tree_nut, egg, and shellfish labels. Absence of a listed allergen does not verify a dish is free of ${blockedAllergens.join(', ')}, and cross-contact risk cannot be verified from menu data alone — confirm directly with the restaurant.`
         : null;
 
   return {
@@ -829,6 +863,7 @@ export async function toolSearchRestaurants(
       diet_enforced: effectiveDiet,
       allergens_excluded: blockedAllergens,
       unknown_allergens: unknownAllergens,
+      max_price: maxPrice ?? null,
       max_eta_minutes: maxEtaMinutes ?? null,
     },
     total_matches: results.length,
@@ -964,8 +999,10 @@ export async function toolGetMenu(userId: string, args: Record<string, unknown>)
       : missingAllergenDataCount > 0
         ? `${missingAllergenDataCount} dish(es) have missing or incomplete allergen data and are blocked from ordering until verified with the restaurant.`
         : blockedAllergens.length > 0
-          ? `Absence of a listed allergen does not verify a dish is completely free of ${blockedAllergens.join(', ')}. Confirm ingredients and preparation directly with the restaurant.`
-          : null;
+          ? `Absence of a listed allergen does not verify a dish is free of ${blockedAllergens.join(', ')}. Confirm ingredients and cross-contact practices directly with the restaurant.`
+          : unverifiedNoneListedCount > 0
+            ? 'One or more dishes list no allergens in the menu dataset; ingredient declarations are not independently verified.'
+            : null;
 
   return {
     restaurant: formatRestaurantSummary(restaurant, profile),
@@ -977,6 +1014,7 @@ export async function toolGetMenu(userId: string, args: Record<string, unknown>)
     filtered_out_allergen: filteredOutAllergen,
     unverified_none_listed_count: unverifiedNoneListedCount,
     cross_contact_risk: crossContact.possible_cross_contact,
+    cross_contact_status: crossContact.cross_contact_status,
     kitchen_allergens_present: crossContact.allergens_present_in_kitchen,
     cross_contact_warning: crossContact.warning,
     allergen_verification_warning: allergenVerificationWarning,
@@ -1306,12 +1344,17 @@ export async function toolPreviewOrder(
       items: snapshotItems,
     });
 
+    const withinBudget = profile.budget !== null ? pricing.total <= profile.budget : null;
+    const budgetDelta = profile.budget !== null ? pricing.total - profile.budget : null;
+
     const allergenVerificationWarning =
       profile.allergens.length > 0
         ? hasUnverifiedNoneListed
-          ? `One or more items list no allergens in the menu dataset, which does not verify they are completely free of ${profile.allergens.join(', ')}. Confirm directly with the restaurant.`
-          : `Excluded allergen(s) (${profile.allergens.join(', ')}) are not listed on these items, but absence of a listing does not guarantee allergen-free preparation. Confirm directly with the restaurant.`
-        : null;
+          ? `One or more items list no allergens in the menu dataset, which does not verify they are free of ${profile.allergens.join(', ')}. Confirm ingredients and cross-contact directly with the restaurant.`
+          : `Excluded allergen(s) (${profile.allergens.join(', ')}) are not listed on these items, but absence of a listing does not verify allergen-free preparation. Confirm directly with the restaurant.`
+        : hasUnverifiedNoneListed
+          ? 'One or more items list no allergens in the menu dataset; ingredient declarations are not independently verified.'
+          : null;
 
     // Check for an existing active confirmation for this cart
     const activeConf = db.state.order_confirmations.find(
@@ -1332,9 +1375,15 @@ export async function toolPreviewOrder(
         activeConf.pricing.total === pricing.total;
 
       if (sameSnapshot) {
+        const activeExpiresIn = Math.max(
+          0,
+          Math.floor((new Date(activeConf.expires_at).getTime() - now.getTime()) / 1000)
+        );
         return {
           confirmation_id: activeConf.id,
           expires_at: activeConf.expires_at,
+          server_now: now.toISOString(),
+          expires_in_seconds: activeExpiresIn,
           restaurant: {
             id: restaurant.id,
             name: restaurant.name,
@@ -1348,7 +1397,13 @@ export async function toolPreviewOrder(
           diet_checked: profile.diet,
           allergens_checked: profile.allergens,
           allergen_verification_warning: allergenVerificationWarning,
+          cross_contact_status: crossContact.cross_contact_status,
           cross_contact_warning: crossContact.warning,
+          user_budget: profile.budget,
+          within_budget:
+            profile.budget !== null ? activeConf.pricing.total <= profile.budget : null,
+          budget_delta:
+            profile.budget !== null ? activeConf.pricing.total - profile.budget : null,
           requires_high_value_confirm: activeConf.requires_high_value_confirm,
           high_value_reason: activeConf.high_value_reason,
           requires_budget_confirm: activeConf.requires_budget_confirm,
@@ -1398,6 +1453,8 @@ export async function toolPreviewOrder(
     return {
       confirmation_id: confirmationId,
       expires_at: expiresAt.toISOString(),
+      server_now: now.toISOString(),
+      expires_in_seconds: Math.max(0, Math.floor((expiresAt.getTime() - now.getTime()) / 1000)),
       restaurant: {
         id: restaurant.id,
         name: restaurant.name,
@@ -1411,7 +1468,11 @@ export async function toolPreviewOrder(
       diet_checked: profile.diet,
       allergens_checked: profile.allergens,
       allergen_verification_warning: allergenVerificationWarning,
+      cross_contact_status: crossContact.cross_contact_status,
       cross_contact_warning: crossContact.warning,
+      user_budget: profile.budget,
+      within_budget: withinBudget,
+      budget_delta: budgetDelta,
       requires_high_value_confirm: requiresHighValue,
       high_value_reason: highValueReason,
       requires_budget_confirm: requiresBudgetConfirm,
