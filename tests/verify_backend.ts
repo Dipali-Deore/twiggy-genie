@@ -15,8 +15,12 @@ import {
   toolTrackOrder,
   toolViewCart,
 } from '../server/mcp-tools.ts';
-import { getCityDefaults } from '../server/guardrails.ts';
-import type { DietType, User, UserProfile } from '../server/types.ts';
+import {
+  assessKitchenCrossContact,
+  evaluateDishAllergenSafety,
+  getCityDefaults,
+} from '../server/guardrails.ts';
+import type { DietType, Dish, User, UserProfile } from '../server/types.ts';
 
 let passed = 0;
 let failed = 0;
@@ -383,6 +387,178 @@ async function main() {
       () => toolPlaceOrder(vegUser.user.id, { confirmation_id: preview.confirmation_id }),
       (err: unknown) => err instanceof ToolError && err.code === 'CONFIRMATION_EXPIRED'
     );
+  });
+
+  await test('Empty allergen array is classified as unverified_none_listed (never claimed peanut-free)', async () => {
+    const emptyAllergenDish = db.state.dishes.find((d) => {
+      const r = db.restaurantById.get(d.restaurant_id);
+      return r?.is_open && d.veg_type === 'veg' && d.allergens.length === 0;
+    })!;
+    const evalResult = evaluateDishAllergenSafety(emptyAllergenDish, ['peanut']);
+    assert.equal(evalResult.status, 'unverified_none_listed');
+    assert.ok(evalResult.note?.includes('does not verify it is completely allergen-free'));
+    assert.ok(evalResult.note?.toLowerCase().includes('confirm'));
+
+    const search = await toolSearchRestaurants(vegUser.user.id, { city: 'Bengaluru', open_only: true });
+    assert.ok(search.allergen_verification_warning?.includes('does not verify'));
+    assert.ok(search.allergen_verification_warning?.toLowerCase().includes('confirm'));
+    assert.ok(!search.allergen_verification_warning?.toLowerCase().includes('completely peanut-free'));
+  });
+
+  await test('Missing or malformed dish allergen metadata fails safely across menu, cart, preview, and place_order', async () => {
+    const baseDish = db.state.dishes.find((d) => {
+      const r = db.restaurantById.get(d.restaurant_id);
+      return r?.is_open && r.city === 'Bengaluru' && d.veg_type === 'veg' && !d.allergens.includes('peanut');
+    })!;
+    const origAllergens = baseDish.allergens;
+    try {
+      // Simulate malformed/missing allergen data at runtime
+      (baseDish as unknown as { allergens: unknown }).allergens = null;
+
+      const evalNull = evaluateDishAllergenSafety(baseDish, ['peanut']);
+      assert.equal(evalNull.status, 'missing_data');
+      assert.equal(evalNull.missing_dish_data, true);
+      assert.ok(evalNull.note?.toLowerCase().includes('confirm'));
+
+      const menu = await toolGetMenu(vegUser.user.id, {
+        restaurant_id: baseDish.restaurant_id,
+        include_incompatible: true,
+      });
+      const menuItem = menu.dishes.find((d) => d.id === baseDish.id)!;
+      assert.equal(menuItem.safe_to_order, false);
+      assert.equal(menuItem.allergen_status, 'missing_data');
+
+      await assert.rejects(
+        () => toolAddToCart(vegUser.user.id, { dish_id: baseDish.id, quantity: 1 }),
+        (err: unknown) => err instanceof ToolError && err.code === 'ALLERGEN_DATA_INCOMPLETE'
+      );
+
+      // Even if an unrecognized label exists on the dish, treat as incomplete
+      (baseDish as unknown as { allergens: string[] }).allergens = ['mystery_ingredient'];
+      const evalInvalid = evaluateDishAllergenSafety(baseDish, ['peanut']);
+      assert.equal(evalInvalid.status, 'missing_data');
+    } finally {
+      baseDish.allergens = origAllergens;
+    }
+
+    // Verify cart view + preview_order + place_order block missing allergen data if cart already held the dish
+    const missingUser = await createTestUser({ diet: 'veg', allergens: ['peanut'], city: 'Bengaluru' });
+    await toolAddToCart(missingUser.user.id, { dish_id: baseDish.id, quantity: 1 });
+    const preview = await toolPreviewOrder(missingUser.user.id, {});
+    const savedAllergens = baseDish.allergens;
+    try {
+      (baseDish as unknown as { allergens: unknown }).allergens = undefined;
+      const cart = await toolViewCart(missingUser.user.id);
+      assert.equal(cart.all_items_safe, false);
+      assert.ok(cart.validation_issues.some((i) => i.toLowerCase().includes('missing or incomplete')));
+
+      await assert.rejects(
+        () => toolPreviewOrder(missingUser.user.id, {}),
+        (err: unknown) => err instanceof ToolError && err.code === 'ALLERGEN_DATA_INCOMPLETE'
+      );
+      await assert.rejects(
+        () => toolPlaceOrder(missingUser.user.id, { confirmation_id: preview.confirmation_id }),
+        (err: unknown) => err instanceof ToolError && err.code === 'ALLERGEN_DATA_INCOMPLETE'
+      );
+    } finally {
+      baseDish.allergens = savedAllergens;
+    }
+  });
+
+  await test('Known peanut allergens (label and name-guard) are blocked for peanut-allergic users', async () => {
+    const peanutDish = db.state.dishes.find((d) => {
+      const r = db.restaurantById.get(d.restaurant_id);
+      return r?.is_open && d.veg_type === 'veg' && d.allergens.includes('peanut');
+    })!;
+    const evalLabel = evaluateDishAllergenSafety(peanutDish, ['peanut']);
+    assert.equal(evalLabel.status, 'known_conflict');
+    assert.equal(evalLabel.source, 'label');
+    assert.deepEqual(evalLabel.conflicts, ['peanut']);
+
+    await assert.rejects(
+      () => toolAddToCart(vegUser.user.id, { dish_id: peanutDish.id, quantity: 1 }),
+      (err: unknown) => err instanceof ToolError && err.code === 'ALLERGEN_VIOLATION'
+    );
+
+    const syntheticNameOnly: Dish = {
+      ...peanutDish,
+      name: 'Crispy Peanut Chaat',
+      allergens: [],
+    };
+    const evalName = evaluateDishAllergenSafety(syntheticNameOnly, ['peanut']);
+    assert.equal(evalName.status, 'known_conflict');
+    assert.equal(evalName.source, 'name_guard');
+    assert.ok(evalName.conflicts.includes('peanut'));
+  });
+
+  await test('Vegetarian filtering is preserved across search, menu, cart validation, and preview', async () => {
+    const nonVegDish = db.state.dishes.find((d) => {
+      const r = db.restaurantById.get(d.restaurant_id);
+      return r?.is_open && d.veg_type === 'nonveg';
+    })!;
+    const menu = await toolGetMenu(vegUser.user.id, { restaurant_id: nonVegDish.restaurant_id });
+    assert.ok(menu.dishes.every((d) => d.veg_type === 'veg'));
+
+    // Also verify a tampered cart item triggers DIET_VIOLATION in view_cart and preview_order
+    const dietUser = await createTestUser({ diet: 'veg', allergens: ['peanut'], city: 'Bengaluru' });
+    const restId = nonVegDish.restaurant_id;
+    await db.transaction(() => {
+      db.state.carts.push({
+        id: `CART-DIETTEST`,
+        user_id: dietUser.user.id,
+        restaurant_id: restId,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+      db.state.cart_items.push({
+        id: `CI-DIETTEST`,
+        cart_id: `CART-DIETTEST`,
+        dish_id: nonVegDish.id,
+        quantity: 1,
+        unit_price: nonVegDish.price,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+    });
+
+    const cart = await toolViewCart(dietUser.user.id);
+    assert.equal(cart.all_items_safe, false);
+    assert.ok(cart.validation_issues.some((i) => i.includes('veg diet')));
+    await assert.rejects(
+      () => toolPreviewOrder(dietUser.user.id, {}),
+      (err: unknown) => err instanceof ToolError && err.code === 'DIET_VIOLATION'
+    );
+  });
+
+  await test('Shared-kitchen cross-contact risk is flagged across menu, cart, and preview', async () => {
+    const peanutRest = db.state.restaurants.find((r) => {
+      if (!r.is_open || r.city !== 'Bengaluru') return false;
+      const rDishes = db.dishesByRestaurant.get(r.id) ?? [];
+      return (
+        rDishes.some((d) => d.allergens.includes('peanut')) &&
+        rDishes.some((d) => d.veg_type === 'veg' && !d.allergens.includes('peanut'))
+      );
+    })!;
+    const rDishes = db.dishesByRestaurant.get(peanutRest.id)!;
+    const risk = assessKitchenCrossContact(rDishes, ['peanut']);
+    assert.equal(risk.possible_cross_contact, true);
+    assert.ok(risk.allergens_present_in_kitchen.includes('peanut'));
+    assert.ok(risk.warning?.toLowerCase().includes('cross-contact'));
+
+    const menu = await toolGetMenu(vegUser.user.id, { restaurant_id: peanutRest.id });
+    assert.equal(menu.cross_contact_risk, true);
+    assert.ok(menu.cross_contact_warning?.toLowerCase().includes('cross-contact'));
+    assert.ok(menu.dishes.every((d) => d.possible_cross_contact === true));
+
+    const cleanDish = rDishes.find((d) => d.veg_type === 'veg' && !d.allergens.includes('peanut'))!;
+    const ccUser = await createTestUser({ diet: 'veg', allergens: ['peanut'], city: 'Bengaluru' });
+    await toolAddToCart(ccUser.user.id, { dish_id: cleanDish.id, quantity: 1 });
+    const cart = await toolViewCart(ccUser.user.id);
+    assert.ok(cart.cross_contact_warning?.toLowerCase().includes('cross-contact'));
+    const preview = await toolPreviewOrder(ccUser.user.id, {});
+    assert.ok(preview.cross_contact_warning?.toLowerCase().includes('cross-contact'));
+    assert.equal(preview.items[0].possible_cross_contact, true);
+    assert.ok(preview.allergen_verification_warning?.toLowerCase().includes('confirm'));
   });
 
   // Restore clean DB state
