@@ -842,10 +842,15 @@ app.get('/api/cart', requireAuth, (req: AuthedRequest, res: Response) => {
 
 app.post('/api/cart/items', requireAuth, async (req: AuthedRequest, res: Response) => {
   try {
+    const headerKey =
+      typeof req.headers['idempotency-key'] === 'string'
+        ? req.headers['idempotency-key']
+        : undefined;
     const result = await toolAddToCart(req.authUser!.id, {
       dish_id: req.body?.dish_id,
       quantity: req.body?.quantity ?? 1,
       replace_cart: Boolean(req.body?.replace_cart),
+      idempotency_key: req.body?.idempotency_key ?? headerKey,
     });
     res.status(201).json(result);
   } catch (err) {
@@ -885,6 +890,7 @@ app.post('/api/orders/preview', requireAuth, async (req: AuthedRequest, res: Res
   try {
     const preview = await toolPreviewOrder(req.authUser!.id, {
       delivery_address: req.body?.delivery_address,
+      replace_existing: Boolean(req.body?.replace_existing),
     });
     res.json(preview);
   } catch (err) {
@@ -894,11 +900,16 @@ app.post('/api/orders/preview', requireAuth, async (req: AuthedRequest, res: Res
 
 app.post('/api/orders', requireAuth, async (req: AuthedRequest, res: Response) => {
   try {
+    const headerKey =
+      typeof req.headers['idempotency-key'] === 'string'
+        ? req.headers['idempotency-key']
+        : undefined;
     const order = await toolPlaceOrder(req.authUser!.id, {
       confirmation_id: req.body?.confirmation_id,
       confirm_high_value: Boolean(req.body?.confirm_high_value),
       confirm_over_budget: Boolean(req.body?.confirm_over_budget),
       notes: req.body?.notes,
+      idempotency_key: req.body?.idempotency_key ?? headerKey,
     });
     res.status(201).json(order);
   } catch (err) {
@@ -1030,14 +1041,30 @@ app.post('/api/chat', requireAuth, async (req: AuthedRequest, res: Response) => 
   }
 
   const wantsStream = Boolean(req.headers.accept?.includes('text/event-stream'));
+  const abortController = new AbortController();
+  const handleClose = () => {
+    if (!res.writableEnded) {
+      abortController.abort();
+    }
+  };
+  res.on('close', handleClose);
 
   if (wantsStream) {
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('Connection', 'keep-alive');
 
+    const keepAlive = setInterval(() => {
+      if (!res.writableEnded) {
+        res.write(': ping\n\n');
+      }
+    }, 10_000);
+    keepAlive.unref();
+
     const sendEvent = (event: string, data: unknown) => {
-      res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+      if (!res.writableEnded) {
+        res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+      }
     };
 
     try {
@@ -1045,15 +1072,22 @@ app.post('/api/chat', requireAuth, async (req: AuthedRequest, res: Response) => 
         userId: req.authUser!.id,
         profile: req.authProfile!,
         userMessage: message,
+        signal: abortController.signal,
         onEvent: (ev) => sendEvent(ev.type, ev.data),
       });
     } catch (err) {
-      sendEvent('error', {
-        error: err instanceof Error ? err.message : 'Agent error.',
-        code: err instanceof ToolError ? err.code : 'AGENT_ERROR',
-      });
+      if (!abortController.signal.aborted && !res.writableEnded) {
+        sendEvent('error', {
+          error: err instanceof Error ? err.message : 'Agent error.',
+          code: err instanceof ToolError ? err.code : 'AGENT_ERROR',
+        });
+      }
     } finally {
-      res.end();
+      clearInterval(keepAlive);
+      res.off('close', handleClose);
+      if (!res.writableEnded) {
+        res.end();
+      }
     }
     return;
   }
@@ -1063,10 +1097,15 @@ app.post('/api/chat', requireAuth, async (req: AuthedRequest, res: Response) => 
       userId: req.authUser!.id,
       profile: req.authProfile!,
       userMessage: message,
+      signal: abortController.signal,
     });
     res.json(result);
   } catch (err) {
-    handleRouteError(res, err);
+    if (!res.headersSent) {
+      handleRouteError(res, err);
+    }
+  } finally {
+    res.off('close', handleClose);
   }
 });
 
