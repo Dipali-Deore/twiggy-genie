@@ -1,0 +1,394 @@
+import { useCallback, useEffect, useState } from 'react';
+import { CartDrawer } from './components/CartDrawer';
+import { Header } from './components/Header';
+import { ApiError, apiFetch } from './lib/api';
+import type {
+  CartView,
+  DatasetStats,
+  OrderPreviewPayload,
+  OrderRecord,
+  User,
+  ViewRoute,
+} from './types';
+import { AuthView } from './views/AuthView';
+import { ChatView } from './views/ChatView';
+import { DashboardView, ProfileView } from './views/DashboardProfileView';
+import { DiscoverView } from './views/DiscoverView';
+import { LandingView } from './views/LandingView';
+import { ConfirmOrderView, OrdersView } from './views/OrdersView';
+
+export default function App() {
+  const [route, setRoute] = useState<ViewRoute>('home');
+  const [token, setToken] = useState<string | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [stats, setStats] = useState<DatasetStats | null>(null);
+
+  const [cart, setCart] = useState<CartView | null>(null);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [cartBusy, setCartBusy] = useState(false);
+
+  const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [selectedRestaurantId, setSelectedRestaurantId] = useState<string | null>(null);
+  const [discoverCuisine, setDiscoverCuisine] = useState<string>('All');
+  const [orderPreview, setOrderPreview] = useState<OrderPreviewPayload | null>(null);
+  const [orderBusy, setOrderBusy] = useState(false);
+  const [pendingChatPrompt, setPendingChatPrompt] = useState<string | null>(null);
+
+  const [toast, setToast] = useState<{ msg: string; type: 'info' | 'error' } | null>(null);
+
+  const notify = useCallback((msg: string, type: 'info' | 'error' = 'info') => {
+    setToast({ msg, type });
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 4200);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  // Fetch public dataset stats once
+  useEffect(() => {
+    apiFetch<{ stats: DatasetStats }>('/api/meta')
+      .then((res) => setStats(res.stats))
+      .catch(() => {});
+  }, []);
+
+  const refreshCart = useCallback(async (activeToken: string | null) => {
+    if (!activeToken) {
+      setCart(null);
+      return;
+    }
+    try {
+      const next = await apiFetch<CartView>('/api/cart', { token: activeToken });
+      setCart(next);
+    } catch {
+      // ignore transient
+    }
+  }, []);
+
+  const refreshOrders = useCallback(async (activeToken: string | null) => {
+    if (!activeToken) {
+      setOrders([]);
+      return;
+    }
+    try {
+      const res = await apiFetch<{ orders: OrderRecord[] }>('/api/orders', { token: activeToken });
+      setOrders(res.orders);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    if (token) {
+      void refreshCart(token);
+      void refreshOrders(token);
+    } else {
+      setCart(null);
+      setOrders([]);
+      setOrderPreview(null);
+    }
+  }, [token, refreshCart, refreshOrders]);
+
+  const handleAuthenticated = (nextToken: string, nextUser: User) => {
+    setToken(nextToken);
+    setUser(nextUser);
+    if (pendingChatPrompt) {
+      setRoute('chat');
+    } else {
+      setRoute('dashboard');
+    }
+  };
+
+  const handleLogout = async () => {
+    if (token) {
+      try {
+        await apiFetch('/api/auth/logout', { method: 'POST', token });
+      } catch {
+        // ignore
+      }
+    }
+    setToken(null);
+    setUser(null);
+    setSelectedOrderId(null);
+    setRoute('home');
+    notify('Signed out safely.');
+  };
+
+  const handleAddToCart = async (dishId: string, _restaurantId: string, dishName: string) => {
+    if (!token) {
+      setRoute('auth');
+      return;
+    }
+    setCartBusy(true);
+    try {
+      const res = await apiFetch<{ cart: CartView }>('/api/cart/items', {
+        method: 'POST',
+        token,
+        body: JSON.stringify({ dish_id: dishId, quantity: 1 }),
+      });
+      setCart(res.cart);
+      setOrderPreview(null);
+      notify(`Added ${dishName} to your bag.`);
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'DIFFERENT_RESTAURANT') {
+        const replace = await apiFetch<{ cart: CartView }>('/api/cart/items', {
+          method: 'POST',
+          token,
+          body: JSON.stringify({ dish_id: dishId, quantity: 1, replace_cart: true }),
+        });
+        setCart(replace.cart);
+        setOrderPreview(null);
+        notify(`Replaced bag with ${dishName} from the new restaurant.`);
+      } else {
+        notify(err instanceof Error ? err.message : 'Unable to add item.', 'error');
+      }
+    } finally {
+      setCartBusy(false);
+    }
+  };
+
+  const handleUpdateQty = async (dishId: string, qty: number) => {
+    if (!token) return;
+    setCartBusy(true);
+    try {
+      const next = await apiFetch<CartView>(`/api/cart/items/${dishId}`, {
+        method: 'PATCH',
+        token,
+        body: JSON.stringify({ quantity: Math.max(0, qty) }),
+      });
+      setCart(next);
+      setOrderPreview(null);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to update quantity.', 'error');
+    } finally {
+      setCartBusy(false);
+    }
+  };
+
+  const handleClearCart = async () => {
+    if (!token) return;
+    setCartBusy(true);
+    try {
+      const next = await apiFetch<CartView>('/api/cart', { method: 'DELETE', token });
+      setCart(next);
+      setOrderPreview(null);
+      notify('Bag cleared.');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to clear bag.', 'error');
+    } finally {
+      setCartBusy(false);
+    }
+  };
+
+  const handleProceedToPreview = async (deliveryAddress?: string) => {
+    if (!token) {
+      setRoute('auth');
+      return;
+    }
+    setCartBusy(true);
+    try {
+      const preview = await apiFetch<OrderPreviewPayload>('/api/orders/preview', {
+        method: 'POST',
+        token,
+        body: JSON.stringify(deliveryAddress ? { delivery_address: deliveryAddress } : {}),
+      });
+      setOrderPreview(preview);
+      setCartOpen(false);
+      setRoute('confirm');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to preview order.', 'error');
+    } finally {
+      setCartBusy(false);
+    }
+  };
+
+  const handleConfirmPlaceOrder = async (
+    confirmationId: string,
+    confirmHighValue: boolean,
+    notes: string,
+    confirmOverBudget = false
+  ): Promise<string | null> => {
+    if (!token) {
+      setRoute('auth');
+      return null;
+    }
+    setOrderBusy(true);
+    try {
+      const order = await apiFetch<OrderRecord>('/api/orders', {
+        method: 'POST',
+        token,
+        body: JSON.stringify({
+          confirmation_id: confirmationId,
+          confirm_high_value: confirmHighValue,
+          confirm_over_budget: confirmOverBudget,
+          notes,
+        }),
+      });
+      setOrderPreview(null);
+      await Promise.all([refreshCart(token), refreshOrders(token)]);
+      notify(`Order ${order.id} placed successfully!`);
+      return order.id;
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to place order.', 'error');
+      return null;
+    } finally {
+      setOrderBusy(false);
+    }
+  };
+
+  const handleQuickPrompt = (prompt: string) => {
+    setPendingChatPrompt(prompt);
+    if (!token) {
+      setRoute('auth');
+    } else {
+      setRoute('chat');
+    }
+  };
+
+  const openOrder = (orderId: string) => {
+    setSelectedOrderId(orderId);
+    setRoute('orders');
+  };
+
+  const navigate = (next: ViewRoute) => {
+    if (next === 'discover') {
+      setSelectedRestaurantId(null);
+    }
+    if (next === 'orders') {
+      setSelectedOrderId(null);
+    }
+    if ((next === 'dashboard' || next === 'orders' || next === 'profile') && !user) {
+      setRoute('auth');
+      return;
+    }
+    setRoute(next);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#FAF8F4] text-[#1C1917]">
+      <Header
+        route={route}
+        onNavigate={navigate}
+        user={user}
+        cartCount={cart?.item_count ?? 0}
+        onOpenCart={() => setCartOpen(true)}
+        onLogout={() => void handleLogout()}
+      />
+
+      <main>
+        {route === 'home' && (
+          <LandingView
+            stats={stats}
+            onNavigate={navigate}
+            onSelectCuisine={(c) => {
+              setDiscoverCuisine(c);
+              setSelectedRestaurantId(null);
+              setRoute('discover');
+            }}
+            onQuickPrompt={handleQuickPrompt}
+          />
+        )}
+
+        {route === 'auth' && (
+          <AuthView onAuthenticated={handleAuthenticated} onNotify={notify} />
+        )}
+
+        {route === 'dashboard' && user && (
+          <DashboardView
+            user={user}
+            orders={orders}
+            onNavigate={navigate}
+            onOpenOrder={openOrder}
+            onQuickPrompt={handleQuickPrompt}
+          />
+        )}
+
+        {(route === 'discover' || route === 'restaurant') && (
+          <DiscoverView
+            token={token}
+            user={user}
+            initialCuisine={discoverCuisine}
+            selectedRestaurantId={selectedRestaurantId}
+            onSelectRestaurant={(id) => {
+              setSelectedRestaurantId(id);
+              setRoute(id ? 'restaurant' : 'discover');
+            }}
+            onAddToCart={handleAddToCart}
+            onRequireAuth={() => setRoute('auth')}
+          />
+        )}
+
+        {route === 'chat' && (
+          <ChatView
+            token={token}
+            user={user}
+            initialPrompt={pendingChatPrompt}
+            onConsumeInitialPrompt={() => setPendingChatPrompt(null)}
+            onRequireAuth={() => setRoute('auth')}
+            onCartMutated={() => {
+              void refreshCart(token);
+              void refreshOrders(token);
+            }}
+            onConfirmPlaceOrder={handleConfirmPlaceOrder}
+            onOpenOrder={openOrder}
+          />
+        )}
+
+        {route === 'confirm' && (
+          <ConfirmOrderView
+            preview={orderPreview}
+            busy={orderBusy}
+            onConfirmPlaceOrder={handleConfirmPlaceOrder}
+            onRefreshPreview={handleProceedToPreview}
+            onBack={() => navigate('discover')}
+            onOpenOrder={openOrder}
+          />
+        )}
+
+        {route === 'orders' && token && (
+          <OrdersView
+            token={token}
+            orders={orders}
+            selectedOrderId={selectedOrderId}
+            onSelectOrder={setSelectedOrderId}
+            onOrdersUpdated={() => void refreshOrders(token)}
+            onNotify={notify}
+          />
+        )}
+
+        {route === 'profile' && token && user && (
+          <ProfileView
+            token={token}
+            user={user}
+            onUserUpdated={(updated) => {
+              setUser(updated);
+              void refreshCart(token);
+            }}
+            onNotify={notify}
+          />
+        )}
+      </main>
+
+      <CartDrawer
+        open={cartOpen}
+        cart={cart}
+        busy={cartBusy}
+        onClose={() => setCartOpen(false)}
+        onUpdateQty={(dishId, qty) => void handleUpdateQty(dishId, qty)}
+        onClearCart={() => void handleClearCart()}
+        onProceedToPreview={() => void handleProceedToPreview()}
+        onBrowse={() => navigate('discover')}
+      />
+
+      {toast && (
+        <div className="fixed bottom-5 right-5 z-50 max-w-sm rounded-md border border-[#E6E0D5] bg-[#1C1917] px-4 py-3 text-sm text-white shadow-sm">
+          <p className={toast.type === 'error' ? 'text-[#FCA5A5]' : 'text-white'}>
+            {toast.msg}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}

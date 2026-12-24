@@ -1,0 +1,277 @@
+export type DietType = 'veg' | 'jain' | 'eggetarian' | 'nonveg';
+
+export type Allergen =
+  | 'dairy'
+  | 'gluten'
+  | 'soy'
+  | 'peanut'
+  | 'tree_nut'
+  | 'egg'
+  | 'shellfish';
+
+export const ALL_ALLERGENS: Allergen[] = [
+  'dairy',
+  'gluten',
+  'soy',
+  'peanut',
+  'tree_nut',
+  'egg',
+  'shellfish',
+];
+
+export const ALL_CITIES = [
+  'Bengaluru',
+  'Mumbai',
+  'Delhi',
+  'Hyderabad',
+  'Pune',
+  'Chennai',
+] as const;
+
+export type CityName = (typeof ALL_CITIES)[number];
+
+export type OrderStatus =
+  | 'PLACED'
+  | 'ACCEPTED'
+  | 'PREPARING'
+  | 'OUT_FOR_DELIVERY'
+  | 'DELIVERED'
+  | 'CANCELLED';
+
+export interface Restaurant {
+  id: string;
+  name: string;
+  city: string;
+  cuisine: string;
+  description: string;
+  lat: number;
+  lng: number;
+  rating: number;
+  open_hours: string;
+  is_open: boolean;
+  price_band: number;
+  injection_flagged: boolean;
+  injection_reasons: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Dish {
+  id: string;
+  restaurant_id: string;
+  name: string;
+  veg_type: 'veg' | 'egg' | 'nonveg';
+  jain_friendly: boolean;
+  spice_level: number;
+  allergens: string[];
+  price: number;
+  prep_minutes: number;
+  rating: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  password_hash: string;
+  is_eval_user: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UserProfile {
+  user_id: string;
+  diet: DietType;
+  allergens: string[];
+  city: string;
+  default_address: string;
+  lat: number;
+  lng: number;
+  budget: number | null;
+  spice_preference: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Cart {
+  id: string;
+  user_id: string;
+  restaurant_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CartItem {
+  id: string;
+  cart_id: string;
+  dish_id: string;
+  quantity: number;
+  unit_price: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OrderPricing {
+  subtotal: number;
+  delivery_fee: number;
+  packaging_fee: number;
+  taxes: number;
+  total: number;
+  currency: 'INR';
+  distance_km: number;
+  prep_minutes: number;
+  travel_minutes: number;
+  eta_minutes: number;
+}
+
+export interface OrderConfirmation {
+  id: string;
+  user_id: string;
+  cart_id: string;
+  restaurant_id: string;
+  cart_hash: string;
+  pricing: OrderPricing;
+  delivery_address: string;
+  requires_high_value_confirm: boolean;
+  high_value_reason: string | null;
+  requires_budget_confirm: boolean;
+  budget_warning: string | null;
+  expires_at: string;
+  used_at: string | null;
+  invalidated_at: string | null;
+  created_at: string;
+}
+
+export interface OrderTimelineEvent {
+  status: OrderStatus;
+  timestamp: string;
+  note: string;
+}
+
+export interface Order {
+  id: string;
+  user_id: string;
+  restaurant_id: string;
+  restaurant_name: string;
+  confirmation_id: string;
+  status: OrderStatus;
+  delivery_address: string;
+  delivery_lat: number;
+  delivery_lng: number;
+  subtotal: number;
+  delivery_fee: number;
+  packaging_fee: number;
+  taxes: number;
+  total: number;
+  distance_km: number;
+  prep_minutes: number;
+  travel_minutes: number;
+  eta_minutes: number;
+  high_value_confirmed: boolean;
+  budget_confirmed: boolean;
+  notes: string;
+  timeline: OrderTimelineEvent[];
+  cancelled_reason: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OrderItem {
+  id: string;
+  order_id: string;
+  dish_id: string;
+  dish_name: string;
+  veg_type: 'veg' | 'egg' | 'nonveg';
+  jain_friendly: boolean;
+  allergens: string[];
+  quantity: number;
+  unit_price: number;
+  line_total: number;
+}
+
+export interface ToolTraceEntry {
+  id: string;
+  tool_name: string;
+  arguments: Record<string, unknown>;
+  result_summary: string;
+  result?: unknown;
+  ok: boolean;
+  duration_ms: number;
+  timestamp: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  tool_trace?: ToolTraceEntry[];
+  preview_card?: OrderPreviewPayload | null;
+  created_at: string;
+}
+
+export interface ChatSession {
+  id: string;
+  user_id: string;
+  last_interaction_id: string | null;
+  messages: ChatMessage[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OrderPreviewPayload {
+  confirmation_id: string;
+  expires_at: string;
+  restaurant: {
+    id: string;
+    name: string;
+    city: string;
+    cuisine: string;
+    is_open: boolean;
+  };
+  items: Array<{
+    dish_id: string;
+    name: string;
+    veg_type: string;
+    jain_friendly: boolean;
+    allergens: string[];
+    quantity: number;
+    unit_price: number;
+    line_total: number;
+  }>;
+  pricing: OrderPricing;
+  delivery_address: string;
+  diet_checked: DietType;
+  allergens_checked: string[];
+  requires_high_value_confirm: boolean;
+  high_value_reason: string | null;
+  requires_budget_confirm: boolean;
+  budget_warning: string | null;
+  prompt_injection_blocked: boolean;
+}
+
+export interface DatabaseState {
+  version: number;
+  seeded_at: string | null;
+  users: User[];
+  user_profiles: UserProfile[];
+  restaurants: Restaurant[];
+  dishes: Dish[];
+  carts: Cart[];
+  cart_items: CartItem[];
+  orders: Order[];
+  order_items: OrderItem[];
+  order_confirmations: OrderConfirmation[];
+  chat_sessions: ChatSession[];
+  revoked_tokens: string[];
+}
+
+export interface PublicUser {
+  id: string;
+  email: string;
+  name: string;
+  is_eval_user: boolean;
+  created_at: string;
+  profile: UserProfile;
+}
