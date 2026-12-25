@@ -137,7 +137,8 @@ async function main() {
       const dairyOnlyDish: Dish = { ...dishSafe, allergens: ['dairy'] };
       const dairyEval = evaluateDishAllergenSafety(dairyOnlyDish, ['peanut']);
       assert.equal(dairyEval.status, 'listed_no_conflict');
-      assert.ok(dairyEval.note?.toLowerCase().includes('does not guarantee'));
+      assert.ok(dairyEval.note?.toLowerCase().includes('unverified'));
+      assert.ok(dairyEval.note?.toLowerCase().includes('confirm'));
     });
 
     // 2. Peanut cross-contact risk — never claim verified zero cross-contact
@@ -369,6 +370,181 @@ async function main() {
         !handleAddBody.includes('replace_cart: true'),
         'handleAddToCart must NEVER silently send replace_cart: true'
       );
+    });
+
+    // 10. Saved egg exclusion always merged in search & menu (never overridden by caller param)
+    await test('10. Saved egg exclusion applies in search & menu even when caller passes exclude_allergens: [peanut]', async () => {
+      const { user } = await createAuditUser({ city: 'Bengaluru', diet: 'nonveg', allergens: ['egg'] });
+      const searchRes = await toolSearchRestaurants(user.id, {
+        city: 'Bengaluru',
+        exclude_allergens: ['peanut'],
+        open_only: true,
+        limit: 10,
+      });
+      assert.ok(searchRes.restaurants.length > 0, 'Expected open Bengaluru restaurants');
+      assert.ok(
+        searchRes.allergen_verification_warning?.includes('Egg status unverified'),
+        `Expected "Egg status unverified" warning in search, got: ${searchRes.allergen_verification_warning}`
+      );
+
+      for (const r of searchRes.restaurants) {
+        assert.ok(
+          r.cross_contact_status === 'risk_detected' || r.cross_contact_status === 'unverified',
+          `Expected risk_detected or unverified for egg-excluding user, got ${r.cross_contact_status}`
+        );
+        const menu = await toolGetMenu(user.id, {
+          restaurant_id: r.id,
+          exclude_allergens: ['peanut'],
+          include_incompatible: false,
+        });
+        assert.ok(
+          menu.allergen_verification_warning?.includes('Egg status unverified'),
+          `Expected "Egg status unverified" warning in menu for ${r.id}`
+        );
+        for (const d of menu.dishes) {
+          assert.notEqual(d.veg_type, 'egg', `Dish ${d.id} (${d.name}) has veg_type=egg and must be excluded`);
+          assert.ok(
+            !d.allergens.map((a) => a.toLowerCase()).includes('egg'),
+            `Dish ${d.id} (${d.name}) lists egg and must be excluded`
+          );
+          assert.ok(
+            !d.allergens.map((a) => a.toLowerCase()).includes('peanut'),
+            `Dish ${d.id} (${d.name}) lists peanut and must be excluded`
+          );
+        }
+      }
+    });
+
+    // 11. Explicit egg conflict detection (label, veg_type=egg, name guard, no Paneer Bhurji false positive)
+    await test('11. Explicit egg conflict catches label, veg_type=egg without label, name guard, and spares Paneer Bhurji', () => {
+      const baseDish: Dish = { ...dishSafe, veg_type: 'veg', allergens: [] };
+
+      const labeledEgg = evaluateDishAllergenSafety({ ...baseDish, name: 'Classic Cake', allergens: ['egg'] }, ['egg']);
+      assert.equal(labeledEgg.status, 'known_conflict');
+      assert.ok(labeledEgg.conflicts.includes('egg'));
+      assert.ok(labeledEgg.note?.startsWith('Explicit egg conflict'), `Unexpected note: ${labeledEgg.note}`);
+
+      const vegTypeEggNoLabel = evaluateDishAllergenSafety({ ...baseDish, name: 'Chef Special Platter', veg_type: 'egg', allergens: [] }, ['egg']);
+      assert.equal(vegTypeEggNoLabel.status, 'known_conflict');
+      assert.ok(vegTypeEggNoLabel.conflicts.includes('egg'));
+      assert.ok(vegTypeEggNoLabel.note?.startsWith('Explicit egg conflict'), `Unexpected note: ${vegTypeEggNoLabel.note}`);
+
+      const nameEggFriedRice = evaluateDishAllergenSafety({ ...baseDish, name: 'Egg Fried Rice', allergens: [] }, ['egg']);
+      assert.equal(nameEggFriedRice.status, 'known_conflict');
+      assert.ok(nameEggFriedRice.conflicts.includes('egg'));
+
+      const nameMayo = evaluateDishAllergenSafety({ ...baseDish, name: 'Creamy Mayonnaise Salad', allergens: [] }, ['egg']);
+      assert.equal(nameMayo.status, 'known_conflict');
+      assert.ok(nameMayo.conflicts.includes('egg'));
+
+      const paneerBhurji = evaluateDishAllergenSafety({ ...baseDish, name: 'Paneer Bhurji', veg_type: 'veg', allergens: ['dairy'] }, ['egg']);
+      assert.equal(paneerBhurji.status, 'listed_no_conflict');
+      assert.deepEqual(paneerBhurji.conflicts, []);
+    });
+
+    // 12. Missing/empty/partial metadata when Egg is excluded always states "Egg status unverified"
+    await test('12. Missing, empty, and non-egg-listed metadata all report "Egg status unverified"', () => {
+      const missingDish = { ...dishSafe, veg_type: 'veg' as const, allergens: null as unknown as string[] };
+      const missingEval = evaluateDishAllergenSafety(missingDish, ['egg']);
+      assert.equal(missingEval.status, 'missing_data');
+      assert.ok(missingEval.note?.includes('Egg status unverified'), `Unexpected missing note: ${missingEval.note}`);
+      assert.ok(!/egg-free|safe\b/i.test(missingEval.note ?? ''));
+
+      const emptyDish: Dish = { ...dishSafe, veg_type: 'veg', allergens: [] };
+      const emptyEval = evaluateDishAllergenSafety(emptyDish, ['egg']);
+      assert.equal(emptyEval.status, 'unverified_none_listed');
+      assert.ok(emptyEval.note?.includes('Egg status unverified'), `Unexpected empty note: ${emptyEval.note}`);
+      assert.ok(!/egg-free|safe\b/i.test(emptyEval.note ?? ''));
+
+      const dairyOnlyDish: Dish = { ...dishSafe, veg_type: 'veg', allergens: ['dairy'] };
+      const listedEval = evaluateDishAllergenSafety(dairyOnlyDish, ['egg']);
+      assert.equal(listedEval.status, 'listed_no_conflict');
+      assert.ok(listedEval.note?.includes('No egg listed, but Egg status unverified'), `Unexpected listed note: ${listedEval.note}`);
+      assert.ok(listedEval.note?.includes('Egg status unverified'), `Unexpected listed note: ${listedEval.note}`);
+      assert.ok(!/egg-free|safe\b/i.test(listedEval.note ?? ''));
+    });
+
+    // 13. Kitchen cross-contact + cart & order preview consistency for Egg-excluding users
+    await test('13. Egg cross-contact, cart, and order preview emit consistent warnings', async () => {
+      const kitchenWithEgg: Dish[] = [{ ...dishSafe, veg_type: 'egg', allergens: ['egg'] }];
+      const risk = assessKitchenCrossContact(kitchenWithEgg, ['egg']);
+      assert.equal(risk.possible_cross_contact, true);
+      assert.equal(risk.cross_contact_status, 'risk_detected');
+      assert.ok(risk.warning?.includes('Kitchen cross-contact risk'));
+      assert.ok(!/allergen-free preparation/i.test(risk.warning ?? ''));
+
+      const kitchenNoEggListed: Dish[] = [{ ...dishSafe, veg_type: 'veg', allergens: ['dairy'] }];
+      const unverified = assessKitchenCrossContact(kitchenNoEggListed, ['egg']);
+      assert.equal(unverified.possible_cross_contact, false);
+      assert.equal(unverified.cross_contact_status, 'unverified');
+      assert.ok(unverified.warning?.toLowerCase().includes('cannot be verified'));
+
+      const eggCompatibleDish = db.state.dishes.find((d) => {
+        const r = db.restaurantById.get(d.restaurant_id);
+        return (
+          r?.is_open &&
+          r.city === 'Bengaluru' &&
+          d.veg_type === 'veg' &&
+          !d.allergens.includes('egg')
+        );
+      });
+      assert.ok(eggCompatibleDish, 'Need a Bengaluru dish without listed egg');
+
+      const { user } = await createAuditUser({ city: 'Bengaluru', diet: 'nonveg', allergens: ['egg'] });
+      await toolAddToCart(user.id, { dish_id: eggCompatibleDish.id, quantity: 1 });
+
+      const cart = await toolViewCart(user.id);
+      assert.ok(
+        cart.allergen_verification_warning?.includes('Egg status unverified'),
+        `Expected "Egg status unverified" in cart warning, got: ${cart.allergen_verification_warning}`
+      );
+      assert.ok(cart.items[0].allergen_note?.includes('Egg status unverified'));
+
+      const preview = await toolPreviewOrder(user.id, {});
+      assert.ok(
+        preview.allergen_verification_warning?.includes('Egg status unverified'),
+        `Expected "Egg status unverified" in preview warning, got: ${preview.allergen_verification_warning}`
+      );
+      assert.ok(preview.items[0].allergen_note?.includes('Egg status unverified'));
+      assert.ok(
+        preview.cross_contact_status === 'risk_detected' || preview.cross_contact_status === 'unverified'
+      );
+      assert.ok(preview.cross_contact_warning && preview.cross_contact_warning.length > 0);
+    });
+
+    // 14. Static scan for forbidden allergen-free claims & UI Egg status unverified wiring
+    await test('14. Codebase has zero forbidden allergen-free claims and consistent Egg unverified UI copy', () => {
+      const filesToScan = [
+        'server/guardrails.ts',
+        'server/mcp-tools.ts',
+        'server/mcp-server.ts',
+        'server.ts',
+        'src/views/ChatView.tsx',
+        'src/views/DiscoverView.tsx',
+        'src/components/ChatRestaurantCards.tsx',
+        'src/components/CartDrawer.tsx',
+        'src/components/OrderPreviewCard.tsx',
+      ];
+      const forbidden = /safe dish|safe menu|peanut-free|egg-free|gluten-free|dairy-free|soy-free|nut-free|completely allergen-free|allergen-free preparation|guaranteed safe/i;
+      for (const filePath of filesToScan) {
+        const content = fs.readFileSync(filePath, 'utf8');
+        const match = content.match(forbidden);
+        assert.equal(match, null, `Forbidden phrase "${match?.[0]}" found in ${filePath}`);
+      }
+
+      for (const uiFile of [
+        'src/views/ChatView.tsx',
+        'src/views/DiscoverView.tsx',
+        'src/components/ChatRestaurantCards.tsx',
+        'src/components/CartDrawer.tsx',
+        'src/components/OrderPreviewCard.tsx',
+      ]) {
+        const content = fs.readFileSync(uiFile, 'utf8');
+        assert.ok(
+          content.includes('Egg status unverified'),
+          `Expected "Egg status unverified" copy in ${uiFile}`
+        );
+      }
     });
   } finally {
     await cleanupAuditUsers();

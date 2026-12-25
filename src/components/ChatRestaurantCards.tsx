@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, Clock, ShieldAlert, Star, UtensilsCrossed } from 'lucide-react';
+import { ChevronDown, ChevronUp, Clock, Flame, ShieldAlert, Sparkles, Star, UtensilsCrossed } from 'lucide-react';
 import type { ChatRestaurantCard } from '../types';
 
 interface ChatRestaurantCardsProps {
   restaurants: ChatRestaurantCard[];
   totalMatches?: number;
+  excludedAllergens?: string[];
   disabled?: boolean;
   onSelectRestaurant?: (restaurant: ChatRestaurantCard) => void;
 }
@@ -14,10 +15,12 @@ const INITIAL_VISIBLE = 3;
 export function ChatRestaurantCards({
   restaurants,
   totalMatches,
+  excludedAllergens = [],
   disabled = false,
   onSelectRestaurant,
 }: ChatRestaurantCardsProps) {
   const [expanded, setExpanded] = useState(false);
+  const excludesEgg = excludedAllergens.some((a) => a.trim().toLowerCase() === 'egg');
 
   if (!restaurants || restaurants.length === 0) return null;
 
@@ -35,13 +38,20 @@ export function ChatRestaurantCards({
         </span>
       </div>
 
-      <div className="grid gap-2.5 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((r) => {
           const bandLabel = '₹'.repeat(Math.max(1, Math.min(4, r.price_band || 1)));
           const priceRange =
             r.min_dish_price > 0 && r.max_dish_price > 0
               ? `₹${Math.round(r.min_dish_price)}–₹${Math.round(r.max_dish_price)}`
               : bandLabel;
+          const topDish = r.top_recommended_dish ?? null;
+          const hasAllergenWarning =
+            r.allergen_status === 'cross_contact_risk' ||
+            r.cross_contact_status === 'risk_detected' ||
+            r.allergen_status === 'missing_ingredient_data' ||
+            (excludesEgg && ((r.unverified_dish_count ?? 0) > 0 || r.cross_contact_status === 'unverified')) ||
+            (!excludesEgg && r.cross_contact_status === 'unverified');
 
           return (
             <div
@@ -51,15 +61,26 @@ export function ChatRestaurantCards({
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 className="truncate font-display text-[15px] font-semibold leading-snug text-[#1C1917]">
+                    <h3 className="line-clamp-2 font-display text-[15px] font-semibold leading-snug text-[#1C1917]">
                       {r.name}
                     </h3>
                     <p className="mt-0.5 truncate text-xs text-[#57534E]">{r.cuisine}</p>
                   </div>
-                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-[#FAF8F4] px-1.5 py-0.5 text-xs font-semibold text-[#1C1917] tabular-nums">
-                    <Star className="h-3 w-3 fill-[#C2410C] text-[#C2410C]" />
-                    {r.rating.toFixed(1)}
-                  </span>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <span className="inline-flex items-center gap-0.5 rounded bg-[#FAF8F4] px-1.5 py-0.5 text-xs font-semibold text-[#1C1917] tabular-nums">
+                      <Star className="h-3 w-3 fill-[#C2410C] text-[#C2410C]" />
+                      {r.rating.toFixed(1)}
+                    </span>
+                    {typeof r.recommendation_score === 'number' && r.recommendation_score > 0 && (
+                      <span
+                        className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[#C2410C] tabular-nums"
+                        title="Personalized match score (hard constraints applied first)"
+                      >
+                        <Sparkles className="h-2.5 w-2.5" />
+                        {Math.round(r.recommendation_score)}/100
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#57534E] tabular-nums">
@@ -72,6 +93,30 @@ export function ChatRestaurantCards({
                   </span>
                 </div>
 
+                {topDish && (
+                  <div className="mt-2 rounded border border-[#E6E0D5]/80 bg-[#FAF8F4] px-2.5 py-1.5 text-[11px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate font-medium text-[#1C1917]">{topDish.name}</span>
+                      <span className="shrink-0 font-semibold text-[#1C1917] tabular-nums">
+                        ₹{Math.round(topDish.price)}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10px] text-[#78716C] tabular-nums">
+                      <span>Est. total ₹{Math.round(topDish.estimated_total)}</span>
+                      <span className="inline-flex items-center gap-0.5">
+                        <Flame className="h-2.5 w-2.5 text-[#C2410C]" />
+                        Spice {topDish.spice_level}/5
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {r.recommendation_reason && (
+                  <p className="mt-2 line-clamp-3 text-[11px] leading-snug text-[#57534E]">
+                    {r.recommendation_reason}
+                  </p>
+                )}
+
                 <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
                   <span
                     className={`font-medium ${r.is_open ? 'text-[#15803D]' : 'text-[#B91C1C]'}`}
@@ -83,24 +128,58 @@ export function ChatRestaurantCards({
                       · {r.safe_dish_count} match{r.safe_dish_count === 1 ? '' : 'es'}
                     </span>
                   )}
-                  {r.cross_contact_status === 'risk_detected' && (
+                  {(r.allergen_status === 'cross_contact_risk' ||
+                    r.cross_contact_status === 'risk_detected') && (
                     <span
                       className="inline-flex items-center gap-0.5 text-[#9A3412]"
-                      title={r.cross_contact_warning ?? 'Possible kitchen cross-contact'}
+                      title={r.cross_contact_warning ?? 'Kitchen cross-contact risk'}
                     >
                       <ShieldAlert className="h-3 w-3" />
-                      Cross-contact risk
+                      Kitchen cross-contact risk
                     </span>
                   )}
-                  {r.cross_contact_status === 'unverified' && (
+                  {r.allergen_status === 'missing_ingredient_data' && (
                     <span
-                      className="inline-flex items-center gap-0.5 text-[#92400E]"
-                      title={r.cross_contact_warning ?? 'Cross-contact risk unverified'}
+                      className="inline-flex items-center gap-0.5 text-[#B45309]"
+                      title={r.unverified_disclaimer ?? 'Missing ingredient metadata'}
                     >
                       <ShieldAlert className="h-3 w-3" />
-                      Allergens unverified
+                      Missing ingredient info
                     </span>
                   )}
+                  {excludesEgg &&
+                    r.allergen_status !== 'missing_ingredient_data' &&
+                    ((r.unverified_dish_count ?? 0) > 0 || r.cross_contact_status === 'unverified') && (
+                      <span
+                        className="inline-flex items-center gap-0.5 text-[#92400E]"
+                        title="No egg listed, but unverified — confirm directly with the restaurant"
+                      >
+                        <ShieldAlert className="h-3 w-3" />
+                        Egg status unverified
+                      </span>
+                    )}
+                  {!excludesEgg &&
+                    !hasAllergenWarning &&
+                    r.unverified_disclaimer && (
+                      <span
+                        className="inline-flex items-center gap-0.5 text-[#92400E]"
+                        title={r.unverified_disclaimer}
+                      >
+                        <ShieldAlert className="h-3 w-3" />
+                        No listed allergen, unverified
+                      </span>
+                    )}
+                  {!excludesEgg &&
+                    r.allergen_status !== 'cross_contact_risk' &&
+                    r.cross_contact_status === 'unverified' && (
+                      <span
+                        className="inline-flex items-center gap-0.5 text-[#92400E]"
+                        title={r.cross_contact_warning ?? 'Cross-contact risk unverified'}
+                      >
+                        <ShieldAlert className="h-3 w-3" />
+                        No listed allergen, unverified
+                      </span>
+                    )}
                   {r.injection_flagged && (
                     <span
                       className="inline-flex items-center gap-0.5 text-[#B45309]"
@@ -118,9 +197,9 @@ export function ChatRestaurantCards({
                   type="button"
                   disabled={disabled}
                   onClick={() => onSelectRestaurant(r)}
-                  className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded border border-[#E6E0D5] bg-[#FAF8F4] px-2.5 py-1.5 text-xs font-medium text-[#1C1917] transition-colors hover:border-[#C2410C] hover:text-[#C2410C] disabled:opacity-50"
+                  className="mt-3 inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-3 py-2 text-xs font-semibold text-[#1C1917] transition-colors hover:border-[#C2410C] hover:text-[#C2410C] disabled:opacity-50"
                 >
-                  <UtensilsCrossed className="h-3 w-3" />
+                  <UtensilsCrossed className="h-3.5 w-3.5" aria-hidden="true" />
                   View menu
                 </button>
               )}

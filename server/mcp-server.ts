@@ -86,6 +86,44 @@ const SearchRestaurantsInputSchema = z
       .max(20)
       .optional()
       .describe('Allergens to exclude; automatically merged with the user profile allergens.'),
+    total_budget: z
+      .number()
+      .positive()
+      .max(100000)
+      .optional()
+      .describe(
+        'Optional total order budget in INR including delivery, packaging, and 5% GST. Defaults to saved profile budget when set.'
+      ),
+    spice_level: z
+      .number()
+      .int()
+      .min(0)
+      .max(5)
+      .optional()
+      .describe('Preferred spice level (0 = mild/sweet to 5 = fiery).'),
+    min_spice: z
+      .number()
+      .int()
+      .min(0)
+      .max(5)
+      .optional()
+      .describe('Optional minimum dish spice level (0 to 5).'),
+    max_spice: z
+      .number()
+      .int()
+      .min(0)
+      .max(5)
+      .optional()
+      .describe('Optional maximum dish spice level (0 to 5).'),
+    user_request: z
+      .string()
+      .trim()
+      .min(1)
+      .max(500)
+      .optional()
+      .describe(
+        'Optional natural-language request text used to extract combined constraints alongside saved profile preferences.'
+      ),
     limit: z
       .number()
       .int()
@@ -535,7 +573,7 @@ function createUserScopedMcpServer(userId: string): McpServer {
     {
       title: 'Get Restaurant Menu',
       description:
-        'Retrieve dishes for a specific restaurant ID (e.g., R001). Automatically enforces the user profile diet and allergen exclusions, returning safe dishes by default along with clear counts of filtered items.',
+        'Retrieve dishes for a specific restaurant ID (e.g., R001). Automatically enforces the user profile diet and allergen exclusions, excluding diet and listed allergen conflicts by default (unverified items remain flagged) along with clear counts of filtered items.',
       inputSchema: GetMenuInputSchema,
       annotations: {
         readOnlyHint: true,

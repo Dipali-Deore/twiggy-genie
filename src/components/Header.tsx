@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Menu, ShoppingBag, X } from 'lucide-react';
 import type { User, ViewRoute } from '../types';
 
@@ -29,9 +29,19 @@ export function Header({
           { label: 'Dashboard', route: 'dashboard' as ViewRoute },
           { label: 'Orders', route: 'orders' as ViewRoute },
           { label: 'Profile', route: 'profile' as ViewRoute },
+          ...(user.is_admin ? [{ label: 'Admin', route: 'admin' as ViewRoute }] : []),
         ]
       : []),
   ];
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen]);
 
   const handleNav = (next: ViewRoute) => {
     setMobileOpen(false);
@@ -40,12 +50,13 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-40 h-16 border-b border-[#E6E0D5] bg-[#FAF8F4]/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {/* Left: Brand */}
         <button
           type="button"
           onClick={() => handleNav('home')}
-          className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-left focus:outline-none"
+          aria-label="Twiggy Genie home"
+          className="flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md text-left"
         >
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#C2410C] font-display text-base font-semibold text-white">
             T
@@ -56,7 +67,7 @@ export function Header({
         </button>
 
         {/* Center: Primary Navigation */}
-        <nav className="hidden items-center gap-7 md:flex">
+        <nav aria-label="Primary navigation" className="hidden items-center gap-7 md:flex">
           {navItems.map((item) => {
             const active =
               route === item.route || (item.route === 'discover' && route === 'restaurant');
@@ -65,13 +76,17 @@ export function Header({
                 key={item.route}
                 type="button"
                 onClick={() => handleNav(item.route)}
+                aria-current={active ? 'page' : undefined}
                 className={`relative shrink-0 whitespace-nowrap py-1 text-sm font-medium transition-colors ${
                   active ? 'text-[#1C1917]' : 'text-[#57534E] hover:text-[#1C1917]'
                 }`}
               >
                 {item.label}
                 {active && (
-                  <span className="absolute inset-x-0 -bottom-[21px] h-0.5 bg-[#C2410C]" />
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 -bottom-[21px] h-0.5 bg-[#C2410C]"
+                  />
                 )}
               </button>
             );
@@ -79,21 +94,22 @@ export function Header({
         </nav>
 
         {/* Right: Cart & Account */}
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
           {user ? (
             <>
               <button
                 type="button"
                 onClick={onOpenCart}
-                className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-[#E6E0D5] bg-white px-3 py-1.5 text-sm font-medium text-[#1C1917] transition-colors hover:border-[#1C1917]"
+                aria-label={`Open bag with ${cartCount} item${cartCount === 1 ? '' : 's'}`}
+                className="flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-[#E6E0D5] bg-white px-3 py-1.5 text-sm font-medium text-[#1C1917] transition-colors hover:border-[#1C1917]"
               >
-                <ShoppingBag className="h-4 w-4 text-[#C2410C]" />
+                <ShoppingBag className="h-4 w-4 text-[#C2410C]" aria-hidden="true" />
                 <span className="tabular-nums">Bag ({cartCount})</span>
               </button>
               <button
                 type="button"
                 onClick={onLogout}
-                className="hidden shrink-0 whitespace-nowrap text-sm font-medium text-[#57534E] transition-colors hover:text-[#1C1917] sm:inline-block"
+                className="hidden min-h-[40px] shrink-0 whitespace-nowrap px-2 text-sm font-medium text-[#57534E] transition-colors hover:text-[#1C1917] sm:inline-flex sm:items-center"
               >
                 Sign out
               </button>
@@ -102,7 +118,7 @@ export function Header({
             <button
               type="button"
               onClick={() => handleNav('auth')}
-              className="shrink-0 whitespace-nowrap rounded-md bg-[#1C1917] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#C2410C]"
+              className="tg-btn-dark shrink-0 whitespace-nowrap px-4 py-2 text-sm font-medium"
             >
               Sign in
             </button>
@@ -111,30 +127,47 @@ export function Header({
           <button
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#E6E0D5] bg-white text-[#1C1917] md:hidden"
-            aria-label="Toggle navigation"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#E6E0D5] bg-white text-[#1C1917] md:hidden"
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-nav-drawer"
           >
-            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            {mobileOpen ? (
+              <X className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Menu className="h-4 w-4" aria-hidden="true" />
+            )}
           </button>
         </div>
       </div>
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="border-b border-[#E6E0D5] bg-[#FAF8F4] px-4 py-4 md:hidden">
-          <div className="flex flex-col gap-3">
-            {navItems.map((item) => (
-              <button
-                key={item.route}
-                type="button"
-                onClick={() => handleNav(item.route)}
-                className={`text-left text-sm font-medium ${
-                  route === item.route ? 'text-[#C2410C]' : 'text-[#1C1917]'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
+        <nav
+          id="mobile-nav-drawer"
+          aria-label="Mobile navigation"
+          className="border-b border-[#E6E0D5] bg-[#FAF8F4] px-4 py-3 shadow-sm md:hidden"
+        >
+          <div className="flex flex-col gap-1">
+            {navItems.map((item) => {
+              const active =
+                route === item.route || (item.route === 'discover' && route === 'restaurant');
+              return (
+                <button
+                  key={item.route}
+                  type="button"
+                  onClick={() => handleNav(item.route)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex min-h-[44px] items-center rounded-md px-3 text-left text-sm font-medium transition-colors ${
+                    active
+                      ? 'bg-[#FFF1EB] text-[#9A3412]'
+                      : 'text-[#1C1917] hover:bg-[#F2EFE9]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
             {user && (
               <button
                 type="button"
@@ -142,13 +175,13 @@ export function Header({
                   setMobileOpen(false);
                   onLogout();
                 }}
-                className="border-t border-[#E6E0D5] pt-3 text-left text-sm font-medium text-[#57534E]"
+                className="mt-1 flex min-h-[44px] items-center border-t border-[#E6E0D5] px-3 pt-2 text-left text-sm font-medium text-[#57534E] hover:text-[#1C1917]"
               >
                 Sign out
               </button>
             )}
           </div>
-        </div>
+        </nav>
       )}
     </header>
   );

@@ -396,7 +396,8 @@ async function main() {
     })!;
     const evalResult = evaluateDishAllergenSafety(emptyAllergenDish, ['peanut']);
     assert.equal(evalResult.status, 'unverified_none_listed');
-    assert.ok(evalResult.note?.includes('does not verify it is completely allergen-free'));
+    assert.ok(evalResult.note?.includes('does not verify absence of excluded allergens'));
+    assert.ok(!/allergen-free|peanut-free/i.test(evalResult.note ?? ''));
     assert.ok(evalResult.note?.toLowerCase().includes('confirm'));
 
     const search = await toolSearchRestaurants(vegUser.user.id, { city: 'Bengaluru', open_only: true });

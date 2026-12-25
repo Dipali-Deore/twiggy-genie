@@ -37,11 +37,22 @@ export const ALL_ALLERGENS = [
 ];
 
 export function formatINR(amount: number): string {
-  return `₹${Math.round(amount).toLocaleString('en-IN')}`;
+  const safe = Number.isFinite(amount) ? Math.round(amount) : 0;
+  return `₹${(safe === 0 ? 0 : safe).toLocaleString('en-IN')}`;
 }
 
 export function formatAllergenLabel(allergen: string): string {
   return allergen.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+export function formatAllergenDisclaimer(excludedAllergens: string[]): string {
+  if (excludedAllergens.length === 0) {
+    return 'Allergen labels come from menu dataset declarations and are not independently restaurant-confirmed. Confirm directly with the restaurant if you have food allergies.';
+  }
+  const excludesEgg = excludedAllergens.some((a) => a.trim().toLowerCase() === 'egg');
+  const labels = excludedAllergens.map(formatAllergenLabel).join(', ');
+  const eggNote = excludesEgg ? ' Egg status unverified where not explicitly listed.' : '';
+  return `Excluding ${labels} based on dataset declarations only — absence of a listing does not verify absence of allergens or rule out cross-contact risk.${eggNote} Always confirm directly with the restaurant.`;
 }
 
 export class ApiError extends Error {

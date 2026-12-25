@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Loader2, X } from 'lucide-react';
 import { CartDrawer } from './components/CartDrawer';
 import { Header } from './components/Header';
 import { ApiError, apiFetch } from './lib/api';
@@ -11,6 +11,7 @@ import type {
   User,
   ViewRoute,
 } from './types';
+import { AdminView } from './views/AdminView';
 import { AuthView } from './views/AuthView';
 import { ChatView } from './views/ChatView';
 import { DashboardView, ProfileView } from './views/DashboardProfileView';
@@ -197,6 +198,15 @@ export default function App() {
     currentRestaurant: string;
   } | null>(null);
 
+  useEffect(() => {
+    if (!pendingReplaceCart) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPendingReplaceCart(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pendingReplaceCart]);
+
   const makeMutationKey = (prefix: string) =>
     `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
@@ -371,7 +381,7 @@ export default function App() {
     if (next === 'orders') {
       setSelectedOrderId(null);
     }
-    if ((next === 'dashboard' || next === 'orders' || next === 'profile') && !user) {
+    if ((next === 'dashboard' || next === 'orders' || next === 'profile' || next === 'admin') && !user) {
       setRoute('auth');
       return;
     }
@@ -395,6 +405,12 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#FAF8F4] text-[#1C1917]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-[#1C1917] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+      >
+        Skip to main content
+      </a>
       <Header
         route={route}
         onNavigate={navigate}
@@ -404,7 +420,7 @@ export default function App() {
         onLogout={() => void handleLogout()}
       />
 
-      <main>
+      <main id="main-content">
         {route === 'home' && (
           <LandingView
             stats={stats}
@@ -489,12 +505,23 @@ export default function App() {
           <ProfileView
             token={token}
             user={user}
-            onUserUpdated={(updated) => {
+            onUserUpdated={(updated, meta) => {
               setUser(updated);
-              void refreshCart(token);
+              if (meta?.cart) {
+                setCart(meta.cart);
+              } else {
+                void refreshCart(token);
+              }
+              if ((meta?.invalidatedConfirmations ?? 0) > 0) {
+                setOrderPreview(null);
+              }
             }}
             onNotify={notify}
           />
+        )}
+
+        {route === 'admin' && token && user && (
+          <AdminView token={token} isAdmin={Boolean(user.is_admin)} />
         )}
       </main>
 
@@ -548,10 +575,29 @@ export default function App() {
       )}
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 max-w-sm rounded-md border border-[#E6E0D5] bg-[#1C1917] px-4 py-3 text-sm text-white shadow-sm">
-          <p className={toast.type === 'error' ? 'text-[#FCA5A5]' : 'text-white'}>
-            {toast.msg}
-          </p>
+        <div
+          role={toast.type === 'error' ? 'alert' : 'status'}
+          aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
+          className="fixed bottom-4 left-4 right-4 z-50 mx-auto flex max-w-sm items-start justify-between gap-3 rounded-md border border-[#44403C] bg-[#1C1917] px-4 py-3 text-sm text-white shadow-md sm:bottom-5 sm:left-auto sm:right-5 sm:mx-0"
+        >
+          <div className="flex items-start gap-2">
+            {toast.type === 'error' ? (
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#FCA5A5]" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#86EFAC]" aria-hidden="true" />
+            )}
+            <p className={toast.type === 'error' ? 'text-[#FECACA]' : 'text-white'}>
+              {toast.msg}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            aria-label="Dismiss notification"
+            className="shrink-0 rounded p-0.5 text-[#A8A29E] transition-colors hover:text-white"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
       )}
     </div>

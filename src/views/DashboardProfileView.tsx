@@ -1,5 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowRight, MessageSquare, ShieldCheck } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Compass,
+  MessageSquare,
+  Package,
+  ShieldCheck,
+  UserCog,
+} from 'lucide-react';
 import {
   ALL_ALLERGENS,
   ALL_CITIES,
@@ -7,7 +16,17 @@ import {
   formatAllergenLabel,
   formatINR,
 } from '../lib/api';
-import type { DietType, OrderRecord, User, ViewRoute } from '../types';
+import type { CartView, DietType, OrderDisplayStatus, OrderRecord, User, ViewRoute } from '../types';
+
+const STATUS_LABELS: Record<OrderDisplayStatus, string> = {
+  PLACED: 'Order placed',
+  ACCEPTED: 'Order confirmed',
+  PREPARING: 'Preparing',
+  READY_FOR_PICKUP: 'Ready for pickup',
+  OUT_FOR_DELIVERY: 'Out for delivery',
+  DELIVERED: 'Delivered',
+  CANCELLED: 'Cancelled',
+};
 
 interface DashboardViewProps {
   user: User;
@@ -27,109 +46,265 @@ export function DashboardView({
   const activeOrders = orders.filter(
     (o) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED'
   );
-  const totalSpent = orders
-    .filter((o) => o.status !== 'CANCELLED')
-    .reduce((sum, o) => sum + o.total, 0);
+  const completedOrders = orders.filter((o) => o.status === 'DELIVERED');
+  const cancelledOrders = orders.filter((o) => o.status === 'CANCELLED');
+  const validOrders = orders.filter((o) => o.status !== 'CANCELLED');
+  const totalSpent = validOrders.reduce((sum, o) => sum + o.total, 0);
+  const avgOrderValue = validOrders.length > 0 ? totalSpent / validOrders.length : 0;
+  const savedBudget = user.profile.budget ?? null;
+  const latestValidOrder = validOrders[0] ?? null;
+  const lastOrderBudgetRatio =
+    savedBudget && savedBudget > 0 && latestValidOrder
+      ? Math.min(100, Math.round((latestValidOrder.total / savedBudget) * 100))
+      : null;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E6E0D5] pb-6">
-        <div>
+        <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C2410C]">
             Dashboard
           </p>
-          <h1 className="mt-2 font-display text-3xl font-semibold text-[#1C1917]">
+          <h1 className="mt-2 font-display text-3xl font-semibold text-[#1C1917] sm:text-4xl">
             Welcome, {user.name}
           </h1>
-          <p className="mt-1 flex items-center gap-1.5 text-sm text-[#57534E]">
-            <ShieldCheck className="h-4 w-4 text-[#15803D]" />
-            {user.profile.city} · {user.profile.diet.toUpperCase()}
-            {user.profile.allergens.length > 0
-              ? ` · Blocking ${user.profile.allergens.map(formatAllergenLabel).join(', ')}`
-              : ' · No allergen blocks'}
+          <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm text-[#57534E]">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-[#15803D]" aria-hidden="true" />
+            <span>
+              {user.profile.city} · {user.profile.diet.toUpperCase()}
+              {user.profile.allergens.length > 0
+                ? ` · Excluding ${user.profile.allergens.map(formatAllergenLabel).join(', ')} (dataset unverified)`
+                : ' · No allergen exclusions set'}
+            </span>
           </p>
         </div>
         <button
           type="button"
           onClick={() => onNavigate('chat')}
-          className="inline-flex items-center gap-2 rounded-md bg-[#C2410C] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#9A3412]"
+          className="tg-btn-primary"
         >
-          <MessageSquare className="h-4 w-4" />
+          <MessageSquare className="h-4 w-4" aria-hidden="true" />
           Open Genie Chat
         </button>
       </div>
 
       {/* Metrics */}
-      <div className="mt-8 grid gap-6 sm:grid-cols-3">
-        <div className="rounded-md border border-[#E6E0D5] bg-white p-5">
+      <section aria-label="Order and spending summary" className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="tg-card p-5">
           <p className="text-xs font-medium uppercase tracking-wider text-[#78716C]">
             Active orders
           </p>
           <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-[#1C1917]">
             {activeOrders.length}
           </p>
+          <p className="mt-1 text-xs text-[#57534E] tabular-nums">
+            {completedOrders.length} delivered · {cancelledOrders.length} cancelled
+          </p>
         </div>
-        <div className="rounded-md border border-[#E6E0D5] bg-white p-5">
+        <div className="tg-card p-5">
           <p className="text-xs font-medium uppercase tracking-wider text-[#78716C]">
-            Completed spend
+            Total spend
           </p>
           <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-[#1C1917]">
             {formatINR(totalSpent)}
           </p>
+          <p className="mt-1 text-xs text-[#57534E] tabular-nums">
+            Across {validOrders.length} non-cancelled order{validOrders.length === 1 ? '' : 's'}
+          </p>
         </div>
-        <div className="rounded-md border border-[#E6E0D5] bg-white p-5">
+        <div className="tg-card p-5">
+          <p className="text-xs font-medium uppercase tracking-wider text-[#78716C]">
+            Average order value
+          </p>
+          <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-[#1C1917]">
+            {validOrders.length > 0 ? formatINR(avgOrderValue) : '—'}
+          </p>
+          <p className="mt-1 text-xs text-[#57534E]">
+            Incl. fees, packaging &amp; GST
+          </p>
+        </div>
+        <div className="tg-card p-5">
           <p className="text-xs font-medium uppercase tracking-wider text-[#78716C]">
             Saved budget target
           </p>
           <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-[#1C1917]">
-            {user.profile.budget ? formatINR(user.profile.budget) : '—'}
+            {savedBudget ? formatINR(savedBudget) : '—'}
+          </p>
+          <p className="mt-1 text-xs text-[#57534E]">
+            {savedBudget
+              ? latestValidOrder
+                ? latestValidOrder.total <= savedBudget
+                  ? `Latest order within cap (${formatINR(latestValidOrder.total)})`
+                  : `Latest exceeded by ${formatINR(latestValidOrder.total - savedBudget)}`
+                : 'Applied on every order preview'
+              : 'Set a cap in Profile'}
           </p>
         </div>
-      </div>
+      </section>
 
-      {/* Active orders & quick prompts */}
+      {/* Latest Order vs Budget Bar */}
+      {savedBudget && latestValidOrder && lastOrderBudgetRatio !== null && (
+        <div className="mt-4 rounded-md border border-[#E6E0D5] bg-white px-5 py-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+            <span className="font-medium text-[#1C1917]">
+              Most recent order ({latestValidOrder.id}) vs. saved budget
+            </span>
+            <span
+              className={`font-semibold tabular-nums ${
+                latestValidOrder.total <= savedBudget ? 'text-[#15803D]' : 'text-[#B91C1C]'
+              }`}
+            >
+              {formatINR(latestValidOrder.total)} / {formatINR(savedBudget)}
+            </span>
+          </div>
+          <div
+            className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#F2EFE9]"
+            role="progressbar"
+            aria-valuenow={Math.round(latestValidOrder.total)}
+            aria-valuemin={0}
+            aria-valuemax={savedBudget}
+            aria-label="Most recent order total compared to saved budget"
+          >
+            <div
+              className={`h-full rounded-full transition-all ${
+                latestValidOrder.total <= savedBudget ? 'bg-[#15803D]' : 'bg-[#B91C1C]'
+              }`}
+              style={{ width: `${lastOrderBudgetRatio}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Quick Actions */}
+      <section aria-label="Quick actions" className="mt-8 grid gap-3 sm:grid-cols-3">
+        <button
+          type="button"
+          onClick={() => onNavigate('discover')}
+          className="tg-card flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[#C2410C]"
+        >
+          <div className="flex items-center gap-3">
+            <Compass className="h-5 w-5 shrink-0 text-[#C2410C]" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-semibold text-[#1C1917]">Discover menus</p>
+              <p className="text-xs text-[#57534E]">Browse kitchens &amp; ratings</p>
+            </div>
+          </div>
+          <ArrowRight className="h-4 w-4 shrink-0 text-[#78716C]" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate('orders')}
+          className="tg-card flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[#C2410C]"
+        >
+          <div className="flex items-center gap-3">
+            <Package className="h-5 w-5 shrink-0 text-[#C2410C]" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-semibold text-[#1C1917]">Track orders</p>
+              <p className="text-xs text-[#57534E]">Live status &amp; receipts</p>
+            </div>
+          </div>
+          <ArrowRight className="h-4 w-4 shrink-0 text-[#78716C]" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate('profile')}
+          className="tg-card flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[#C2410C]"
+        >
+          <div className="flex items-center gap-3">
+            <UserCog className="h-5 w-5 shrink-0 text-[#C2410C]" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-semibold text-[#1C1917]">Edit preferences</p>
+              <p className="text-xs text-[#57534E]">Diet, allergens &amp; budget</p>
+            </div>
+          </div>
+          <ArrowRight className="h-4 w-4 shrink-0 text-[#78716C]" aria-hidden="true" />
+        </button>
+      </section>
+
+      {/* Recent orders & quick prompts */}
       <div className="mt-8 grid gap-8 lg:grid-cols-2">
-        <div>
+        <section aria-labelledby="recent-orders-heading">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-xl font-semibold text-[#1C1917]">Recent orders</h2>
+            <h2
+              id="recent-orders-heading"
+              className="font-display text-xl font-semibold text-[#1C1917]"
+            >
+              Recent orders
+            </h2>
             <button
               type="button"
               onClick={() => onNavigate('orders')}
-              className="text-xs font-medium text-[#C2410C] hover:text-[#9A3412]"
+              className="text-xs font-semibold text-[#C2410C] hover:text-[#9A3412]"
             >
               View all
             </button>
           </div>
           {orders.length === 0 ? (
-            <div className="mt-3 rounded-md border border-[#E6E0D5] bg-white p-6 text-sm text-[#78716C]">
-              No orders placed yet.
+            <div className="tg-card mt-3 p-6 text-center">
+              <p className="text-sm font-medium text-[#1C1917]">No orders placed yet</p>
+              <p className="mt-1 text-xs text-[#57534E]">
+                Explore menus or ask Genie to find a meal matching your preferences.
+              </p>
+              <button
+                type="button"
+                onClick={() => onNavigate('discover')}
+                className="tg-btn-secondary mt-4 text-xs"
+              >
+                Browse restaurants
+              </button>
             </div>
           ) : (
-            <div className="mt-3 divide-y divide-[#E6E0D5] rounded-md border border-[#E6E0D5] bg-white">
-              {orders.slice(0, 4).map((o) => (
-                <button
-                  key={o.id}
-                  type="button"
-                  onClick={() => onOpenOrder(o.id)}
-                  className="flex w-full items-center justify-between px-4 py-3.5 text-left hover:bg-[#FAF8F4]"
-                >
-                  <div>
-                    <p className="text-sm font-semibold text-[#1C1917]">{o.restaurant_name}</p>
-                    <p className="text-xs text-[#57534E]">
-                      <span className="font-mono">{o.id}</span> · {o.status.replace(/_/g, ' ')}
-                    </p>
-                  </div>
-                  <span className="text-sm font-semibold tabular-nums text-[#1C1917]">
-                    {formatINR(o.total)}
-                  </span>
-                </button>
-              ))}
+            <div className="tg-card mt-3 divide-y divide-[#E6E0D5]">
+              {orders.slice(0, 5).map((o) => {
+                const ds = o.display_status ?? o.status;
+                const statusText = o.display_status_label ?? STATUS_LABELS[ds] ?? ds.replace(/_/g, ' ');
+                const itemCount = o.items.reduce((sum, item) => sum + item.quantity, 0);
+                return (
+                  <button
+                    key={o.id}
+                    type="button"
+                    onClick={() => onOpenOrder(o.id)}
+                    className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[#FAF8F4]"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-[#1C1917]">
+                        {o.restaurant_name}
+                      </p>
+                      <p className="mt-0.5 text-xs text-[#57534E]">
+                        <span className="font-mono">{o.id}</span>
+                        {' · '}
+                        <span
+                          className={
+                            ds === 'CANCELLED'
+                              ? 'font-medium text-[#B91C1C]'
+                              : ds === 'DELIVERED'
+                              ? 'font-medium text-[#15803D]'
+                              : 'font-medium text-[#C2410C]'
+                          }
+                        >
+                          {statusText}
+                        </span>
+                        {' · '}
+                        <span className="tabular-nums">
+                          {itemCount} item{itemCount === 1 ? '' : 's'}
+                        </span>
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-sm font-semibold tabular-nums text-[#1C1917]">
+                      {formatINR(o.total)}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           )}
-        </div>
+        </section>
 
-        <div>
-          <h2 className="font-display text-xl font-semibold text-[#1C1917]">
+        <section aria-labelledby="quick-prompts-heading">
+          <h2
+            id="quick-prompts-heading"
+            className="font-display text-xl font-semibold text-[#1C1917]"
+          >
             Quick Genie prompts
           </h2>
           <div className="mt-3 space-y-2.5">
@@ -138,20 +313,20 @@ export function DashboardView({
                 user.profile.budget ? `₹${user.profile.budget}` : '₹350'
               }.`,
               `Order something spicy that arrives within 30 minutes.`,
-              `Show me quick healthy lunch options safe for my profile.`,
+              `Show me quick healthy lunch options matching my diet and allergen preferences.`,
             ].map((p) => (
               <button
                 key={p}
                 type="button"
                 onClick={() => onQuickPrompt(p)}
-                className="flex w-full items-center justify-between gap-3 rounded-md border border-[#E6E0D5] bg-white px-4 py-3.5 text-left text-sm text-[#1C1917] hover:border-[#C2410C]"
+                className="tg-card flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left text-sm text-[#1C1917] transition-colors hover:border-[#C2410C]"
               >
                 <span>{p}</span>
-                <ArrowRight className="h-4 w-4 shrink-0 text-[#C2410C]" />
+                <ArrowRight className="h-4 w-4 shrink-0 text-[#C2410C]" aria-hidden="true" />
               </button>
             ))}
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );
@@ -160,7 +335,10 @@ export function DashboardView({
 interface ProfileViewProps {
   token: string;
   user: User;
-  onUserUpdated: (user: User) => void;
+  onUserUpdated: (
+    user: User,
+    meta?: { cart?: CartView; invalidatedConfirmations?: number }
+  ) => void;
   onNotify: (msg: string, type?: 'info' | 'error') => void;
 }
 
@@ -175,6 +353,10 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
     user.profile.spice_preference !== null ? String(user.profile.spice_preference) : ''
   );
   const [saving, setSaving] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [cartWarnings, setCartWarnings] = useState<string[]>([]);
+  const [invalidatedCount, setInvalidatedCount] = useState(0);
 
   useEffect(() => {
     setName(user.name);
@@ -187,67 +369,172 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
   }, [user]);
 
   const toggleAllergen = (a: string) => {
+    setSaveSuccess(null);
     setAllergens((prev) => (prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]));
   };
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
+    setSaveError(null);
+    setSaveSuccess(null);
+
+    if (!name.trim()) {
+      setSaveError('Please enter your name.');
+      return;
+    }
+    if (!address.trim()) {
+      setSaveError('Please enter a default delivery address.');
+      return;
+    }
+    if (budget && (!Number.isFinite(Number(budget)) || Number(budget) < 50)) {
+      setSaveError('Budget cap must be at least ₹50 (or leave blank).');
+      return;
+    }
+
     setSaving(true);
     try {
-      const res = await apiFetch<{ user: User }>('/api/profile', {
+      const res = await apiFetch<{
+        user: User;
+        cart?: CartView;
+        invalidated_confirmations?: number;
+        profile_change_warnings?: string[];
+      }>('/api/profile', {
         method: 'PUT',
         token,
         body: JSON.stringify({
-          name,
+          name: name.trim(),
           city,
-          default_address: address,
+          default_address: address.trim(),
           diet,
           allergens,
           budget: budget ? Number(budget) : null,
           spice_preference: spice ? Number(spice) : null,
         }),
       });
-      onUserUpdated(res.user);
-      onNotify('Safety profile and delivery address updated.');
+      const warnings = res.profile_change_warnings ?? res.cart?.validation_issues ?? [];
+      const invalidated = res.invalidated_confirmations ?? 0;
+      setCartWarnings(warnings);
+      setInvalidatedCount(invalidated);
+      onUserUpdated(res.user, { cart: res.cart, invalidatedConfirmations: invalidated });
+      const timeLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      if (warnings.length > 0) {
+        onNotify(
+          `Profile saved — ${warnings.length} item check(s) in your bag require attention.`,
+          'error'
+        );
+      } else if (invalidated > 0) {
+        setSaveSuccess(
+          `Preferences saved at ${timeLabel}. Previous order preview was cleared for revalidation.`
+        );
+        onNotify('Profile saved. Previous order preview was cleared for revalidation.');
+      } else {
+        setSaveSuccess(`Preferences saved at ${timeLabel}.`);
+        onNotify('Dietary, allergen, and delivery preferences updated.');
+      }
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Unable to save profile.', 'error');
+      const msg = err instanceof Error ? err.message : 'Unable to save profile.';
+      setSaveError(msg);
+      onNotify(msg, 'error');
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-10">
       <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C2410C]">
-        Preferences & Guardrails
+        Preferences &amp; Guardrails
       </p>
       <h1 className="mt-2 font-display text-3xl font-semibold text-[#1C1917]">Profile</h1>
-      <p className="mt-1 text-sm text-[#57534E]">
+      <p className="mt-1.5 text-sm leading-relaxed text-[#57534E]">
         Changes apply immediately to search results, menu restrictions, cart validation, Genie
-        Chat, and remote <span className="font-mono text-xs">/mcp</span> calls.
+        Chat, and remote <span className="font-mono text-xs">/mcp</span> calls. Dataset labels are
+        not independently restaurant-confirmed — always confirm allergies directly with the
+        restaurant.
       </p>
+
+      {saveError && (
+        <div
+          role="alert"
+          className="mt-5 flex items-start gap-2 rounded-md border border-[#B91C1C]/35 bg-[#FEF2F2] p-4 text-xs leading-relaxed text-[#991B1B]"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C1C]" aria-hidden="true" />
+          <span>{saveError}</span>
+        </div>
+      )}
+
+      {saveSuccess && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mt-5 flex items-start gap-2 rounded-md border border-[#15803D]/30 bg-[#F0FDF4] p-4 text-xs leading-relaxed text-[#166534]"
+        >
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#15803D]" aria-hidden="true" />
+          <span>{saveSuccess}</span>
+        </div>
+      )}
+
+      {(cartWarnings.length > 0 || invalidatedCount > 0) && (
+        <div
+          role="alert"
+          className="mt-5 rounded-md border border-[#B91C1C]/35 bg-[#FEF2F2] p-4 text-xs leading-relaxed text-[#991B1B]"
+        >
+          <p className="font-semibold">
+            {cartWarnings.length > 0
+              ? 'Your bag has been revalidated against your updated preferences'
+              : 'Previous order preview invalidated'}
+          </p>
+          {invalidatedCount > 0 && (
+            <p className="mt-1">
+              {invalidatedCount} active order preview(s) were invalidated. Generate a fresh preview
+              before placing an order.
+            </p>
+          )}
+          {cartWarnings.length > 0 && (
+            <ul className="mt-2 list-disc space-y-1 pl-5">
+              {cartWarnings.map((w, i) => (
+                <li key={i}>{w}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       <form
         onSubmit={handleSave}
-        className="mt-6 space-y-5 rounded-md border border-[#E6E0D5] bg-white p-6"
+        noValidate
+        className="tg-card mt-6 space-y-5 p-4 sm:p-6"
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="block text-xs font-medium text-[#57534E]">Name</label>
+            <label htmlFor="profile-name" className="block text-xs font-medium text-[#57534E]">
+              Name
+            </label>
             <input
+              id="profile-name"
               type="text"
               required
+              autoComplete="name"
               value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="mt-1 w-full rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-3 py-2.5 text-sm focus:border-[#1C1917] focus:outline-none"
+              onChange={(e) => {
+                setSaveSuccess(null);
+                setName(e.target.value);
+              }}
+              className="tg-input mt-1 bg-[#FAF8F4]"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#57534E]">City</label>
+            <label htmlFor="profile-city" className="block text-xs font-medium text-[#57534E]">
+              City
+            </label>
             <select
+              id="profile-city"
               value={city}
-              onChange={(e) => setCity(e.target.value)}
-              className="mt-1 w-full rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-3 py-2.5 text-sm focus:border-[#1C1917] focus:outline-none"
+              onChange={(e) => {
+                setSaveSuccess(null);
+                setCity(e.target.value);
+              }}
+              className="tg-input mt-1 bg-[#FAF8F4]"
             >
               {ALL_CITIES.map((c) => (
                 <option key={c} value={c}>
@@ -259,25 +546,36 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-[#57534E]">
+          <label htmlFor="profile-address" className="block text-xs font-medium text-[#57534E]">
             Default delivery address
           </label>
           <input
+            id="profile-address"
             type="text"
             required
+            autoComplete="street-address"
             value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            className="mt-1 w-full rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-3 py-2.5 text-sm focus:border-[#1C1917] focus:outline-none"
+            onChange={(e) => {
+              setSaveSuccess(null);
+              setAddress(e.target.value);
+            }}
+            className="tg-input mt-1 bg-[#FAF8F4]"
           />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label className="block text-xs font-medium text-[#57534E]">Diet preference</label>
+            <label htmlFor="profile-diet" className="block text-xs font-medium text-[#57534E]">
+              Diet preference
+            </label>
             <select
+              id="profile-diet"
               value={diet}
-              onChange={(e) => setDiet(e.target.value as DietType)}
-              className="mt-1 w-full rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-3 py-2.5 text-sm focus:border-[#1C1917] focus:outline-none"
+              onChange={(e) => {
+                setSaveSuccess(null);
+                setDiet(e.target.value as DietType);
+              }}
+              className="tg-input mt-1 bg-[#FAF8F4]"
             >
               <option value="veg">Vegetarian</option>
               <option value="jain">Jain</option>
@@ -286,22 +584,38 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#57534E]">Budget cap (₹)</label>
+            <label htmlFor="profile-budget" className="block text-xs font-medium text-[#57534E]">
+              Budget cap (₹)
+            </label>
             <input
+              id="profile-budget"
               type="number"
               min={50}
               value={budget}
-              onChange={(e) => setBudget(e.target.value)}
+              onChange={(e) => {
+                setSaveSuccess(null);
+                setBudget(e.target.value);
+              }}
               placeholder="Optional"
-              className="mt-1 w-full rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-3 py-2.5 text-sm tabular-nums focus:border-[#1C1917] focus:outline-none"
+              aria-describedby="profile-budget-help"
+              className="tg-input mt-1 bg-[#FAF8F4] tabular-nums"
             />
+            <p id="profile-budget-help" className="mt-1 text-[11px] text-[#78716C]">
+              Total payable cap incl. GST &amp; fees.
+            </p>
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#57534E]">Spice level (0–5)</label>
+            <label htmlFor="profile-spice" className="block text-xs font-medium text-[#57534E]">
+              Spice level (0–5)
+            </label>
             <select
+              id="profile-spice"
               value={spice}
-              onChange={(e) => setSpice(e.target.value)}
-              className="mt-1 w-full rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-3 py-2.5 text-sm focus:border-[#1C1917] focus:outline-none"
+              onChange={(e) => {
+                setSaveSuccess(null);
+                setSpice(e.target.value);
+              }}
+              className="tg-input mt-1 bg-[#FAF8F4]"
             >
               <option value="">No preference</option>
               <option value="0">0 — Sweet / None</option>
@@ -314,38 +628,42 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
           </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-medium text-[#57534E]">
+        <fieldset>
+          <legend className="block text-xs font-medium text-[#57534E]">
             Excluded allergens
-          </label>
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          </legend>
+          <p className="mt-0.5 text-[11px] text-[#78716C]">
+            Selected allergens exclude explicitly matching dishes from search and block cart
+            additions. Missing metadata stays marked unverified.
+          </p>
+          <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {ALL_ALLERGENS.map((a) => (
               <label
                 key={a}
-                className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium ${
+                className={`flex min-h-[40px] cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
                   allergens.includes(a)
                     ? 'border-[#C2410C] bg-[#FFF1EB] text-[#9A3412]'
-                    : 'border-[#E6E0D5] bg-[#FAF8F4] text-[#57534E]'
+                    : 'border-[#E6E0D5] bg-[#FAF8F4] text-[#57534E] hover:border-[#1C1917]/40'
                 }`}
               >
                 <input
                   type="checkbox"
                   checked={allergens.includes(a)}
                   onChange={() => toggleAllergen(a)}
-                  className="h-3.5 w-3.5 accent-[#C2410C]"
+                  className="h-4 w-4 accent-[#C2410C]"
                 />
                 {formatAllergenLabel(a)}
               </label>
             ))}
           </div>
-        </div>
+        </fieldset>
 
         <button
           type="submit"
           disabled={saving}
-          className="w-full rounded-md bg-[#C2410C] py-3 text-sm font-semibold text-white hover:bg-[#9A3412] disabled:opacity-50"
+          className="tg-btn-primary w-full py-3"
         >
-          {saving ? 'Saving…' : 'Save preferences'}
+          {saving ? 'Saving preferences…' : 'Save preferences'}
         </button>
       </form>
     </div>

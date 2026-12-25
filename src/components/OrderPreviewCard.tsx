@@ -8,7 +8,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import type { OrderPreviewPayload } from '../types';
-import { formatAllergenLabel, formatINR } from '../lib/api';
+import { formatAllergenDisclaimer, formatAllergenLabel, formatINR } from '../lib/api';
 
 interface OrderPreviewCardProps {
   preview: OrderPreviewPayload;
@@ -86,8 +86,8 @@ export function OrderPreviewCard({
 
   if (placedOrderId) {
     return (
-      <div className="rounded-md border border-[#15803D]/30 bg-white p-5">
-        <div className="flex items-start justify-between gap-4">
+      <div className="rounded-md border border-[#15803D]/30 bg-white p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-2.5">
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#15803D]" />
             <div>
@@ -110,12 +110,16 @@ export function OrderPreviewCard({
             </button>
           )}
         </div>
+        <div className="mt-3 flex items-start gap-2 rounded-md border border-[#B45309]/35 bg-[#FFFBEB] p-3 text-xs leading-relaxed text-[#92400E]">
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{formatAllergenDisclaimer(preview.allergens_checked)}</span>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="rounded-md border border-[#E6E0D5] bg-white p-5">
+    <div className="rounded-md border border-[#E6E0D5] bg-white p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E6E0D5] pb-3.5">
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-[#C2410C]">
@@ -170,10 +174,28 @@ export function OrderPreviewCard({
               </div>
               <p className="mt-0.5 text-[11px] text-[#78716C]">
                 {formatINR(item.unit_price)} each
-                {item.allergens.length > 0
-                  ? ` · Listed allergens: ${item.allergens.map(formatAllergenLabel).join(', ')}`
-                  : ' · No allergens listed (unverified)'}
-                {itemUnverified && hasAllergenExclusions ? ' · confirm with restaurant' : ''}
+                {(() => {
+                  const excludesEgg = preview.allergens_checked.some(
+                    (a) => a.trim().toLowerCase() === 'egg'
+                  );
+                  if (item.allergen_status === 'missing_data') {
+                    return excludesEgg
+                      ? ' · Egg status unverified — metadata missing or incomplete'
+                      : ' · Allergen metadata missing (unverified)';
+                  }
+                  if (item.allergens.length > 0) {
+                    return ` · Listed allergens: ${item.allergens.map(formatAllergenLabel).join(', ')}${
+                      excludesEgg
+                        ? ' · No egg listed, but unverified — Egg status unverified'
+                        : itemUnverified && hasAllergenExclusions
+                          ? ' · confirm with restaurant'
+                          : ''
+                    }`;
+                  }
+                  return excludesEgg
+                    ? ' · Egg status unverified — no egg listed, confirm with restaurant'
+                    : ` · No allergens listed (unverified)${hasAllergenExclusions ? ' · confirm with restaurant' : ''}`;
+                })()}
               </p>
             </li>
           );
@@ -183,9 +205,15 @@ export function OrderPreviewCard({
       {/* Pricing */}
       <dl className="space-y-1.5 border-t border-[#E6E0D5] pt-3 text-xs text-[#57534E]">
         <div className="flex justify-between">
-          <dt>Subtotal</dt>
+          <dt>Items subtotal</dt>
           <dd className="tabular-nums">{formatINR(preview.pricing.subtotal)}</dd>
         </div>
+        {typeof preview.pricing.discount_amount === 'number' && preview.pricing.discount_amount > 0 && (
+          <div className="flex justify-between text-[#15803D]">
+            <dt>{preview.pricing.discount_label || 'Discount'}</dt>
+            <dd className="tabular-nums">−{formatINR(preview.pricing.discount_amount)}</dd>
+          </div>
+        )}
         <div className="flex justify-between">
           <dt>Delivery fee ({preview.pricing.distance_km} km)</dt>
           <dd className="tabular-nums">
@@ -197,28 +225,53 @@ export function OrderPreviewCard({
           <dd className="tabular-nums">{formatINR(preview.pricing.packaging_fee)}</dd>
         </div>
         <div className="flex justify-between">
-          <dt>Taxes (GST 5%)</dt>
+          <dt>GST ({Math.round((preview.pricing.gst_rate ?? 0.05) * 100)}%)</dt>
           <dd className="tabular-nums">{formatINR(preview.pricing.taxes)}</dd>
         </div>
         <div className="flex justify-between border-t border-[#E6E0D5] pt-2 text-base font-semibold text-[#1C1917]">
-          <dt>Final Total</dt>
+          <dt>Final payable total</dt>
           <dd className="tabular-nums">{formatINR(preview.pricing.total)}</dd>
         </div>
         {typeof preview.user_budget === 'number' && (
           <div
-            className={`flex justify-between pt-1 text-[11px] font-medium ${
+            className={`flex items-baseline justify-between gap-2 pt-1 text-[11px] font-medium ${
               preview.within_budget === false ? 'text-[#B91C1C]' : 'text-[#15803D]'
             }`}
           >
             <dt>Saved budget ({formatINR(preview.user_budget)})</dt>
-            <dd className="tabular-nums">
-              {preview.within_budget === false
-                ? `Over budget by ${formatINR(Math.abs(preview.budget_delta ?? preview.pricing.total - preview.user_budget))}`
-                : `Within budget (${formatINR(Math.abs(preview.budget_delta ?? preview.user_budget - preview.pricing.total))} left)`}
+            <dd className="text-right tabular-nums">
+              {preview.budget_label ??
+                (preview.within_budget === false
+                  ? `Exceeds budget by ${formatINR(Math.abs(preview.budget_delta ?? preview.pricing.total - preview.user_budget))}`
+                  : `Within budget (${formatINR(Math.max(0, preview.user_budget - preview.pricing.total))} remaining)`)}
             </dd>
           </div>
         )}
       </dl>
+
+      {preview.within_budget === false &&
+        Array.isArray(preview.cheaper_alternatives) &&
+        preview.cheaper_alternatives.length > 0 && (
+          <div className="mt-3 rounded-md border border-[#E6E0D5] bg-[#FAF8F4] p-3 text-xs">
+            <p className="font-semibold text-[#1C1917]">
+              Cheaper options (est. final total incl. fees &amp; GST)
+            </p>
+            <ul className="mt-1.5 space-y-1 text-[11px] text-[#57534E]">
+              {preview.cheaper_alternatives.slice(0, 3).map((alt) => (
+                <li key={`${alt.restaurant_id}-${alt.dish_id}`} className="flex items-baseline justify-between gap-2">
+                  <span className="truncate">
+                    <strong className="font-medium text-[#1C1917]">{alt.dish_name}</strong>
+                    {' · '}
+                    {alt.same_restaurant ? 'Same kitchen' : alt.restaurant_name}
+                  </span>
+                  <span className={`shrink-0 tabular-nums font-medium ${alt.within_budget ? 'text-[#15803D]' : 'text-[#57534E]'}`}>
+                    {formatINR(alt.estimated_final_total)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
       {/* Address & Allergen status */}
       <div className="mt-4 space-y-2 border-t border-[#E6E0D5] pt-3 text-xs text-[#57534E]">
@@ -306,15 +359,19 @@ export function OrderPreviewCard({
       )}
 
       <div className="mt-4">
-        <label className="block text-xs font-medium text-[#57534E]">
+        <label
+          htmlFor={`order-notes-${preview.confirmation_id}`}
+          className="block text-xs font-medium text-[#57534E]"
+        >
           Kitchen / delivery note (optional)
         </label>
         <input
+          id={`order-notes-${preview.confirmation_id}`}
           type="text"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           placeholder="e.g. Ring bell twice, cutlery optional"
-          className="mt-1 w-full rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-3 py-2 text-sm text-[#1C1917] focus:border-[#1C1917] focus:outline-none"
+          className="tg-input mt-1 bg-[#FAF8F4]"
         />
       </div>
 

@@ -90,10 +90,24 @@ export function isDishCompatibleWithDiet(dish: Dish, diet: DietType): boolean {
 }
 
 const CONSERVATIVE_NAME_ALLERGEN_PATTERNS: Array<{ allergen: string; pattern: RegExp }> = [
+  {
+    allergen: 'dairy',
+    pattern:
+      /\b(dairy|milk|paneer|ghee|butter|cheese|cream|curd|yogurt|lassi|malai|kheer|rabri|khoya|mawa|buttermilk)\b/i,
+  },
+  {
+    allergen: 'gluten',
+    pattern:
+      /\b(gluten|wheat|maida|naan|roti|paratha|chapati|kulcha|bhatura|puri|noodle|noodles|pasta|bread|semolina|rava|sooji|samosa)\b/i,
+  },
   { allergen: 'shellfish', pattern: /\b(prawn|prawns|shrimp|crab|lobster|shellfish|clam|mussel)\b/i },
   { allergen: 'peanut', pattern: /\b(peanut|peanuts|groundnut|singdana)\b/i },
   { allergen: 'tree_nut', pattern: /\b(cashew|almond|pistachio|walnut|hazelnut|kaju|badam)\b/i },
-  { allergen: 'egg', pattern: /\b(egg|eggs|omelette|anda|bhurji)\b/i },
+  {
+    allergen: 'egg',
+    pattern:
+      /\b(egg|eggs|omelette|omelet|anda|egg bhurji|anda bhurji|mayo|mayonnaise|frittata|shakshuka|meringue|aioli|custard)\b/i,
+  },
   { allergen: 'soy', pattern: /\b(soy|soya|tofu|edamame|soybean)\b/i },
 ];
 
@@ -134,6 +148,11 @@ export function findAllergenConflicts(
         labelHits.add(norm);
       }
     }
+  }
+  // Treat dishes explicitly categorized as veg_type='egg' as an explicit egg conflict
+  // even if metadata omitted 'egg' from the allergens array.
+  if (blocked.has('egg') && dish.veg_type === 'egg') {
+    labelHits.add('egg');
   }
 
   const nameHits = new Set<string>();
@@ -193,9 +212,13 @@ export function evaluateDishAllergenSafety(
   note: string | null;
 } {
   const check = findAllergenConflicts(dish, userAllergens);
+  const { known } = partitionAllergens(userAllergens);
   const hasUserExclusions = (userAllergens ?? []).some((a) => normalizeAllergen(a).length > 0);
+  const excludesEgg = known.includes('egg');
 
   if (check.conflicts.length > 0) {
+    const isEggConflict = check.conflicts.includes('egg');
+    const prefix = isEggConflict ? 'Explicit egg conflict' : 'Explicit allergen conflict';
     return {
       status: 'known_conflict',
       conflicts: check.conflicts,
@@ -204,8 +227,8 @@ export function evaluateDishAllergenSafety(
       source: check.source,
       note:
         check.source === 'name_guard'
-          ? `Dish name indicates excluded allergen(s): ${check.conflicts.join(', ')}. Treated as unsafe even though not listed in metadata.`
-          : `Listed allergen conflict with excluded allergen(s): ${check.conflicts.join(', ')}.`,
+          ? `${prefix}: dish name indicates excluded allergen(s) (${check.conflicts.join(', ')}). Blocked even though not listed in metadata.`
+          : `${prefix}: excluded allergen(s) listed (${check.conflicts.join(', ')}). Blocked from matching results and orders.`,
     };
   }
 
@@ -216,7 +239,7 @@ export function evaluateDishAllergenSafety(
       unknown_allergens: check.unknown_allergens,
       missing_dish_data: check.missing_dish_data,
       source: check.source,
-      note: `Cannot verify safety for untracked allergen(s): ${check.unknown_allergens.join(', ')}. Confirm directly with the restaurant.`,
+      note: `Cannot verify status for untracked allergen(s): ${check.unknown_allergens.join(', ')}. Confirm directly with the restaurant.`,
     };
   }
 
@@ -227,9 +250,11 @@ export function evaluateDishAllergenSafety(
       unknown_allergens: [],
       missing_dish_data: true,
       source: 'missing_data',
-      note: hasUserExclusions
-        ? 'Allergen metadata for this dish is missing or incomplete. Safety cannot be verified — please confirm directly with the restaurant.'
-        : 'Allergen metadata for this dish is missing or incomplete. Please confirm directly with the restaurant.',
+      note: excludesEgg
+        ? 'Egg status unverified — allergen metadata is missing or incomplete. Confirm directly with the restaurant.'
+        : hasUserExclusions
+          ? 'Allergen metadata for this dish is missing or incomplete. Status cannot be verified — confirm directly with the restaurant.'
+          : 'Allergen metadata for this dish is missing or incomplete. Confirm directly with the restaurant.',
     };
   }
 
@@ -240,9 +265,11 @@ export function evaluateDishAllergenSafety(
       unknown_allergens: [],
       missing_dish_data: false,
       source: 'none',
-      note: hasUserExclusions
-        ? 'No allergens are listed in the menu dataset for this dish, which does not verify it is completely allergen-free. Please confirm ingredients and cross-contact risk with the restaurant.'
-        : 'No allergens are listed in the menu dataset; ingredient declarations are not independently verified.',
+      note: excludesEgg
+        ? 'Egg status unverified — no egg or allergens listed in menu dataset. Absence of a listing does not verify this dish excludes egg; confirm ingredients and kitchen cross-contact risk with the restaurant.'
+        : hasUserExclusions
+          ? 'No allergens are listed in the menu dataset for this dish, which does not verify absence of excluded allergens. Confirm ingredients and kitchen cross-contact risk with the restaurant.'
+          : 'No allergens are listed in the menu dataset; ingredient declarations are not independently verified.',
     };
   }
 
@@ -252,9 +279,11 @@ export function evaluateDishAllergenSafety(
     unknown_allergens: [],
     missing_dish_data: false,
     source: 'none',
-    note: hasUserExclusions
-      ? 'Excluded allergen(s) are not listed in the dataset for this dish, but absence of a listing does not guarantee the dish is completely allergen-free. Confirm cross-contact practices with the restaurant.'
-      : null,
+    note: excludesEgg
+      ? 'No egg listed, but Egg status unverified. Absence of a listing does not verify absence of egg or cross-contact risk; confirm directly with the restaurant.'
+      : hasUserExclusions
+        ? 'Excluded allergen(s) are not listed in the dataset for this dish, but status is unverified. Absence of a listing cannot confirm absence of allergens or cross-contact risk — confirm directly with the restaurant.'
+        : null,
   };
 }
 
@@ -299,7 +328,7 @@ export function assessKitchenCrossContact(
     possible_cross_contact: true,
     cross_contact_status: 'risk_detected',
     allergens_present_in_kitchen: present,
-    warning: `Possible cross-contact risk: this restaurant serves other dishes containing ${present.join(', ')}. Menu data cannot guarantee allergen-free preparation — confirm directly with the restaurant.`,
+    warning: `Kitchen cross-contact risk: this restaurant serves other dishes containing ${present.join(', ')}. Menu data cannot verify separated preparation — confirm directly with the restaurant.`,
   };
 }
 
@@ -336,32 +365,135 @@ export function calculateEtaMinutes(prepMinutes: number, distanceKm: number): {
   };
 }
 
+export const FREE_DELIVERY_THRESHOLD = 599;
+export const PACKAGING_FEE_INR = 10;
+export const GST_RATE = 0.05;
+export const MIN_DELIVERY_FEE_INR = 19;
+export const MAX_DELIVERY_FEE_INR = 45;
+
+export function roundINR(amount: number): number {
+  if (!Number.isFinite(amount)) return 0;
+  const rounded = Math.round(amount);
+  return rounded === 0 ? 0 : rounded;
+}
+
+export function formatINR(amount: number): string {
+  return `₹${roundINR(amount).toLocaleString('en-IN')}`;
+}
+
+export interface VerifiedDiscountInput {
+  amount: number;
+  label: string;
+  verified: boolean;
+}
+
+export interface BudgetEvaluation {
+  user_budget: number | null;
+  within_budget: boolean | null;
+  budget_delta: number | null;
+  budget_status: 'no_budget_set' | 'within_budget' | 'exceeds_budget';
+  budget_label: string;
+  budget_difference_inr: number | null;
+}
+
+export function evaluateBudgetStatus(finalTotal: number, rawBudget: number | null): BudgetEvaluation {
+  const total = Math.max(0, roundINR(finalTotal));
+  if (rawBudget === null || !Number.isFinite(rawBudget) || rawBudget <= 0) {
+    return {
+      user_budget: null,
+      within_budget: null,
+      budget_delta: null,
+      budget_status: 'no_budget_set',
+      budget_label: 'No saved budget',
+      budget_difference_inr: null,
+    };
+  }
+  const budget = roundINR(rawBudget);
+  const delta = total - budget;
+  if (total <= budget) {
+    const remaining = budget - total;
+    return {
+      user_budget: budget,
+      within_budget: true,
+      budget_delta: delta,
+      budget_status: 'within_budget',
+      budget_label:
+        remaining === 0
+          ? 'Within budget (exact match)'
+          : `Within budget (${formatINR(remaining)} remaining)`,
+      budget_difference_inr: remaining,
+    };
+  }
+  const overBy = total - budget;
+  return {
+    user_budget: budget,
+    within_budget: false,
+    budget_delta: delta,
+    budget_status: 'exceeds_budget',
+    budget_label: `Exceeds budget by ${formatINR(overBy)}`,
+    budget_difference_inr: overBy,
+  };
+}
+
 export function computeOrderPricing(
   items: Array<{ quantity: number; unit_price: number; prep_minutes: number }>,
-  distanceKm: number
+  distanceKm: number,
+  options?: { discount?: VerifiedDiscountInput | null }
 ): OrderPricing {
-  const subtotal = items.reduce((sum, item) => sum + item.unit_price * item.quantity, 0);
-  const maxPrep = items.reduce((max, item) => Math.max(max, item.prep_minutes), 12);
-  const eta = calculateEtaMinutes(maxPrep, distanceKm);
+  const safeDistance = Number.isFinite(distanceKm) && distanceKm > 0 ? distanceKm : 0;
+  const subtotal = items.reduce((sum, item) => {
+    const unit = Number.isFinite(item.unit_price) && item.unit_price > 0 ? roundINR(item.unit_price) : 0;
+    const qty = Number.isFinite(item.quantity) && item.quantity > 0 ? Math.floor(item.quantity) : 0;
+    return sum + unit * qty;
+  }, 0);
+  const maxPrep = items.reduce((max, item) => {
+    const prep = Number.isFinite(item.prep_minutes) ? item.prep_minutes : 12;
+    return Math.max(max, prep);
+  }, 12);
+  const eta = calculateEtaMinutes(maxPrep, safeDistance);
 
+  // Never invent discounts: only apply a discount explicitly marked verified with a positive finite amount.
+  let discountAmount = 0;
+  let discountLabel: string | null = null;
+  if (
+    subtotal > 0 &&
+    options?.discount &&
+    options.discount.verified === true &&
+    Number.isFinite(options.discount.amount) &&
+    options.discount.amount > 0
+  ) {
+    discountAmount = Math.min(subtotal, roundINR(options.discount.amount));
+    const trimmedLabel = options.discount.label.trim();
+    discountLabel = trimmedLabel || 'Applied discount';
+  }
+
+  const taxableAmount = Math.max(0, subtotal - discountAmount);
   const deliveryFee =
     subtotal === 0
       ? 0
-      : subtotal >= 599
+      : subtotal >= FREE_DELIVERY_THRESHOLD
       ? 0
-      : Math.min(45, Math.max(19, Math.round(15 + distanceKm * 2.5)));
-  const packagingFee = subtotal === 0 ? 0 : 10;
-  const taxes = Math.round(subtotal * 0.05);
-  const total = subtotal + deliveryFee + packagingFee + taxes;
+      : Math.min(
+          MAX_DELIVERY_FEE_INR,
+          Math.max(MIN_DELIVERY_FEE_INR, roundINR(15 + safeDistance * 2.5))
+        );
+  const packagingFee = subtotal === 0 ? 0 : PACKAGING_FEE_INR;
+  const taxes = taxableAmount === 0 ? 0 : roundINR(taxableAmount * GST_RATE);
+  const total = Math.max(0, roundINR(taxableAmount + deliveryFee + packagingFee + taxes));
 
   return {
     subtotal,
+    discount_amount: discountAmount,
+    discount_label: discountLabel,
+    taxable_amount: taxableAmount,
     delivery_fee: deliveryFee,
+    free_delivery_threshold: FREE_DELIVERY_THRESHOLD,
     packaging_fee: packagingFee,
+    gst_rate: GST_RATE,
     taxes,
     total,
     currency: 'INR',
-    distance_km: distanceKm,
+    distance_km: Math.round(safeDistance * 100) / 100,
     prep_minutes: eta.prep_minutes,
     travel_minutes: eta.travel_minutes,
     eta_minutes: eta.eta_minutes,

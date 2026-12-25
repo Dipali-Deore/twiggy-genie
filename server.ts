@@ -8,12 +8,15 @@ import {
   type AuthedRequest,
   extractBearerToken,
   hashPassword,
+  requireAdmin,
   requireAuth,
   resolveAuthContext,
   signToken,
   toPublicUser,
   verifyPassword,
 } from './server/auth.ts';
+import { getAdminAnalytics, parseWindowDays } from './server/analytics.ts';
+import { runAiEvaluationSuite, type AiEvaluationReport } from './server/evaluation.ts';
 import { db } from './server/db.ts';
 import {
   assessKitchenCrossContact,
@@ -41,6 +44,7 @@ import {
   toolTrackOrder,
   updateCartItemQuantity,
 } from './server/mcp-tools.ts';
+import { buildRecommendations } from './server/recommendations.ts';
 import {
   handleMcpDelete,
   handleMcpGet,
@@ -54,7 +58,21 @@ import {
   sanitizeDbError,
 } from './server/db-postgres.ts';
 import { getOrCreateChatSession, runGenieAgent } from './server/agent.ts';
-import { ALL_ALLERGENS, ALL_CITIES, type OrderStatus, type User, type UserProfile } from './server/types.ts';
+import {
+  ALL_ORDER_DISPLAY_STATUSES,
+  OrderTransitionError,
+  applyOrderTransition,
+  deriveDisplayStatus,
+  getNextOrderStage,
+  isTerminalDisplayStatus,
+} from './server/order-lifecycle.ts';
+import {
+  ALL_ALLERGENS,
+  ALL_CITIES,
+  type OrderDisplayStatus,
+  type User,
+  type UserProfile,
+} from './server/types.ts';
 
 const parsedPort = Number(process.env.PORT);
 const PORT =
@@ -152,56 +170,33 @@ function notifyOrderSubscribers(orderId: string): void {
   }
 }
 
-const ORDER_SEQUENCE: OrderStatus[] = [
-  'PLACED',
-  'ACCEPTED',
-  'PREPARING',
-  'OUT_FOR_DELIVERY',
-  'DELIVERED',
-];
-
-const STATUS_NOTES: Record<OrderStatus, string> = {
-  PLACED: 'Order received and sent to restaurant.',
-  ACCEPTED: 'Restaurant confirmed your order and assigned a chef.',
-  PREPARING: 'Fresh ingredients are being prepared in the kitchen.',
-  OUT_FOR_DELIVERY: 'Delivery partner picked up your order and is on the way.',
-  DELIVERED: 'Order delivered. Enjoy your meal!',
-  CANCELLED: 'Order cancelled.',
-};
-
-// Automatic persistent order lifecycle simulator
-const SIMULATOR_THRESHOLDS_SEC: Partial<Record<OrderStatus, number>> = {
+// Automatic persistent order lifecycle simulator (clearly labelled simulated updates; no live courier GPS)
+const SIMULATOR_THRESHOLDS_SEC: Partial<Record<OrderDisplayStatus, number>> = {
   PLACED: 18,
   ACCEPTED: 40,
-  PREPARING: 70,
-  OUT_FOR_DELIVERY: 105,
+  PREPARING: 65,
+  READY_FOR_PICKUP: 85,
+  OUT_FOR_DELIVERY: 115,
 };
 
 async function runOrderStatusSimulator(): Promise<void> {
   const nowMs = Date.now();
   const candidates = db.state.orders.filter(
-    (o) => o.status !== 'DELIVERED' && o.status !== 'CANCELLED'
+    (o) => !isTerminalDisplayStatus(deriveDisplayStatus(o))
   );
   if (candidates.length === 0) return;
 
   const updatedIds: string[] = [];
   await db.transaction(() => {
     for (const order of db.state.orders) {
-      const thresholdSec = SIMULATOR_THRESHOLDS_SEC[order.status];
+      const current = deriveDisplayStatus(order);
+      const thresholdSec = SIMULATOR_THRESHOLDS_SEC[current];
       if (!thresholdSec) continue;
       const ageSec = (nowMs - new Date(order.created_at).getTime()) / 1000;
       if (ageSec >= thresholdSec) {
-        const idx = ORDER_SEQUENCE.indexOf(order.status);
-        if (idx >= 0 && idx < ORDER_SEQUENCE.length - 1) {
-          const nextStatus = ORDER_SEQUENCE[idx + 1];
-          const ts = new Date().toISOString();
-          order.status = nextStatus;
-          order.updated_at = ts;
-          order.timeline.push({
-            status: nextStatus,
-            timestamp: ts,
-            note: STATUS_NOTES[nextStatus],
-          });
+        const nextStage = getNextOrderStage(order);
+        if (nextStage) {
+          applyOrderTransition(order, nextStage);
           updatedIds.push(order.id);
         }
       }
@@ -417,10 +412,14 @@ app.get('/api/restaurants', (req: Request, res: Response) => {
       typeof req.query.diet === 'string' && req.query.diet.trim()
         ? normalizeDiet(req.query.diet)
         : authCtx?.profile.diet;
-    const excludeAllergens =
+    const queryAllergens =
       typeof req.query.allergens === 'string' && req.query.allergens.trim()
         ? req.query.allergens.split(',').map(normalizeAllergen).filter(Boolean)
-        : authCtx?.profile.allergens ?? [];
+        : [];
+    // Always merge saved profile exclusions with any explicit query exclusions so saved exclusions are never bypassed.
+    const excludeAllergens = Array.from(
+      new Set([...(authCtx?.profile.allergens ?? []).map(normalizeAllergen).filter(Boolean), ...queryAllergens])
+    );
 
     const coordCity = city ?? authCtx?.profile.city ?? 'Bengaluru';
     const coords =
@@ -451,14 +450,15 @@ app.get('/api/restaurants', (req: Request, res: Response) => {
       if (maxPriceBand !== undefined && !Number.isNaN(maxPriceBand) && r.price_band > maxPriceBand) continue;
 
       const dishes = db.dishesByRestaurant.get(r.id) ?? [];
-      const safeDishes = dishes.filter(
-        (d) =>
-          (!diet || isDishCompatibleWithDiet(d, diet)) &&
-          (maxPrice === undefined || d.price <= maxPrice) &&
-          findAllergenConflicts(d, excludeAllergens).conflicts.length === 0 &&
-          !findAllergenConflicts(d, excludeAllergens).missing_dish_data
-      );
-      if (maxPrice !== undefined && safeDishes.length === 0) continue;
+      const safeDishes = dishes.filter((d) => {
+        if (diet && !isDishCompatibleWithDiet(d, diet)) return false;
+        if (maxPrice !== undefined && d.price > maxPrice) return false;
+        const check = findAllergenConflicts(d, excludeAllergens);
+        return check.conflicts.length === 0 && !check.missing_dish_data && check.unknown_allergens.length === 0;
+      });
+      if ((maxPrice !== undefined || excludeAllergens.length > 0 || (diet && diet !== 'nonveg')) && safeDishes.length === 0) {
+        continue;
+      }
       const unverifiedDishCount = safeDishes.filter(
         (d) => Array.isArray(d.allergens) && d.allergens.length === 0
       ).length;
@@ -493,8 +493,86 @@ app.get('/api/restaurants', (req: Request, res: Response) => {
 
     res.json({
       total: items.length,
+      allergens_excluded: excludeAllergens,
       restaurants: items,
     });
+  } catch (err) {
+    handleRouteError(res, err);
+  }
+});
+
+app.get('/api/recommendations', (req: Request, res: Response) => {
+  try {
+    const token = extractBearerToken(req);
+    const authCtx = token ? resolveAuthContext(token) : null;
+    const cityParam = typeof req.query.city === 'string' && req.query.city.trim() ? req.query.city.trim() : undefined;
+    const coordCity = cityParam ?? authCtx?.profile.city ?? 'Bengaluru';
+    const defaults = getCityDefaults(coordCity);
+
+    const profile: UserProfile = authCtx?.profile ?? {
+      user_id: 'guest',
+      diet: 'nonveg',
+      allergens: [],
+      city: coordCity,
+      default_address: defaults.address,
+      lat: defaults.lat,
+      lng: defaults.lng,
+      budget: null,
+      spice_preference: null,
+      created_at: '',
+      updated_at: '',
+    };
+
+    const parseOptNum = (v: unknown): number | undefined => {
+      if (typeof v !== 'string' || !v.trim()) return undefined;
+      const n = Number(v);
+      return Number.isFinite(n) ? n : undefined;
+    };
+
+    const excludeAllergens =
+      typeof req.query.allergens === 'string' && req.query.allergens.trim()
+        ? req.query.allergens.split(',').map((s) => s.trim()).filter(Boolean)
+        : undefined;
+
+    const result = buildRecommendations({
+      profile,
+      restaurants: db.state.restaurants,
+      dishesByRestaurant: db.dishesByRestaurant,
+      args: {
+        user_request:
+          typeof req.query.q === 'string' && req.query.q.trim()
+            ? req.query.q.trim()
+            : typeof req.query.request === 'string' && req.query.request.trim()
+              ? req.query.request.trim()
+              : undefined,
+        city: cityParam,
+        cuisine:
+          typeof req.query.cuisine === 'string' && req.query.cuisine.trim() && req.query.cuisine !== 'All'
+            ? req.query.cuisine.trim()
+            : undefined,
+        query:
+          typeof req.query.query === 'string' && req.query.query.trim()
+            ? req.query.query.trim()
+            : undefined,
+        diet:
+          typeof req.query.diet === 'string' && req.query.diet.trim()
+            ? req.query.diet.trim()
+            : undefined,
+        exclude_allergens: excludeAllergens,
+        max_price: parseOptNum(req.query.max_price),
+        total_budget: parseOptNum(req.query.total_budget ?? req.query.budget),
+        max_price_band: parseOptNum(req.query.max_price_band),
+        min_rating: parseOptNum(req.query.min_rating),
+        max_eta_minutes: parseOptNum(req.query.max_eta),
+        spice_level: parseOptNum(req.query.spice_level),
+        min_spice: parseOptNum(req.query.min_spice),
+        max_spice: parseOptNum(req.query.max_spice),
+        open_only: req.query.open_only === 'false' ? false : req.query.open_only === 'true' ? true : undefined,
+        limit: parseOptNum(req.query.limit) ?? 10,
+      },
+    });
+
+    res.json(result);
   } catch (err) {
     handleRouteError(res, err);
   }
@@ -643,8 +721,28 @@ app.get('/api/dishes/:id', (req: Request, res: Response) => {
     res.status(404).json({ error: `Dish ${id} not found.` });
     return;
   }
+  const token = extractBearerToken(req);
+  const authCtx = token ? resolveAuthContext(token) : null;
+  const excludeAllergens = (authCtx?.profile.allergens ?? []).map(normalizeAllergen).filter(Boolean);
   const restaurant = db.restaurantById.get(dish.restaurant_id);
-  res.json({ dish, restaurant });
+  const restDishes = restaurant ? (db.dishesByRestaurant.get(restaurant.id) ?? []) : [];
+  const allergenEval = evaluateDishAllergenSafety(dish, excludeAllergens);
+  const crossContact = assessKitchenCrossContact(restDishes, excludeAllergens);
+
+  res.json({
+    dish: {
+      ...dish,
+      allergens: Array.isArray(dish.allergens) ? dish.allergens : [],
+      allergen_status: allergenEval.status,
+      allergen_verification_note: allergenEval.note,
+      allergen_conflicts: allergenEval.conflicts,
+      possible_cross_contact: crossContact.possible_cross_contact,
+      cross_contact_status: crossContact.cross_contact_status,
+      cross_contact_warning: crossContact.warning,
+    },
+    allergens_excluded: excludeAllergens,
+    restaurant,
+  });
 });
 
 // ---------- Authentication ----------
@@ -821,10 +919,16 @@ app.put('/api/profile', requireAuth, async (req: AuthedRequest, res: Response) =
     const user = req.authUser!;
     const profile = req.authProfile!;
 
+    let invalidatedConfirmations = 0;
+
     await db.transaction(() => {
       const targetUser = db.state.users.find((u) => u.id === user.id)!;
       const targetProfile = db.state.user_profiles.find((p) => p.user_id === user.id)!;
       const now = new Date().toISOString();
+
+      const prevDiet = targetProfile.diet;
+      const prevAllergensKey = [...targetProfile.allergens].map(normalizeAllergen).sort().join(',');
+      const prevAddress = targetProfile.default_address;
 
       if (parsed.name) {
         targetUser.name = parsed.name;
@@ -860,11 +964,32 @@ app.put('/api/profile', requireAuth, async (req: AuthedRequest, res: Response) =
         targetProfile.spice_preference = parsed.spice_preference;
       }
       targetProfile.updated_at = now;
+
+      const nextAllergensKey = [...targetProfile.allergens].map(normalizeAllergen).sort().join(',');
+      const safetyChanged =
+        targetProfile.diet !== prevDiet ||
+        nextAllergensKey !== prevAllergensKey ||
+        targetProfile.default_address !== prevAddress;
+
+      if (safetyChanged) {
+        for (const conf of db.state.order_confirmations) {
+          if (conf.user_id === user.id && !conf.used_at && !conf.invalidated_at) {
+            conf.invalidated_at = now;
+            invalidatedConfirmations++;
+          }
+        }
+      }
     });
 
     const refreshedUser = db.state.users.find((u) => u.id === user.id)!;
     const refreshedProfile = db.state.user_profiles.find((p) => p.user_id === profile.user_id)!;
-    res.json({ user: toPublicUser(refreshedUser, refreshedProfile) });
+    const revalidatedCart = buildCartView(user.id);
+    res.json({
+      user: toPublicUser(refreshedUser, refreshedProfile),
+      cart: revalidatedCart,
+      invalidated_confirmations: invalidatedConfirmations,
+      profile_change_warnings: revalidatedCart.validation_issues,
+    });
   } catch (err) {
     handleRouteError(res, err);
   }
@@ -961,7 +1086,12 @@ app.get('/api/orders', requireAuth, (req: AuthedRequest, res: Response) => {
     .filter((o) => o.user_id === req.authUser!.id)
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
     .map(formatOrderWithItems);
-  res.json({ orders });
+  res.json({
+    orders,
+    data_source: db.mode,
+    tracking_mode: 'simulated',
+    gps_tracking_available: false,
+  });
 });
 
 app.get('/api/orders/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
@@ -989,25 +1119,38 @@ app.post('/api/orders/:id/cancel', requireAuth, async (req: AuthedRequest, res: 
 app.post('/api/orders/:id/advance', requireAuth, async (req: AuthedRequest, res: Response) => {
   try {
     const orderId = req.params.id.trim().toUpperCase();
+    const rawTarget =
+      typeof req.body?.target_status === 'string'
+        ? req.body.target_status.trim().toUpperCase()
+        : null;
+    if (rawTarget && !ALL_ORDER_DISPLAY_STATUSES.includes(rawTarget as OrderDisplayStatus)) {
+      throw new ToolError(`Unknown target status: ${rawTarget}.`, 400, 'INVALID_STATUS');
+    }
+
     const updated = await db.transaction(() => {
       const order = db.state.orders.find((o) => o.id === orderId);
       if (!order) throw new ToolError(`Order ${orderId} not found.`, 404, 'ORDER_NOT_FOUND');
       if (order.user_id !== req.authUser!.id) {
         throw new ToolError('Access denied.', 403, 'FORBIDDEN');
       }
-      if (order.status === 'CANCELLED' || order.status === 'DELIVERED') {
-        return formatOrderWithItems(order);
+      const nextStage = (rawTarget as OrderDisplayStatus | null) ?? getNextOrderStage(order);
+      if (!nextStage) {
+        throw new ToolError(
+          `Order ${orderId} is already in terminal status ${deriveDisplayStatus(order)}.`,
+          409,
+          'TERMINAL_STATUS'
+        );
       }
-      const idx = ORDER_SEQUENCE.indexOf(order.status);
-      const nextStatus = ORDER_SEQUENCE[Math.min(idx + 1, ORDER_SEQUENCE.length - 1)];
-      const now = new Date().toISOString();
-      order.status = nextStatus;
-      order.updated_at = now;
-      order.timeline.push({
-        status: nextStatus,
-        timestamp: now,
-        note: STATUS_NOTES[nextStatus],
-      });
+      try {
+        applyOrderTransition(order, nextStage, {
+          reason: typeof req.body?.reason === 'string' ? req.body.reason : undefined,
+        });
+      } catch (err) {
+        if (err instanceof OrderTransitionError) {
+          throw new ToolError(err.message, err.statusCode, err.code);
+        }
+        throw err;
+      }
       return formatOrderWithItems(order);
     });
     notifyOrderSubscribers(orderId);
@@ -1047,6 +1190,33 @@ app.get('/api/orders/:id/stream', requireAuth, (req: AuthedRequest, res: Respons
     clearInterval(keepAlive);
     orderSubscribers.get(orderId)?.delete(res);
   });
+});
+
+// ---------- Admin-Only Analytics & AI Evaluation ----------
+let latestEvalReport: AiEvaluationReport | null = null;
+
+app.get('/api/admin/analytics', requireAuth, requireAdmin, async (req: AuthedRequest, res: Response) => {
+  try {
+    const windowDays = parseWindowDays(req.query.days);
+    const report = await getAdminAnalytics(windowDays);
+    res.json(report);
+  } catch (err) {
+    handleRouteError(res, err);
+  }
+});
+
+app.get('/api/admin/evaluation', requireAuth, requireAdmin, (_req: AuthedRequest, res: Response) => {
+  res.json({ report: latestEvalReport });
+});
+
+app.post('/api/admin/evaluation/run', requireAuth, requireAdmin, async (_req: AuthedRequest, res: Response) => {
+  try {
+    const report = await runAiEvaluationSuite();
+    latestEvalReport = report;
+    res.json({ report });
+  } catch (err) {
+    handleRouteError(res, err);
+  }
 });
 
 // ---------- Gemini AI Chat Agent ----------

@@ -1,16 +1,39 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, CheckCircle2, Clock, MapPin, RefreshCw, XCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Clock, MapPin, RefreshCw, ShieldAlert, XCircle } from 'lucide-react';
 import { OrderPreviewCard } from '../components/OrderPreviewCard';
-import { apiFetch, formatINR, streamSse } from '../lib/api';
-import type { OrderPreviewPayload, OrderRecord, OrderStatus } from '../types';
+import { apiFetch, formatAllergenLabel, formatINR, streamSse } from '../lib/api';
+import type { OrderDisplayStatus, OrderPreviewPayload, OrderRecord } from '../types';
 
-const TRACKING_STEPS: Array<{ status: OrderStatus; label: string }> = [
-  { status: 'PLACED', label: 'Placed' },
-  { status: 'ACCEPTED', label: 'Accepted' },
+const TRACKING_STEPS: Array<{ status: OrderDisplayStatus; label: string }> = [
+  { status: 'PLACED', label: 'Order placed' },
+  { status: 'ACCEPTED', label: 'Order confirmed' },
   { status: 'PREPARING', label: 'Preparing' },
+  { status: 'READY_FOR_PICKUP', label: 'Ready for pickup' },
   { status: 'OUT_FOR_DELIVERY', label: 'Out for delivery' },
   { status: 'DELIVERED', label: 'Delivered' },
 ];
+
+const STAGE_LABELS: Record<OrderDisplayStatus, string> = {
+  PLACED: 'Order placed',
+  ACCEPTED: 'Order confirmed',
+  PREPARING: 'Preparing',
+  READY_FOR_PICKUP: 'Ready for pickup',
+  OUT_FOR_DELIVERY: 'Out for delivery',
+  DELIVERED: 'Delivered',
+  CANCELLED: 'Cancelled',
+};
+
+function getOrderDisplayStatus(order: OrderRecord): OrderDisplayStatus {
+  if (order.display_status) return order.display_status;
+  if (
+    order.status === 'PREPARING' &&
+    Array.isArray(order.timeline) &&
+    order.timeline.some((ev) => ev.status === 'READY_FOR_PICKUP')
+  ) {
+    return 'READY_FOR_PICKUP';
+  }
+  return order.status;
+}
 
 interface ConfirmViewProps {
   preview: OrderPreviewPayload | null;
@@ -80,12 +103,15 @@ export function ConfirmOrderView({
       {/* Optional delivery address update */}
       <div className="mt-6 flex flex-wrap items-end gap-2 rounded-md border border-[#E6E0D5] bg-white p-4">
         <div className="min-w-[220px] flex-1">
-          <label className="block text-xs font-medium text-[#57534E]">Delivery address</label>
+          <label htmlFor="confirm-delivery-address" className="block text-xs font-medium text-[#57534E]">
+            Delivery address
+          </label>
           <input
+            id="confirm-delivery-address"
             type="text"
             value={addressDraft}
             onChange={(e) => setAddressDraft(e.target.value)}
-            className="mt-1 w-full rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-3 py-2 text-sm focus:border-[#1C1917] focus:outline-none"
+            className="tg-input mt-1 bg-[#FAF8F4]"
           />
         </div>
         <button
@@ -185,6 +211,30 @@ export function OrdersView({
     }
   };
 
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefreshOrder = async (orderId: string) => {
+    setRefreshing(true);
+    try {
+      const latest = await apiFetch<OrderRecord>(`/api/orders/${orderId}`, { token });
+      setLiveOrder(latest);
+      onOrdersUpdated();
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Unable to refresh order.', 'error');
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const handleRefreshAll = async () => {
+    setRefreshing(true);
+    try {
+      await Promise.resolve(onOrdersUpdated());
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   const handleAdvance = async (orderId: string) => {
     setBusyAction(true);
     try {
@@ -202,8 +252,15 @@ export function OrdersView({
   };
 
   if (selectedOrderId && liveOrder) {
-    const stepIndex = TRACKING_STEPS.findIndex((s) => s.status === liveOrder.status);
-    const isCancelled = liveOrder.status === 'CANCELLED';
+    const displayStatus = getOrderDisplayStatus(liveOrder);
+    const stepIndex = TRACKING_STEPS.findIndex((s) => s.status === displayStatus);
+    const isCancelled = displayStatus === 'CANCELLED';
+    const isDelivered = displayStatus === 'DELIVERED';
+    const showEta =
+      !isCancelled &&
+      !isDelivered &&
+      liveOrder.eta_supported !== false &&
+      Boolean(liveOrder.estimated_delivery_at);
 
     return (
       <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
@@ -223,11 +280,31 @@ export function OrdersView({
               {liveOrder.restaurant_name}
             </h1>
             <p className="mt-1 text-sm text-[#57534E]">
-              Placed {new Date(liveOrder.created_at).toLocaleString()} · ETA{' '}
-              <span className="tabular-nums font-medium text-[#1C1917]">{liveOrder.eta_minutes} min</span>
+              Placed {new Date(liveOrder.created_at).toLocaleString()}
+              {' · '}
+              Updated {new Date(liveOrder.updated_at).toLocaleTimeString()}
+              {showEta && liveOrder.estimated_delivery_at && (
+                <>
+                  {' · '}
+                  Est. delivery{' '}
+                  <span className="tabular-nums font-medium text-[#1C1917]">
+                    {new Date(liveOrder.estimated_delivery_at).toLocaleTimeString()}
+                  </span>{' '}
+                  ({liveOrder.eta_minutes} min)
+                </>
+              )}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={refreshing || busyAction}
+              onClick={() => void handleRefreshOrder(liveOrder.id)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#E6E0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1917] hover:border-[#1C1917] disabled:opacity-40"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+              Refresh
+            </button>
             {liveOrder.can_cancel && (
               <button
                 type="button"
@@ -235,25 +312,36 @@ export function OrdersView({
                 onClick={() => void handleCancel(liveOrder.id)}
                 className="rounded-md border border-[#B91C1C]/40 px-3.5 py-2 text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] disabled:opacity-40"
               >
-                Cancel order
+                {busyAction ? 'Updating…' : 'Cancel order'}
               </button>
             )}
-            {liveOrder.status !== 'DELIVERED' && liveOrder.status !== 'CANCELLED' && (
+            {!isDelivered && !isCancelled && (
               <button
                 type="button"
                 disabled={busyAction}
                 onClick={() => void handleAdvance(liveOrder.id)}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#E6E0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1917] hover:border-[#1C1917] disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#1C1917] bg-[#1C1917] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#C2410C] hover:border-[#C2410C] disabled:opacity-40"
               >
-                <RefreshCw className="h-3.5 w-3.5" />
-                Advance status
+                Simulate next step
               </button>
             )}
           </div>
         </div>
 
+        {/* Simulated tracking disclosure */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-4 py-2.5 text-xs text-[#57534E]">
+          <span>
+            <strong className="font-semibold text-[#1C1917]">Simulated status updates:</strong>{' '}
+            {liveOrder.tracking_source ??
+              'Live delivery-partner GPS tracking is not integrated.'}
+          </span>
+          <span className="font-mono text-[11px] uppercase text-[#78716C]">
+            Source: {liveOrder.data_source === 'postgres' ? 'PostgreSQL' : liveOrder.data_source === 'json' ? 'Local store' : 'Database'}
+          </span>
+        </div>
+
         {/* Status Tracker */}
-        <div className="mt-6 rounded-md border border-[#E6E0D5] bg-white p-6">
+        <div className="mt-4 rounded-md border border-[#E6E0D5] bg-white p-4 sm:p-6">
           {isCancelled ? (
             <div className="flex items-start gap-3 text-[#B91C1C]">
               <XCircle className="mt-0.5 h-5 w-5 shrink-0" />
@@ -265,34 +353,46 @@ export function OrdersView({
               </div>
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-5">
+            <ol
+              aria-label="Order status progress"
+              className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
+            >
               {TRACKING_STEPS.map((step, i) => {
                 const done = i <= stepIndex;
+                const isCurrent = i === stepIndex;
                 return (
-                  <div key={step.status} className="relative">
+                  <li
+                    key={step.status}
+                    aria-current={isCurrent ? 'step' : undefined}
+                    className="relative"
+                  >
                     <div
                       className={`h-1.5 w-full rounded-full ${
                         done ? 'bg-[#C2410C]' : 'bg-[#E6E0D5]'
                       }`}
                     />
                     <p
-                      className={`mt-2.5 text-xs font-semibold ${
+                      className={`mt-2 text-xs font-semibold ${
                         done ? 'text-[#1C1917]' : 'text-[#78716C]'
                       }`}
                     >
                       {step.label}
                     </p>
-                    {i === stepIndex && (
-                      <p className="mt-0.5 text-[11px] text-[#C2410C]">Current</p>
+                    {isCurrent && (
+                      <p className="mt-0.5 text-[11px] font-medium text-[#C2410C]">Current</p>
                     )}
-                  </div>
+                  </li>
                 );
               })}
-            </div>
+            </ol>
+          )}
+
+          {liveOrder.cancellation_policy && (
+            <p className="mt-4 text-[11px] text-[#78716C]">{liveOrder.cancellation_policy}</p>
           )}
 
           {/* Timeline */}
-          <ul className="mt-6 divide-y divide-[#E6E0D5] border-t border-[#E6E0D5] pt-2 text-xs">
+          <ul className="mt-4 divide-y divide-[#E6E0D5] border-t border-[#E6E0D5] pt-2 text-xs">
             {[...liveOrder.timeline].reverse().map((ev, i) => (
               <li key={i} className="flex items-start justify-between gap-4 py-2.5">
                 <div className="flex items-start gap-2">
@@ -302,12 +402,14 @@ export function OrdersView({
                     <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 text-[#15803D]" />
                   )}
                   <div>
-                    <p className="font-semibold text-[#1C1917]">{ev.status.replace(/_/g, ' ')}</p>
+                    <p className="font-semibold text-[#1C1917]">
+                      {STAGE_LABELS[ev.status] ?? ev.status.replace(/_/g, ' ')}
+                    </p>
                     <p className="text-[#57534E]">{ev.note}</p>
                   </div>
                 </div>
                 <span className="shrink-0 font-mono text-[11px] text-[#78716C]">
-                  {new Date(ev.timestamp).toLocaleTimeString()}
+                  {new Date(ev.timestamp).toLocaleString()}
                 </span>
               </li>
             ))}
@@ -316,18 +418,31 @@ export function OrdersView({
 
         {/* Receipt */}
         <div className="mt-6 grid gap-6 md:grid-cols-2">
-          <div className="rounded-md border border-[#E6E0D5] bg-white p-5">
+          <div className="rounded-md border border-[#E6E0D5] bg-white p-4 sm:p-5">
             <h2 className="font-display text-lg font-semibold text-[#1C1917]">Items</h2>
             <ul className="mt-3 divide-y divide-[#E6E0D5] text-sm">
               {liveOrder.items.map((item) => (
-                <li key={item.id} className="flex justify-between py-2.5">
-                  <span>
-                    <strong className="tabular-nums">{item.quantity}×</strong> {item.dish_name}
-                  </span>
-                  <span className="tabular-nums font-medium">{formatINR(item.line_total)}</span>
+                <li key={item.id} className="py-2.5">
+                  <div className="flex justify-between gap-3">
+                    <span>
+                      <strong className="tabular-nums">{item.quantity}×</strong> {item.dish_name}
+                    </span>
+                    <span className="shrink-0 tabular-nums font-medium">{formatINR(item.line_total)}</span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-[#78716C]">
+                    {Array.isArray(item.allergens) && item.allergens.length > 0
+                      ? `Listed allergens: ${item.allergens.map(formatAllergenLabel).join(', ')} (dataset unverified)`
+                      : 'Allergen not listed — status unverified'}
+                  </p>
                 </li>
               ))}
             </ul>
+            <div className="mt-3 flex items-start gap-2 rounded-md border border-[#B45309]/35 bg-[#FFFBEB] p-3 text-xs leading-relaxed text-[#92400E]">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                Allergen labels reflect menu dataset declarations only and are not restaurant-confirmed. Cross-contact risk cannot be ruled out — contact {liveOrder.restaurant_name} directly with allergy questions.
+              </span>
+            </div>
           </div>
           <div className="rounded-md border border-[#E6E0D5] bg-white p-5 text-sm">
             <h2 className="font-display text-lg font-semibold text-[#1C1917]">Summary</h2>
@@ -368,57 +483,77 @@ export function OrdersView({
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <div className="border-b border-[#E6E0D5] pb-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C2410C]">
-          Order History & Tracking
-        </p>
-        <h1 className="mt-2 font-display text-3xl font-semibold text-[#1C1917]">Your orders</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E6E0D5] pb-5">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C2410C]">
+            Order History & Tracking
+          </p>
+          <h1 className="mt-2 font-display text-3xl font-semibold text-[#1C1917]">Your orders</h1>
+          <p className="mt-1 text-xs text-[#78716C]">
+            Status updates are simulated and persisted in the backend database (no live courier GPS).
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={refreshing}
+          onClick={() => void handleRefreshAll()}
+          className="inline-flex items-center gap-1.5 rounded-md border border-[#E6E0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1917] hover:border-[#1C1917] disabled:opacity-40"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+          Refresh history
+        </button>
       </div>
 
       {orders.length === 0 ? (
-        <div className="py-20 text-center text-sm text-[#78716C]">
-          No orders yet. Ask Genie or browse restaurants to place your first order.
+        <div className="tg-card mt-6 px-6 py-16 text-center">
+          <p className="font-display text-xl font-semibold text-[#1C1917]">No orders yet</p>
+          <p className="mt-1.5 text-sm text-[#57534E]">
+            Ask Genie or browse restaurants to place your first order.
+          </p>
         </div>
       ) : (
         <div className="mt-6 divide-y divide-[#E6E0D5] rounded-md border border-[#E6E0D5] bg-white">
-          {orders.map((order) => (
-            <button
-              key={order.id}
-              type="button"
-              onClick={() => onSelectOrder(order.id)}
-              className="flex w-full flex-wrap items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-[#FAF8F4]"
-            >
-              <div>
-                <p className="font-mono text-xs text-[#78716C]">{order.id}</p>
-                <p className="mt-0.5 font-display text-lg font-semibold text-[#1C1917]">
-                  {order.restaurant_name}
-                </p>
-                <p className="mt-0.5 text-xs text-[#57534E]">
-                  {order.items.map((i) => `${i.quantity}× ${i.dish_name}`).join(', ')}
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-base font-semibold tabular-nums text-[#1C1917]">
-                  {formatINR(order.total)}
-                </p>
-                <p
-                  className={`mt-0.5 text-xs font-semibold ${
-                    order.status === 'CANCELLED'
-                      ? 'text-[#B91C1C]'
-                      : order.status === 'DELIVERED'
-                      ? 'text-[#15803D]'
-                      : 'text-[#C2410C]'
-                  }`}
-                >
-                  {order.status.replace(/_/g, ' ')}
-                </p>
-                <p className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-[#78716C]">
-                  <Clock className="h-3 w-3" />
-                  {new Date(order.created_at).toLocaleDateString()}
-                </p>
-              </div>
-            </button>
-          ))}
+          {orders.map((order) => {
+            const ds = getOrderDisplayStatus(order);
+            return (
+              <button
+                key={order.id}
+                type="button"
+                onClick={() => onSelectOrder(order.id)}
+                className="flex w-full flex-wrap items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-[#FAF8F4]"
+              >
+                <div>
+                  <p className="font-mono text-xs text-[#78716C]">{order.id}</p>
+                  <p className="mt-0.5 font-display text-lg font-semibold text-[#1C1917]">
+                    {order.restaurant_name}
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#57534E]">
+                    {order.items.map((i) => `${i.quantity}× ${i.dish_name}`).join(', ')}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-base font-semibold tabular-nums text-[#1C1917]">
+                    {formatINR(order.total)}
+                  </p>
+                  <p
+                    className={`mt-0.5 text-xs font-semibold ${
+                      ds === 'CANCELLED'
+                        ? 'text-[#B91C1C]'
+                        : ds === 'DELIVERED'
+                        ? 'text-[#15803D]'
+                        : 'text-[#C2410C]'
+                    }`}
+                  >
+                    {order.display_status_label ?? STAGE_LABELS[ds] ?? ds.replace(/_/g, ' ')}
+                  </p>
+                  <p className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-[#78716C]">
+                    <Clock className="h-3 w-3" />
+                    {new Date(order.created_at).toLocaleString()}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

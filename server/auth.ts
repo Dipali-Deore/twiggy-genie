@@ -113,12 +113,34 @@ export function extractBearerToken(req: Request): string | null {
   return token || null;
 }
 
+export function getConfiguredAdminEmails(): Set<string> {
+  const raw = process.env.ADMIN_EMAILS ?? '';
+  return new Set(
+    raw
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean)
+  );
+}
+
+/**
+ * Admin privileges are resolved strictly on the server from the ADMIN_EMAILS
+ * environment allowlist. Evaluation tokens can never hold admin access.
+ */
+export function isAdminUser(user: Pick<User, 'email' | 'is_eval_user'>): boolean {
+  if (user.is_eval_user) return false;
+  const allowlist = getConfiguredAdminEmails();
+  if (allowlist.size === 0) return false;
+  return allowlist.has(user.email.trim().toLowerCase());
+}
+
 export function toPublicUser(user: User, profile: UserProfile): PublicUser {
   return {
     id: user.id,
     email: user.email,
     name: user.name,
     is_eval_user: user.is_eval_user,
+    is_admin: isAdminUser(user),
     created_at: user.created_at,
     profile,
   };
@@ -154,5 +176,21 @@ export function requireAuth(req: AuthedRequest, res: Response, next: NextFunctio
   req.authUser = ctx.user;
   req.authProfile = ctx.profile;
   req.authJti = ctx.jti;
+  next();
+}
+
+export function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction): void {
+  if (!req.authUser) {
+    res.status(401).json({
+      error: 'Authentication required. Provide a valid Bearer token in the Authorization header.',
+    });
+    return;
+  }
+  if (!isAdminUser(req.authUser)) {
+    res.status(403).json({
+      error: 'Administrator access required. This endpoint is restricted to authorized admins.',
+    });
+    return;
+  }
   next();
 }

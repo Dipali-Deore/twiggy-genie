@@ -1,23 +1,28 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
+  AlertCircle,
   AlertTriangle,
   ArrowLeft,
   Clock,
   Flame,
   Plus,
+  RefreshCw,
+  RotateCcw,
   Search,
   ShieldAlert,
+  Sparkles,
   Star,
 } from 'lucide-react';
 import {
   ALL_CITIES,
   ALL_CUISINES,
   apiFetch,
+  formatAllergenDisclaimer,
   formatAllergenLabel,
   formatINR,
   getCuisineImage,
 } from '../lib/api';
-import type { MenuDish, RestaurantSummary, User } from '../types';
+import type { ChatRestaurantCard, MenuDish, RestaurantSummary, User } from '../types';
 
 interface DiscoverViewProps {
   token: string | null;
@@ -27,6 +32,38 @@ interface DiscoverViewProps {
   onSelectRestaurant: (id: string | null) => void;
   onAddToCart: (dishId: string, restaurantId: string, dishName: string) => Promise<void>;
   onRequireAuth: () => void;
+}
+
+function formatPriceRange(r: Pick<RestaurantSummary, 'min_dish_price' | 'max_dish_price' | 'price_band'>): string {
+  if (r.min_dish_price > 0 && r.max_dish_price > 0) {
+    return `${formatINR(r.min_dish_price)}–${formatINR(r.max_dish_price)}`;
+  }
+  return '₹'.repeat(Math.max(1, Math.min(4, r.price_band || 1)));
+}
+
+function formatCardAllergenStatus(
+  r: Pick<RestaurantSummary, 'cross_contact_status' | 'unverified_dish_count'>,
+  user: User | null
+): { label: string; tone: 'danger' | 'warn' | 'muted' } {
+  const excludesEgg = Boolean(
+    user?.profile.allergens.some((a) => a.trim().toLowerCase() === 'egg')
+  );
+  const hasAllergens = Boolean(user && user.profile.allergens.length > 0);
+  const hasRisk = r.cross_contact_status === 'risk_detected';
+
+  if (excludesEgg) {
+    return hasRisk
+      ? { label: 'Kitchen cross-contact risk · Egg status unverified', tone: 'danger' }
+      : { label: 'Egg status unverified · confirm with restaurant', tone: 'warn' };
+  }
+  if (hasAllergens) {
+    return hasRisk
+      ? { label: 'Kitchen cross-contact risk · Allergen status unverified', tone: 'danger' }
+      : { label: 'Allergen not listed, status unverified', tone: 'warn' };
+  }
+  return hasRisk
+    ? { label: 'Kitchen cross-contact risk · Dataset unverified', tone: 'danger' }
+    : { label: 'Allergen labels unverified (dataset)', tone: 'muted' };
 }
 
 export function DiscoverView({
@@ -41,6 +78,10 @@ export function DiscoverView({
   // List state
   const [restaurants, setRestaurants] = useState<RestaurantSummary[]>([]);
   const [loadingList, setLoadingList] = useState(true);
+  const [listError, setListError] = useState<string | null>(null);
+  const [recommendations, setRecommendations] = useState<ChatRestaurantCard[]>([]);
+  const [loadingRecs, setLoadingRecs] = useState(false);
+
   const [search, setSearch] = useState('');
   const [city, setCity] = useState(user?.profile.city ?? 'All');
   const [cuisine, setCuisine] = useState(initialCuisine);
@@ -48,6 +89,7 @@ export function DiscoverView({
   const [maxEta, setMaxEta] = useState('');
   const [minRating, setMinRating] = useState('');
   const [maxPriceBand, setMaxPriceBand] = useState('');
+  const [reloadTick, setReloadTick] = useState(0);
 
   // Menu detail state
   const [restaurant, setRestaurant] = useState<RestaurantSummary | null>(null);
@@ -57,11 +99,13 @@ export function DiscoverView({
   const [crossContactWarning, setCrossContactWarning] = useState<string | null>(null);
   const [allergenWarning, setAllergenWarning] = useState<string | null>(null);
   const [loadingMenu, setLoadingMenu] = useState(false);
+  const [menuError, setMenuError] = useState<string | null>(null);
   const [menuQuery, setMenuQuery] = useState('');
   const [menuMaxPrice, setMenuMaxPrice] = useState('');
   const [menuMinSpice, setMenuMinSpice] = useState('');
   const [hideBlocked, setHideBlocked] = useState(false);
   const [addingDishId, setAddingDishId] = useState<string | null>(null);
+  const [menuReloadTick, setMenuReloadTick] = useState(0);
 
   useEffect(() => {
     setCuisine(initialCuisine);
@@ -72,6 +116,7 @@ export function DiscoverView({
     let cancelled = false;
     const load = async () => {
       setLoadingList(true);
+      setListError(null);
       try {
         const params = new URLSearchParams();
         if (city && city !== 'All') params.set('city', city);
@@ -89,8 +134,15 @@ export function DiscoverView({
         if (!cancelled) {
           setRestaurants(data.restaurants);
         }
-      } catch {
-        if (!cancelled) setRestaurants([]);
+      } catch (err) {
+        if (!cancelled) {
+          setRestaurants([]);
+          setListError(
+            err instanceof Error
+              ? err.message
+              : 'Unable to load restaurants right now. Please try again.'
+          );
+        }
       } finally {
         if (!cancelled) setLoadingList(false);
       }
@@ -99,13 +151,54 @@ export function DiscoverView({
     return () => {
       cancelled = true;
     };
-  }, [token, city, cuisine, search, openOnly, maxEta, minRating, maxPriceBand, selectedRestaurantId]);
+  }, [token, city, cuisine, search, openOnly, maxEta, minRating, maxPriceBand, selectedRestaurantId, reloadTick]);
+
+  // Fetch personalized dish & restaurant recommendations for Discover
+  useEffect(() => {
+    if (selectedRestaurantId) return;
+    let cancelled = false;
+    const loadRecs = async () => {
+      setLoadingRecs(true);
+      try {
+        const params = new URLSearchParams();
+        if (city && city !== 'All') params.set('city', city);
+        if (cuisine && cuisine !== 'All') params.set('cuisine', cuisine);
+        if (search.trim()) params.set('query', search.trim());
+        if (openOnly) params.set('open_only', 'true');
+        if (maxEta) params.set('max_eta', maxEta);
+        if (minRating) params.set('min_rating', minRating);
+        if (maxPriceBand) params.set('max_price_band', maxPriceBand);
+        params.set('limit', '3');
+
+        const data = await apiFetch<{ recommendations?: ChatRestaurantCard[] }>(
+          `/api/recommendations?${params.toString()}`,
+          { token }
+        );
+        if (!cancelled) {
+          setRecommendations(
+            Array.isArray(data.recommendations)
+              ? data.recommendations.filter((rec) => rec.top_recommended_dish)
+              : []
+          );
+        }
+      } catch {
+        if (!cancelled) setRecommendations([]);
+      } finally {
+        if (!cancelled) setLoadingRecs(false);
+      }
+    };
+    void loadRecs();
+    return () => {
+      cancelled = true;
+    };
+  }, [token, city, cuisine, search, openOnly, maxEta, minRating, maxPriceBand, selectedRestaurantId, reloadTick]);
 
   useEffect(() => {
     if (!selectedRestaurantId) return;
     let cancelled = false;
     const loadMenu = async () => {
       setLoadingMenu(true);
+      setMenuError(null);
       try {
         const params = new URLSearchParams();
         params.set('include_incompatible', hideBlocked ? 'false' : 'true');
@@ -129,12 +222,15 @@ export function DiscoverView({
           setCrossContactWarning(data.cross_contact_warning ?? null);
           setAllergenWarning(data.allergen_verification_warning ?? null);
         }
-      } catch {
+      } catch (err) {
         if (!cancelled) {
           setRestaurant(null);
           setDishes([]);
           setCrossContactWarning(null);
           setAllergenWarning(null);
+          setMenuError(
+            err instanceof Error ? err.message : 'Unable to load this restaurant menu.'
+          );
         }
       } finally {
         if (!cancelled) setLoadingMenu(false);
@@ -144,29 +240,84 @@ export function DiscoverView({
     return () => {
       cancelled = true;
     };
-  }, [selectedRestaurantId, token, menuQuery, menuMaxPrice, menuMinSpice, hideBlocked]);
+  }, [selectedRestaurantId, token, menuQuery, menuMaxPrice, menuMinSpice, hideBlocked, menuReloadTick]);
+
+  const hasActiveFilters = Boolean(
+    search.trim() ||
+      (city && city !== 'All') ||
+      (cuisine && cuisine !== 'All') ||
+      openOnly ||
+      maxEta ||
+      minRating ||
+      maxPriceBand
+  );
+
+  const clearFilters = useCallback(() => {
+    setSearch('');
+    setCity('All');
+    setCuisine('All');
+    setOpenOnly(false);
+    setMaxEta('');
+    setMinRating('');
+    setMaxPriceBand('');
+  }, []);
 
   if (selectedRestaurantId) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         <button
           type="button"
           onClick={() => onSelectRestaurant(null)}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#57534E] hover:text-[#1C1917]"
+          className="inline-flex min-h-[40px] items-center gap-1.5 text-sm font-medium text-[#57534E] transition-colors hover:text-[#1C1917]"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to restaurants
         </button>
 
         {loadingMenu && !restaurant ? (
-          <div className="py-20 text-center text-sm text-[#78716C]">Loading menu…</div>
+          <div className="mt-6 space-y-6" role="status" aria-live="polite">
+            <span className="sr-only">Loading restaurant menu…</span>
+            <div className="grid gap-8 border-b border-[#E6E0D5] pb-10 lg:grid-cols-12">
+              <div className="aspect-[16/10] animate-pulse rounded-md bg-[#E6E0D5]/70 lg:col-span-5" />
+              <div className="space-y-3 py-4 lg:col-span-7">
+                <div className="h-3 w-40 animate-pulse rounded bg-[#E6E0D5]" />
+                <div className="h-9 w-2/3 animate-pulse rounded bg-[#E6E0D5]" />
+                <div className="h-4 w-1/2 animate-pulse rounded bg-[#E6E0D5]/80" />
+                <div className="h-16 w-full animate-pulse rounded bg-[#E6E0D5]/60" />
+              </div>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="h-36 animate-pulse rounded-md border border-[#E6E0D5] bg-white" />
+              ))}
+            </div>
+          </div>
+        ) : menuError ? (
+          <div
+            role="alert"
+            className="mt-8 rounded-md border border-[#B91C1C]/30 bg-[#FEF2F2] p-6 text-center"
+          >
+            <AlertCircle className="mx-auto h-6 w-6 text-[#B91C1C]" aria-hidden="true" />
+            <h2 className="mt-2 font-display text-xl font-semibold text-[#1C1917]">
+              Could not load menu
+            </h2>
+            <p className="mt-1 text-sm text-[#991B1B]">{menuError}</p>
+            <button
+              type="button"
+              onClick={() => setMenuReloadTick((n) => n + 1)}
+              className="tg-btn-secondary mt-4"
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              Try again
+            </button>
+          </div>
         ) : !restaurant ? (
           <div className="py-20 text-center text-sm text-[#78716C]">Restaurant not found.</div>
         ) : (
           <>
             {/* Restaurant Hero */}
-            <div className="mt-6 grid gap-8 border-b border-[#E6E0D5] pb-10 lg:grid-cols-12">
-              <div className="overflow-hidden rounded-md border border-[#E6E0D5] bg-[#F2EFE9] aspect-[16/10] lg:col-span-5">
+            <div className="mt-5 grid gap-6 border-b border-[#E6E0D5] pb-8 lg:grid-cols-12 lg:gap-8 lg:pb-10">
+              <div className="aspect-[16/10] overflow-hidden rounded-md border border-[#E6E0D5] bg-[#F2EFE9] lg:col-span-5">
                 <img
                   src={getCuisineImage(restaurant.cuisine)}
                   alt={restaurant.name}
@@ -182,19 +333,25 @@ export function DiscoverView({
                 <h1 className="mt-2 font-display text-3xl font-semibold text-[#1C1917] sm:text-4xl">
                   {restaurant.name}
                 </h1>
-                <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#57534E]">
-                  <span className="inline-flex items-center gap-1 font-medium text-[#1C1917] tabular-nums">
-                    <Star className="h-4 w-4 fill-[#C2410C] text-[#C2410C]" />
+                <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-[#57534E]">
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#1C1917] tabular-nums">
+                    <Star className="h-4 w-4 fill-[#C2410C] text-[#C2410C]" aria-hidden="true" />
                     {restaurant.rating.toFixed(1)}
                   </span>
-                  <span>·</span>
-                  <span className="tabular-nums">{restaurant.min_eta_minutes}–{restaurant.avg_eta_minutes + 6} min</span>
-                  <span>·</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="tabular-nums">
+                    {restaurant.min_eta_minutes}–{restaurant.avg_eta_minutes + 6} min delivery
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="tabular-nums">{formatPriceRange(restaurant)}</span>
+                  <span aria-hidden="true">·</span>
                   <span>{restaurant.open_hours}</span>
-                  <span>·</span>
-                  <span>{'₹'.repeat(restaurant.price_band)}</span>
-                  <span>·</span>
-                  <span className={restaurant.is_open ? 'font-medium text-[#15803D]' : 'font-semibold text-[#B91C1C]'}>
+                  <span aria-hidden="true">·</span>
+                  <span
+                    className={
+                      restaurant.is_open ? 'font-medium text-[#15803D]' : 'font-semibold text-[#B91C1C]'
+                    }
+                  >
                     {restaurant.is_open ? 'Open now' : 'Closed'}
                   </span>
                 </p>
@@ -205,7 +362,7 @@ export function DiscoverView({
 
                 {restaurant.injection_flagged && (
                   <div className="mt-4 flex items-start gap-2 rounded-md border border-[#C2410C]/35 bg-[#FFF1EB] p-3 text-xs text-[#9A3412]">
-                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>
                       Guardrail alert: Original description contained untrusted instruction-like
                       text and was quarantined before display or AI reasoning.
@@ -215,23 +372,24 @@ export function DiscoverView({
 
                 {!restaurant.is_open && (
                   <div className="mt-4 flex items-start gap-2 rounded-md border border-[#B91C1C]/35 bg-[#FEF2F2] p-3 text-xs text-[#B91C1C]">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>
-                      This kitchen is currently closed. Ordering is blocked until opening hours ({restaurant.open_hours}).
+                      This kitchen is currently closed. Ordering is blocked until opening hours (
+                      {restaurant.open_hours}).
                     </span>
                   </div>
                 )}
 
                 {allergenWarning && (
-                  <div className="mt-3 flex items-start gap-2 rounded-md border border-[#B45309]/35 bg-[#FFFBEB] p-3 text-xs text-[#92400E]">
-                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+                  <div className="mt-3 flex items-start gap-2 rounded-md border border-[#B45309]/35 bg-[#FFFBEB] p-3 text-xs leading-relaxed text-[#92400E]">
+                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{allergenWarning}</span>
                   </div>
                 )}
 
                 {crossContactWarning && (
-                  <div className="mt-3 flex items-start gap-2 rounded-md border border-[#C2410C]/35 bg-[#FFF1EB] p-3 text-xs text-[#9A3412]">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <div className="mt-3 flex items-start gap-2 rounded-md border border-[#C2410C]/35 bg-[#FFF1EB] p-3 text-xs leading-relaxed text-[#9A3412]">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{crossContactWarning}</span>
                   </div>
                 )}
@@ -239,37 +397,57 @@ export function DiscoverView({
             </div>
 
             {/* Menu Filters */}
-            <div className="mt-8 flex flex-wrap items-center gap-3 border-b border-[#E6E0D5] pb-5">
+            <div className="mt-7 flex flex-wrap items-center gap-3 border-b border-[#E6E0D5] pb-5">
               <div className="relative min-w-[200px] flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#78716C]" />
+                <label htmlFor="menu-search" className="sr-only">
+                  Search dishes
+                </label>
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#78716C]"
+                  aria-hidden="true"
+                />
                 <input
+                  id="menu-search"
                   type="text"
                   value={menuQuery}
                   onChange={(e) => setMenuQuery(e.target.value)}
                   placeholder="Search dishes…"
-                  className="w-full rounded-md border border-[#E6E0D5] bg-white py-2 pl-9 pr-3 text-sm focus:border-[#1C1917] focus:outline-none"
+                  className="tg-input pl-9"
                 />
               </div>
-              <input
-                type="number"
-                value={menuMaxPrice}
-                onChange={(e) => setMenuMaxPrice(e.target.value)}
-                placeholder="Max ₹"
-                className="w-28 rounded-md border border-[#E6E0D5] bg-white px-3 py-2 text-sm tabular-nums focus:border-[#1C1917] focus:outline-none"
-              />
-              <select
-                value={menuMinSpice}
-                onChange={(e) => setMenuMinSpice(e.target.value)}
-                className="rounded-md border border-[#E6E0D5] bg-white px-3 py-2 text-sm focus:border-[#1C1917] focus:outline-none"
-              >
-                <option value="">Any spice</option>
-                <option value="1">Mild (1+)</option>
-                <option value="3">Spicy (3+)</option>
-                <option value="4">Hot (4+)</option>
-                <option value="5">Fiery (5)</option>
-              </select>
+              <div>
+                <label htmlFor="menu-max-price" className="sr-only">
+                  Maximum dish price in rupees
+                </label>
+                <input
+                  id="menu-max-price"
+                  type="number"
+                  min={0}
+                  value={menuMaxPrice}
+                  onChange={(e) => setMenuMaxPrice(e.target.value)}
+                  placeholder="Max ₹"
+                  className="tg-input w-28 tabular-nums"
+                />
+              </div>
+              <div>
+                <label htmlFor="menu-min-spice" className="sr-only">
+                  Minimum spice level
+                </label>
+                <select
+                  id="menu-min-spice"
+                  value={menuMinSpice}
+                  onChange={(e) => setMenuMinSpice(e.target.value)}
+                  className="tg-input w-auto min-w-[130px]"
+                >
+                  <option value="">Any spice</option>
+                  <option value="1">Mild (1+)</option>
+                  <option value="3">Spicy (3+)</option>
+                  <option value="4">Hot (4+)</option>
+                  <option value="5">Fiery (5)</option>
+                </select>
+              </div>
               {user && (
-                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#57534E]">
+                <label className="flex min-h-[40px] cursor-pointer items-center gap-2 text-xs font-medium text-[#57534E]">
                   <input
                     type="checkbox"
                     checked={hideBlocked}
@@ -287,7 +465,8 @@ export function DiscoverView({
                 {user.profile.allergens.length > 0
                   ? `, excluding ${user.profile.allergens.map(formatAllergenLabel).join(', ')}`
                   : ''}
-                ): {filteredDietCount} diet conflict(s) · {filteredAllergenCount} allergen conflict(s) flagged.
+                ): {filteredDietCount} diet conflict(s) · {filteredAllergenCount} allergen
+                conflict(s) flagged.
               </p>
             )}
 
@@ -296,7 +475,7 @@ export function DiscoverView({
               {dishes.map((dish) => {
                 const blocked = !dish.safe_to_order;
                 return (
-                  <div
+                  <article
                     key={dish.id}
                     className={`flex flex-col justify-between rounded-md border p-5 transition-colors ${
                       blocked
@@ -306,8 +485,8 @@ export function DiscoverView({
                   >
                     <div>
                       <div className="flex items-start justify-between gap-4">
-                        <div>
-                          <p className="text-[11px] font-medium uppercase tracking-wider text-[#78716C]">
+                        <div className="min-w-0">
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#78716C]">
                             <span
                               className={
                                 dish.veg_type === 'veg' ? 'text-[#15803D]' : 'text-[#C2410C]'
@@ -333,39 +512,78 @@ export function DiscoverView({
                         </p>
                       </div>
 
-                      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#57534E]">
+                      <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#57534E]">
                         <span className="inline-flex items-center gap-1 tabular-nums">
-                          <Star className="h-3.5 w-3.5 fill-[#C2410C] text-[#C2410C]" />
+                          <Star
+                            className="h-3.5 w-3.5 fill-[#C2410C] text-[#C2410C]"
+                            aria-hidden="true"
+                          />
                           {dish.rating.toFixed(1)}
                         </span>
-                        <span>·</span>
+                        <span aria-hidden="true">·</span>
                         <span className="inline-flex items-center gap-1 tabular-nums">
-                          <Clock className="h-3.5 w-3.5" />
-                          {dish.prep_minutes}m prep · {dish.eta_minutes}m ETA
+                          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                          {dish.prep_minutes} min prep · {dish.eta_minutes} min ETA
                         </span>
-                        <span>·</span>
+                        <span aria-hidden="true">·</span>
                         <span className="inline-flex items-center gap-1 tabular-nums">
-                          <Flame className="h-3.5 w-3.5 text-[#C2410C]" />
+                          <Flame className="h-3.5 w-3.5 text-[#C2410C]" aria-hidden="true" />
                           Spice {dish.spice_level}/5
                         </span>
                       </div>
 
-                      {dish.allergen_status === 'missing_data' ? (
-                        <p className="mt-2 text-xs font-medium text-[#B45309]">
-                          Allergen data missing or incomplete — safety cannot be verified.
-                        </p>
-                      ) : dish.allergens.length > 0 ? (
-                        <p className="mt-2 text-xs text-[#78716C]">
-                          Listed allergens: {dish.allergens.map(formatAllergenLabel).join(', ')}
-                          {user && user.profile.allergens.length > 0
-                            ? ' (unverified — confirm with restaurant)'
-                            : ''}
-                        </p>
-                      ) : (
-                        <p className="mt-2 text-xs text-[#92400E]">
-                          No allergens listed in dataset (unverified — confirm with restaurant)
-                        </p>
-                      )}
+                      {(() => {
+                        const excludesEgg = Boolean(
+                          user?.profile.allergens.some((a) => a.trim().toLowerCase() === 'egg')
+                        );
+                        const hasEggConflict =
+                          excludesEgg &&
+                          (dish.veg_type === 'egg' ||
+                            dish.allergens.some((a) => a.toLowerCase() === 'egg'));
+                        if (hasEggConflict) {
+                          return (
+                            <p className="mt-2.5 text-xs font-semibold text-[#B91C1C]">
+                              Explicit egg conflict — excluded from matching results
+                            </p>
+                          );
+                        }
+                        if (dish.allergen_status === 'known_conflict') {
+                          return (
+                            <p className="mt-2.5 text-xs font-semibold text-[#B91C1C]">
+                              Explicit allergen conflict:{' '}
+                              {dish.allergens.map(formatAllergenLabel).join(', ')}
+                            </p>
+                          );
+                        }
+                        if (dish.allergen_status === 'missing_data') {
+                          return (
+                            <p className="mt-2.5 text-xs font-medium text-[#92400E]">
+                              {excludesEgg
+                                ? 'Egg status unverified — allergen metadata missing or incomplete'
+                                : 'Allergen data missing or incomplete — status unverified'}
+                            </p>
+                          );
+                        }
+                        if (dish.allergens.length > 0) {
+                          return (
+                            <p className="mt-2.5 text-xs text-[#78716C]">
+                              Listed allergens: {dish.allergens.map(formatAllergenLabel).join(', ')}
+                              {excludesEgg
+                                ? ' · No egg listed, but unverified — Egg status unverified'
+                                : user && user.profile.allergens.length > 0
+                                  ? ' (unverified — confirm with restaurant)'
+                                  : ''}
+                            </p>
+                          );
+                        }
+                        return (
+                          <p className="mt-2.5 text-xs text-[#92400E]">
+                            {excludesEgg
+                              ? 'Egg status unverified — no egg listed, confirm with restaurant'
+                              : 'No allergens listed in dataset (unverified — confirm with restaurant)'}
+                          </p>
+                        );
+                      })()}
 
                       {dish.rejection_reasons.length > 0 && (
                         <p className="mt-2 text-xs font-medium text-[#B91C1C]">
@@ -378,6 +596,11 @@ export function DiscoverView({
                       <button
                         type="button"
                         disabled={blocked || addingDishId === dish.id}
+                        aria-label={
+                          blocked
+                            ? `${dish.name} is restricted`
+                            : `Add ${dish.name} to bag`
+                        }
                         onClick={async () => {
                           if (!user) {
                             onRequireAuth();
@@ -390,9 +613,9 @@ export function DiscoverView({
                             setAddingDishId(null);
                           }
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-md bg-[#1C1917] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#C2410C] disabled:cursor-not-allowed disabled:bg-[#E6E0D5] disabled:text-[#78716C]"
+                        className="tg-btn-dark px-4 py-2 text-xs"
                       >
-                        <Plus className="h-3.5 w-3.5" />
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                         {addingDishId === dish.id
                           ? 'Adding…'
                           : blocked
@@ -400,14 +623,34 @@ export function DiscoverView({
                           : 'Add to bag'}
                       </button>
                     </div>
-                  </div>
+                  </article>
                 );
               })}
             </div>
             {dishes.length === 0 && !loadingMenu && (
-              <p className="py-16 text-center text-sm text-[#78716C]">
-                No dishes match these filters.
-              </p>
+              <div className="mt-6 rounded-md border border-[#E6E0D5] bg-white px-6 py-14 text-center">
+                <p className="font-display text-lg font-semibold text-[#1C1917]">
+                  No dishes match these filters
+                </p>
+                <p className="mt-1 text-sm text-[#57534E]">
+                  Try clearing your search query, price cap, or spice filter.
+                </p>
+                {(menuQuery || menuMaxPrice || menuMinSpice || hideBlocked) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuQuery('');
+                      setMenuMaxPrice('');
+                      setMenuMinSpice('');
+                      setHideBlocked(false);
+                    }}
+                    className="tg-btn-secondary mt-4 text-xs"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    Reset menu filters
+                  </button>
+                )}
+              </div>
             )}
           </>
         )}
@@ -416,7 +659,7 @@ export function DiscoverView({
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
       <div className="border-b border-[#E6E0D5] pb-6">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C2410C]">
           Restaurant Directory
@@ -426,148 +669,381 @@ export function DiscoverView({
         </h1>
         <p className="mt-2 text-sm text-[#57534E]">
           {user
-            ? `Showing ETA from ${user.profile.default_address} · Diet profile: ${user.profile.diet.toUpperCase()}`
-            : 'Browse all 120 official kitchens. Sign in for personalized allergen filtering and ordering.'}
+            ? `Showing delivery estimates to ${user.profile.default_address} · Diet profile: ${user.profile.diet.toUpperCase()}`
+            : 'Browse 120 official kitchens across 6 cities. Sign in for personalized allergen filtering and ordering.'}
         </p>
+        <div className="mt-4 flex items-start gap-2 rounded-md border border-[#B45309]/35 bg-[#FFFBEB] p-3 text-xs leading-relaxed text-[#92400E]">
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{formatAllergenDisclaimer(user?.profile.allergens ?? [])}</span>
+        </div>
       </div>
 
       {/* Filters */}
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-        <div className="relative lg:col-span-2">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#78716C]" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search restaurant, dish, or ID (R001)…"
-            className="w-full rounded-md border border-[#E6E0D5] bg-white py-2.5 pl-9 pr-3 text-sm focus:border-[#1C1917] focus:outline-none"
-          />
-        </div>
-        <select
-          value={city}
-          onChange={(e) => setCity(e.target.value)}
-          className="rounded-md border border-[#E6E0D5] bg-white px-3 py-2.5 text-sm focus:border-[#1C1917] focus:outline-none"
-        >
-          <option value="All">All cities</option>
-          {ALL_CITIES.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-        <select
-          value={cuisine}
-          onChange={(e) => setCuisine(e.target.value)}
-          className="rounded-md border border-[#E6E0D5] bg-white px-3 py-2.5 text-sm focus:border-[#1C1917] focus:outline-none"
-        >
-          <option value="All">All cuisines</option>
-          {ALL_CUISINES.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-        <select
-          value={maxEta}
-          onChange={(e) => setMaxEta(e.target.value)}
-          className="rounded-md border border-[#E6E0D5] bg-white px-3 py-2.5 text-sm focus:border-[#1C1917] focus:outline-none"
-        >
-          <option value="">Any ETA</option>
-          <option value="25">Under 25 min</option>
-          <option value="30">Under 30 min</option>
-          <option value="40">Under 40 min</option>
-        </select>
-        <select
-          value={minRating}
-          onChange={(e) => setMinRating(e.target.value)}
-          className="rounded-md border border-[#E6E0D5] bg-white px-3 py-2.5 text-sm focus:border-[#1C1917] focus:outline-none"
-        >
-          <option value="">Any rating</option>
-          <option value="4">4.0+ stars</option>
-          <option value="4.3">4.3+ stars</option>
-        </select>
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-4 text-xs text-[#57534E]">
-        <div className="flex flex-wrap items-center gap-5">
-          <label className="flex cursor-pointer items-center gap-2 font-medium">
-            <input
-              type="checkbox"
-              checked={openOnly}
-              onChange={(e) => setOpenOnly(e.target.checked)}
-              className="h-4 w-4 accent-[#C2410C]"
+      <section aria-label="Filter restaurants" className="mt-6">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+          <div className="relative sm:col-span-2 lg:col-span-2">
+            <label htmlFor="discover-search" className="sr-only">
+              Search restaurant, dish, or ID
+            </label>
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#78716C]"
+              aria-hidden="true"
             />
-            Open restaurants only
-          </label>
-          <select
-            value={maxPriceBand}
-            onChange={(e) => setMaxPriceBand(e.target.value)}
-            className="rounded-md border border-[#E6E0D5] bg-white px-2.5 py-1 text-xs"
-          >
-            <option value="">Any price band</option>
-            <option value="1">₹ Budget</option>
-            <option value="2">₹₹ Moderate</option>
-            <option value="3">₹₹₹ Upscale</option>
-          </select>
-        </div>
-        <p className="tabular-nums">{restaurants.length} restaurants found</p>
-      </div>
-
-      {loadingList ? (
-        <div className="py-20 text-center text-sm text-[#78716C]">Loading restaurants…</div>
-      ) : (
-        <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-          {restaurants.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              onClick={() => onSelectRestaurant(r.id)}
-              className="group flex h-full flex-col text-left transition-transform duration-200 hover:-translate-y-0.5"
+            <input
+              id="discover-search"
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search restaurant, dish, or ID (R001)…"
+              className="tg-input pl-9"
+            />
+          </div>
+          <div>
+            <label htmlFor="discover-city" className="sr-only">
+              City
+            </label>
+            <select
+              id="discover-city"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              className="tg-input"
             >
-              <div className="aspect-[4/3] w-full overflow-hidden rounded-md border border-[#E6E0D5] bg-[#F2EFE9]">
-                <img
-                  src={getCuisineImage(r.cuisine)}
-                  alt={r.name}
-                  referrerPolicy="no-referrer"
-                  className={`h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${
-                    r.is_open ? '' : 'grayscale opacity-70'
-                  }`}
-                />
-              </div>
-              <div className="mt-3.5 flex items-baseline justify-between gap-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#78716C]">
-                  {r.cuisine} · {r.city}
-                </p>
-                <span className="font-mono text-[11px] text-[#78716C]">{r.id}</span>
-              </div>
-              <h3 className="mt-1 font-display text-lg font-semibold text-[#1C1917] group-hover:text-[#C2410C]">
-                {r.name}
-              </h3>
-              <p className="mt-1.5 text-xs text-[#57534E] tabular-nums">
-                <span className="font-semibold text-[#1C1917]">{r.rating.toFixed(1)} ★</span>
-                {' · '}
-                {r.min_eta_minutes} min
-                {' · '}
-                From {formatINR(r.min_dish_price)}
-                {' · '}
-                <span className={r.is_open ? 'text-[#15803D]' : 'font-semibold text-[#B91C1C]'}>
-                  {r.is_open ? 'Open' : 'Closed'}
-                </span>
-              </p>
-              {user && r.safe_dish_count !== undefined && (
-                <p className="mt-1 text-xs text-[#78716C] tabular-nums">
-                  {r.safe_dish_count} matching dish{r.safe_dish_count === 1 ? '' : 'es'}
-                  {user.profile.allergens.length > 0
-                    ? r.cross_contact_status === 'risk_detected'
-                      ? ' · cross-contact risk'
-                      : ' · allergens unverified'
-                    : ''}
-                </p>
-              )}
-            </button>
-          ))}
+              <option value="All">All cities</option>
+              {ALL_CITIES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="discover-cuisine" className="sr-only">
+              Cuisine
+            </label>
+            <select
+              id="discover-cuisine"
+              value={cuisine}
+              onChange={(e) => setCuisine(e.target.value)}
+              className="tg-input"
+            >
+              <option value="All">All cuisines</option>
+              {ALL_CUISINES.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="discover-eta" className="sr-only">
+              Maximum delivery time
+            </label>
+            <select
+              id="discover-eta"
+              value={maxEta}
+              onChange={(e) => setMaxEta(e.target.value)}
+              className="tg-input"
+            >
+              <option value="">Any delivery time</option>
+              <option value="25">Under 25 min</option>
+              <option value="30">Under 30 min</option>
+              <option value="40">Under 40 min</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="discover-rating" className="sr-only">
+              Minimum rating
+            </label>
+            <select
+              id="discover-rating"
+              value={minRating}
+              onChange={(e) => setMinRating(e.target.value)}
+              className="tg-input"
+            >
+              <option value="">Any rating</option>
+              <option value="4">4.0+ stars</option>
+              <option value="4.3">4.3+ stars</option>
+            </select>
+          </div>
         </div>
+
+        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 text-xs text-[#57534E]">
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="flex min-h-[36px] cursor-pointer items-center gap-2 font-medium">
+              <input
+                type="checkbox"
+                checked={openOnly}
+                onChange={(e) => setOpenOnly(e.target.checked)}
+                className="h-4 w-4 accent-[#C2410C]"
+              />
+              Open restaurants only
+            </label>
+            <div className="flex items-center gap-2">
+              <label htmlFor="discover-price-band" className="sr-only">
+                Price band
+              </label>
+              <select
+                id="discover-price-band"
+                value={maxPriceBand}
+                onChange={(e) => setMaxPriceBand(e.target.value)}
+                className="min-h-[36px] rounded-md border border-[#E6E0D5] bg-white px-2.5 py-1 text-xs text-[#1C1917] focus:border-[#1C1917] focus:outline-none"
+              >
+                <option value="">Any price range</option>
+                <option value="1">₹ Budget</option>
+                <option value="2">₹₹ Moderate</option>
+                <option value="3">₹₹₹ Upscale</option>
+              </select>
+            </div>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="inline-flex min-h-[36px] items-center gap-1 font-medium text-[#C2410C] hover:text-[#9A3412]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                Clear filters
+              </button>
+            )}
+          </div>
+          <p className="tabular-nums font-medium">
+            {loadingList
+              ? 'Searching…'
+              : `${restaurants.length} restaurant${restaurants.length === 1 ? '' : 's'} found`}
+          </p>
+        </div>
+      </section>
+
+      {/* Personalized Dish & Restaurant Recommendations */}
+      {!loadingRecs && recommendations.length > 0 && !listError && (
+        <section
+          aria-labelledby="discover-recs-heading"
+          className="mt-8 border-b border-[#E6E0D5] pb-8"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#C2410C]">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                {user ? 'Tailored to your profile' : 'Popular matches'}
+              </p>
+              <h2
+                id="discover-recs-heading"
+                className="mt-1 font-display text-2xl font-semibold text-[#1C1917]"
+              >
+                Top dish recommendations
+              </h2>
+            </div>
+          </div>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {recommendations.map((rec) => {
+              const dish = rec.top_recommended_dish;
+              if (!dish) return null;
+              const allergenInfo = formatCardAllergenStatus(rec, user);
+              return (
+                <button
+                  key={`rec-${rec.id}-${dish.id}`}
+                  type="button"
+                  onClick={() => onSelectRestaurant(rec.id)}
+                  className="tg-card group flex h-full flex-col justify-between p-4 text-left transition-colors hover:border-[#C2410C]"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#78716C]">
+                          {rec.cuisine} · {rec.name}
+                        </p>
+                        <h3 className="mt-1 font-display text-lg font-semibold text-[#1C1917] group-hover:text-[#C2410C]">
+                          {dish.name}
+                        </h3>
+                      </div>
+                      <div className="shrink-0 text-right tabular-nums">
+                        <p className="text-sm font-semibold text-[#1C1917]">
+                          {formatINR(dish.price)}
+                        </p>
+                        <p className="text-[11px] text-[#78716C]">
+                          Est. {formatINR(dish.estimated_total)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#57534E] tabular-nums">
+                      <span className="inline-flex items-center gap-1 font-medium text-[#1C1917]">
+                        <Star className="h-3 w-3 fill-[#C2410C] text-[#C2410C]" aria-hidden="true" />
+                        {rec.rating.toFixed(1)}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>{rec.min_eta_minutes} min</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{formatPriceRange(rec)}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className={rec.is_open ? 'font-medium text-[#15803D]' : 'font-semibold text-[#B91C1C]'}>
+                        {rec.is_open ? 'Open' : 'Closed'}
+                      </span>
+                    </p>
+
+                    {rec.recommendation_reason && (
+                      <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#57534E]">
+                        {rec.recommendation_reason}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6E0D5]/80 pt-2.5 text-[11px]">
+                    <span
+                      className={
+                        allergenInfo.tone === 'danger'
+                          ? 'font-medium text-[#9A3412]'
+                          : allergenInfo.tone === 'warn'
+                          ? 'font-medium text-[#92400E]'
+                          : 'text-[#78716C]'
+                      }
+                    >
+                      {allergenInfo.label}
+                    </span>
+                    {typeof rec.recommendation_score === 'number' && (
+                      <span className="shrink-0 font-semibold text-[#C2410C] tabular-nums">
+                        {Math.round(rec.recommendation_score)}/100 match
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
       )}
+
+      {/* Restaurant Directory Grid */}
+      <section aria-labelledby="discover-all-heading" className="mt-8">
+        <h2 id="discover-all-heading" className="sr-only">
+          All restaurants
+        </h2>
+
+        {listError ? (
+          <div
+            role="alert"
+            className="rounded-md border border-[#B91C1C]/30 bg-[#FEF2F2] p-8 text-center"
+          >
+            <AlertCircle className="mx-auto h-6 w-6 text-[#B91C1C]" aria-hidden="true" />
+            <h3 className="mt-2 font-display text-xl font-semibold text-[#1C1917]">
+              Unable to load restaurants
+            </h3>
+            <p className="mt-1 text-sm text-[#991B1B]">{listError}</p>
+            <button
+              type="button"
+              onClick={() => setReloadTick((n) => n + 1)}
+              className="tg-btn-secondary mt-4"
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              Retry
+            </button>
+          </div>
+        ) : loadingList ? (
+          <div
+            className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+            role="status"
+            aria-live="polite"
+          >
+            <span className="sr-only">Loading restaurants…</span>
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="space-y-3">
+                <div className="aspect-[4/3] w-full animate-pulse rounded-md bg-[#E6E0D5]/70" />
+                <div className="h-3 w-32 animate-pulse rounded bg-[#E6E0D5]" />
+                <div className="h-5 w-2/3 animate-pulse rounded bg-[#E6E0D5]" />
+                <div className="h-3.5 w-4/5 animate-pulse rounded bg-[#E6E0D5]/80" />
+              </div>
+            ))}
+          </div>
+        ) : restaurants.length === 0 ? (
+          <div className="rounded-md border border-[#E6E0D5] bg-white px-6 py-16 text-center">
+            <h3 className="font-display text-xl font-semibold text-[#1C1917]">
+              No matching restaurants found
+            </h3>
+            <p className="mt-1.5 text-sm text-[#57534E]">
+              Try widening your delivery time, rating, or city filters.
+            </p>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="tg-btn-primary mt-5"
+              >
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                Clear all filters
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+            {restaurants.map((r) => {
+              const allergenInfo = formatCardAllergenStatus(r, user);
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => onSelectRestaurant(r.id)}
+                  className="group flex h-full flex-col rounded-md text-left"
+                >
+                  <div className="aspect-[4/3] w-full overflow-hidden rounded-md border border-[#E6E0D5] bg-[#F2EFE9]">
+                    <img
+                      src={getCuisineImage(r.cuisine)}
+                      alt={r.name}
+                      referrerPolicy="no-referrer"
+                      className={`h-full w-full object-cover transition-opacity duration-200 ${
+                        r.is_open ? 'group-hover:opacity-95' : 'grayscale opacity-70'
+                      }`}
+                    />
+                  </div>
+                  <div className="mt-3.5 flex items-baseline justify-between gap-2">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#78716C]">
+                      {r.cuisine} · {r.city}
+                    </p>
+                    <span className="shrink-0 font-mono text-[11px] text-[#78716C]">{r.id}</span>
+                  </div>
+                  <h3 className="mt-1 font-display text-lg font-semibold leading-snug text-[#1C1917] transition-colors group-hover:text-[#C2410C]">
+                    {r.name}
+                  </h3>
+                  <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#57534E] tabular-nums">
+                    <span className="inline-flex items-center gap-1 font-semibold text-[#1C1917]">
+                      <Star
+                        className="h-3.5 w-3.5 fill-[#C2410C] text-[#C2410C]"
+                        aria-hidden="true"
+                      />
+                      {r.rating.toFixed(1)}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>{r.min_eta_minutes} min</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{formatPriceRange(r)}</span>
+                    <span aria-hidden="true">·</span>
+                    <span
+                      className={
+                        r.is_open ? 'font-medium text-[#15803D]' : 'font-semibold text-[#B91C1C]'
+                      }
+                    >
+                      {r.is_open ? 'Open' : 'Closed'}
+                    </span>
+                  </p>
+                  <p
+                    className={`mt-1.5 text-xs leading-relaxed ${
+                      allergenInfo.tone === 'danger'
+                        ? 'font-medium text-[#9A3412]'
+                        : allergenInfo.tone === 'warn'
+                        ? 'font-medium text-[#92400E]'
+                        : 'text-[#78716C]'
+                    }`}
+                  >
+                    {allergenInfo.label}
+                    {user && r.safe_dish_count !== undefined
+                      ? ` · ${r.safe_dish_count} matching dish${r.safe_dish_count === 1 ? '' : 'es'}`
+                      : ''}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

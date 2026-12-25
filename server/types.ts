@@ -45,6 +45,15 @@ export type OrderStatus =
   | 'DELIVERED'
   | 'CANCELLED';
 
+export type OrderDisplayStatus =
+  | 'PLACED'
+  | 'ACCEPTED'
+  | 'PREPARING'
+  | 'READY_FOR_PICKUP'
+  | 'OUT_FOR_DELIVERY'
+  | 'DELIVERED'
+  | 'CANCELLED';
+
 export interface Restaurant {
   id: string;
   name: string;
@@ -120,10 +129,33 @@ export interface CartItem {
   updated_at: string;
 }
 
+export type BudgetStatus = 'no_budget_set' | 'within_budget' | 'exceeds_budget';
+
+export interface BudgetAlternative {
+  restaurant_id: string;
+  restaurant_name: string;
+  cuisine: string;
+  dish_id: string;
+  dish_name: string;
+  dish_price: number;
+  estimated_final_total: number;
+  savings_vs_current: number;
+  within_budget: boolean;
+  same_restaurant: boolean;
+  eta_minutes: number;
+  rating: number;
+  allergen_status: AllergenVerificationStatus;
+}
+
 export interface OrderPricing {
   subtotal: number;
+  discount_amount?: number;
+  discount_label?: string | null;
+  taxable_amount?: number;
   delivery_fee: number;
+  free_delivery_threshold?: number;
   packaging_fee: number;
+  gst_rate?: number;
   taxes: number;
   total: number;
   currency: 'INR';
@@ -152,7 +184,7 @@ export interface OrderConfirmation {
 }
 
 export interface OrderTimelineEvent {
-  status: OrderStatus;
+  status: OrderDisplayStatus;
   timestamp: string;
   note: string;
 }
@@ -224,9 +256,35 @@ export interface ChatRestaurantCard {
   open_hours: string;
   safe_dish_count?: number;
   unverified_dish_count?: number;
+  missing_data_dish_count?: number;
+  ingredient_data_completeness?: number;
+  allergen_status?:
+    | 'confirmed_conflict'
+    | 'unverified_none_listed'
+    | 'cross_contact_risk'
+    | 'missing_ingredient_data';
   cross_contact_risk?: boolean;
   cross_contact_status?: 'none_excluded' | 'risk_detected' | 'unverified';
   cross_contact_warning?: string | null;
+  recommendation_score?: number;
+  recommendation_reason?: string;
+  matched_constraints?: string[];
+  unverified_disclaimer?: string | null;
+  top_recommended_dish?: {
+    id: string;
+    name: string;
+    price: number;
+    estimated_total: number;
+    spice_level: number;
+    veg_type: 'veg' | 'egg' | 'nonveg';
+    eta_minutes: number;
+    allergen_status:
+      | 'confirmed_conflict'
+      | 'unverified_none_listed'
+      | 'cross_contact_risk'
+      | 'missing_ingredient_data';
+    explanation: string;
+  } | null;
   injection_flagged?: boolean;
 }
 
@@ -238,6 +296,11 @@ export interface ChatMessage {
   preview_card?: OrderPreviewPayload | null;
   restaurants?: ChatRestaurantCard[];
   total_restaurant_matches?: number;
+  constraint_conflicts?: Array<{
+    type: string;
+    message: string;
+    severity: 'blocking' | 'warning' | 'info';
+  }>;
   created_at: string;
 }
 
@@ -285,6 +348,10 @@ export interface OrderPreviewPayload {
   user_budget?: number | null;
   within_budget?: boolean | null;
   budget_delta?: number | null;
+  budget_status?: BudgetStatus;
+  budget_label?: string;
+  budget_difference_inr?: number | null;
+  cheaper_alternatives?: BudgetAlternative[];
   requires_high_value_confirm: boolean;
   high_value_reason: string | null;
   requires_budget_confirm: boolean;
@@ -314,6 +381,7 @@ export interface PublicUser {
   email: string;
   name: string;
   is_eval_user: boolean;
+  is_admin: boolean;
   created_at: string;
   profile: UserProfile;
 }

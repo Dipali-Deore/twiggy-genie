@@ -39,7 +39,7 @@ export function LandingView({
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#C2410C]">
               {stats
                 ? `${stats.restaurants} Restaurants · ${stats.dishes.toLocaleString('en-IN')} Dishes · ${stats.cities.length} Cities`
-                : 'Six Indian Cities · Verified Menus'}
+                : 'Six Indian Cities · Checked Menus'}
             </p>
             <h1 className="mt-4 font-display text-[clamp(2.5rem,4.4vw,3.9rem)] font-semibold leading-[1.06] text-[#1C1917]">
               Dinner ordered in plain language, verified before you pay.
@@ -126,14 +126,14 @@ export function LandingView({
                 key={c.name}
                 type="button"
                 onClick={() => onSelectCuisine(c.name)}
-                className="group flex flex-col text-left transition-transform duration-200 hover:-translate-y-0.5"
+                className="group flex flex-col rounded-md text-left"
               >
                 <div className="aspect-[4/3] w-full overflow-hidden rounded-md border border-[#E6E0D5] bg-[#F2EFE9]">
                   <img
                     src={getCuisineImage(c.name)}
                     alt={`${c.name} dishes`}
                     referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    className="h-full w-full object-cover transition-opacity duration-200 group-hover:opacity-95"
                   />
                 </div>
                 <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-[#78716C]">
