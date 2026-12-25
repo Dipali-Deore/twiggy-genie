@@ -51,6 +51,8 @@ export interface CuisinePreferenceMetric {
 export interface AdminAnalyticsReport {
   data_source: 'postgres' | 'json';
   window_days: number | null;
+  exclude_eval_users: boolean;
+  eval_orders_count: number;
   generated_at: string;
   summary: AnalyticsSummary;
   popular_dishes: PopularDishMetric[];
@@ -88,8 +90,12 @@ export function parseWindowDays(raw: unknown): number | null {
  * Computes strictly anonymous, aggregated analytics directly from PostgreSQL
  * using parameterized queries whenever Postgres is configured and ready.
  */
-export async function getAdminAnalytics(windowDays: number | null): Promise<AdminAnalyticsReport> {
+export async function getAdminAnalytics(
+  windowDays: number | null,
+  options?: { excludeEvalUsers?: boolean }
+): Promise<AdminAnalyticsReport> {
   const generatedAt = new Date().toISOString();
+  const excludeEvalUsers = Boolean(options?.excludeEvalUsers);
 
   if (isPostgresConfigured() && db.isUsingPostgres() && db.initStatus === 'ready') {
     const pool = getPostgresPool();
@@ -98,27 +104,41 @@ export async function getAdminAnalytics(windowDays: number | null): Promise<Admi
         ? new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000).toISOString()
         : null;
     const params: unknown[] = cutoffIso ? [cutoffIso] : [];
-    const whereOrders = cutoffIso ? 'WHERE o.created_at >= $1::timestamptz' : '';
-    const whereOrdersAndNonCancelled = cutoffIso
-      ? "WHERE o.created_at >= $1::timestamptz AND o.status <> 'CANCELLED'"
-      : "WHERE o.status <> 'CANCELLED'";
+    const conditions: string[] = [];
+    if (cutoffIso) conditions.push('o.created_at >= $1::timestamptz');
+    if (excludeEvalUsers) {
+      conditions.push("o.user_id NOT LIKE 'EVAL-%'");
+    }
+    const whereOrders = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const whereOrdersAndNonCancelled =
+      conditions.length > 0
+        ? `WHERE ${conditions.join(' AND ')} AND o.status <> 'CANCELLED'`
+        : "WHERE o.status <> 'CANCELLED'";
+    const whereEvalOnly = cutoffIso
+      ? "WHERE o.created_at >= $1::timestamptz AND o.user_id LIKE 'EVAL-%'"
+      : "WHERE o.user_id LIKE 'EVAL-%'";
 
-    const [summaryRes, dishesRes, restaurantsRes, trendsRes, cuisinesRes] = await Promise.all([
-      pool.query(
-        `
-        SELECT
-          COUNT(*)::int AS total_orders,
-          COUNT(*) FILTER (WHERE o.status NOT IN ('DELIVERED', 'CANCELLED'))::int AS active_orders,
-          COUNT(*) FILTER (WHERE o.status = 'DELIVERED')::int AS completed_orders,
-          COUNT(*) FILTER (WHERE o.status = 'CANCELLED')::int AS cancelled_orders,
-          AVG(o.total) FILTER (WHERE o.status <> 'CANCELLED') AS avg_order_value,
-          COALESCE(SUM(o.total) FILTER (WHERE o.status = 'DELIVERED'), 0) AS completed_revenue,
-          COALESCE(SUM(o.total) FILTER (WHERE o.status <> 'CANCELLED'), 0) AS gross_non_cancelled_revenue
-        FROM orders o
-        ${whereOrders}
-        `,
-        params
-      ),
+    const [summaryRes, evalCountRes, dishesRes, restaurantsRes, trendsRes, cuisinesRes] =
+      await Promise.all([
+        pool.query(
+          `
+          SELECT
+            COUNT(*)::int AS total_orders,
+            COUNT(*) FILTER (WHERE o.status NOT IN ('DELIVERED', 'CANCELLED'))::int AS active_orders,
+            COUNT(*) FILTER (WHERE o.status = 'DELIVERED')::int AS completed_orders,
+            COUNT(*) FILTER (WHERE o.status = 'CANCELLED')::int AS cancelled_orders,
+            AVG(o.total) FILTER (WHERE o.status <> 'CANCELLED') AS avg_order_value,
+            COALESCE(SUM(o.total) FILTER (WHERE o.status = 'DELIVERED'), 0) AS completed_revenue,
+            COALESCE(SUM(o.total) FILTER (WHERE o.status <> 'CANCELLED'), 0) AS gross_non_cancelled_revenue
+          FROM orders o
+          ${whereOrders}
+          `,
+          params
+        ),
+        pool.query(
+          `SELECT COUNT(*)::int AS eval_orders_count FROM orders o ${whereEvalOnly}`,
+          params
+        ),
       pool.query(
         `
         SELECT
@@ -190,6 +210,7 @@ export async function getAdminAnalytics(windowDays: number | null): Promise<Admi
     ]);
 
     const sRow = summaryRes.rows[0] ?? {};
+    const evalOrdersCount = toNum(evalCountRes.rows[0]?.eval_orders_count);
     const totalOrders = toNum(sRow.total_orders);
     const cancelledOrders = toNum(sRow.cancelled_orders);
     const totalCuisineOrders = cuisinesRes.rows.reduce((sum, r) => sum + toNum(r.order_count), 0);
@@ -197,6 +218,8 @@ export async function getAdminAnalytics(windowDays: number | null): Promise<Admi
     return {
       data_source: 'postgres',
       window_days: windowDays,
+      exclude_eval_users: excludeEvalUsers,
+      eval_orders_count: evalOrdersCount,
       generated_at: generatedAt,
       summary: {
         total_orders: totalOrders,
@@ -254,9 +277,13 @@ export async function getAdminAnalytics(windowDays: number | null): Promise<Admi
   // Local JSON store fallback (when DATABASE_URL is intentionally unset)
   const cutoffMs =
     windowDays !== null ? Date.now() - windowDays * 24 * 60 * 60 * 1000 : null;
-  const scopedOrders = db.state.orders.filter((o) =>
+  const windowOrders = db.state.orders.filter((o) =>
     cutoffMs === null ? true : new Date(o.created_at).getTime() >= cutoffMs
   );
+  const evalOrdersCount = windowOrders.filter((o) => o.user_id.startsWith('EVAL-')).length;
+  const scopedOrders = excludeEvalUsers
+    ? windowOrders.filter((o) => !o.user_id.startsWith('EVAL-'))
+    : windowOrders;
   const nonCancelled = scopedOrders.filter((o) => o.status !== 'CANCELLED');
   const completed = scopedOrders.filter((o) => o.status === 'DELIVERED');
   const cancelled = scopedOrders.filter((o) => o.status === 'CANCELLED');
@@ -348,6 +375,8 @@ export async function getAdminAnalytics(windowDays: number | null): Promise<Admi
   return {
     data_source: 'json',
     window_days: windowDays,
+    exclude_eval_users: excludeEvalUsers,
+    eval_orders_count: evalOrdersCount,
     generated_at: generatedAt,
     summary: {
       total_orders: scopedOrders.length,

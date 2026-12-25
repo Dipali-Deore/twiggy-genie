@@ -31,10 +31,19 @@ export function ChatRestaurantCards({
     <div className="space-y-2">
       <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-[0.08em] text-[#78716C]">
         <span>
-          Top matches
-          {typeof totalMatches === 'number' && totalMatches > restaurants.length
-            ? ` · showing ${visible.length} of ${totalMatches}`
-            : ` · ${visible.length} of ${restaurants.length}`}
+          {expanded && !(typeof totalMatches === 'number' && totalMatches > restaurants.length)
+            ? `Showing all ${restaurants.length} matching restaurant${restaurants.length === 1 ? '' : 's'}`
+            : `Showing ${visible.length} of ${
+                typeof totalMatches === 'number' && totalMatches > restaurants.length
+                  ? totalMatches
+                  : restaurants.length
+              } matching restaurant${
+                (typeof totalMatches === 'number' && totalMatches > restaurants.length
+                  ? totalMatches
+                  : restaurants.length) === 1
+                  ? ''
+                  : 's'
+              }`}
         </span>
       </div>
 
@@ -67,46 +76,61 @@ export function ChatRestaurantCards({
                     <p className="mt-0.5 truncate text-xs text-[#57534E]">{r.cuisine}</p>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
-                    <span className="inline-flex items-center gap-0.5 rounded bg-[#FAF8F4] px-1.5 py-0.5 text-xs font-semibold text-[#1C1917] tabular-nums">
-                      <Star className="h-3 w-3 fill-[#C2410C] text-[#C2410C]" />
-                      {r.rating.toFixed(1)}
+                    <span
+                      className="inline-flex whitespace-nowrap items-center gap-0.5 rounded bg-[#FAF8F4] px-1.5 py-0.5 text-xs font-semibold text-[#1C1917] tabular-nums"
+                      aria-label={`Rated ${r.rating.toFixed(1)} out of 5`}
+                    >
+                      <Star className="h-3 w-3 fill-[#C2410C] text-[#C2410C]" aria-hidden="true" />
+                      {r.rating.toFixed(1)}/5
                     </span>
                     {typeof r.recommendation_score === 'number' && r.recommendation_score > 0 && (
                       <span
-                        className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[#C2410C] tabular-nums"
+                        className="inline-flex whitespace-nowrap items-center gap-0.5 rounded border border-[#C2410C]/20 bg-[#FFF1EB] px-1.5 py-0.5 text-[10px] font-semibold text-[#9A3412] tabular-nums"
                         title="Personalized match score (hard constraints applied first)"
                       >
-                        <Sparkles className="h-2.5 w-2.5" />
-                        {Math.round(r.recommendation_score)}/100
+                        <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+                        Match {Math.round(r.recommendation_score)}%
                       </span>
                     )}
                   </div>
                 </div>
 
                 <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#57534E] tabular-nums">
-                  <span className="inline-flex items-center gap-1">
-                    <Clock className="h-3 w-3 text-[#78716C]" />
+                  <span className="inline-flex shrink-0 whitespace-nowrap items-center gap-1">
+                    <Clock className="h-3 w-3 text-[#78716C]" aria-hidden="true" />
                     {r.min_eta_minutes} min
                   </span>
-                  <span className="font-medium text-[#1C1917]" title={`Price band ${bandLabel}`}>
+                  <span className="whitespace-nowrap font-medium text-[#1C1917]" title={`Price band ${bandLabel}`}>
                     {priceRange}
                   </span>
                 </div>
 
                 {topDish && (
                   <div className="mt-2 rounded border border-[#E6E0D5]/80 bg-[#FAF8F4] px-2.5 py-1.5 text-[11px]">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate font-medium text-[#1C1917]">{topDish.name}</span>
-                      <span className="shrink-0 font-semibold text-[#1C1917] tabular-nums">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="min-w-0 font-medium text-[#1C1917]">
+                        {topDish.name}{' '}
+                        {topDish.id && (
+                          <span className="font-mono text-[10px] font-normal text-[#78716C]">
+                            #{topDish.id}
+                          </span>
+                        )}
+                      </span>
+                      <span className="shrink-0 whitespace-nowrap font-semibold text-[#1C1917] tabular-nums">
                         ₹{Math.round(topDish.price)}
                       </span>
                     </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10px] text-[#78716C] tabular-nums">
-                      <span>Est. total ₹{Math.round(topDish.estimated_total)}</span>
-                      <span className="inline-flex items-center gap-0.5">
-                        <Flame className="h-2.5 w-2.5 text-[#C2410C]" />
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-[#78716C] tabular-nums">
+                      <span className="whitespace-nowrap">Est. total ₹{Math.round(topDish.estimated_total)}</span>
+                      <span className="inline-flex shrink-0 whitespace-nowrap items-center gap-0.5">
+                        <Flame className="h-2.5 w-2.5 text-[#C2410C]" aria-hidden="true" />
                         Spice {topDish.spice_level}/5
                       </span>
+                      {Array.isArray(topDish.allergens) && topDish.allergens.length > 0 && (
+                        <span className="text-[#92400E]">
+                          Listed: {topDish.allergens.map((a) => a.replace('_', ' ')).join(', ')}
+                        </span>
+                      )}
                     </div>
                   </div>
                 )}
@@ -216,12 +240,12 @@ export function ChatRestaurantCards({
         >
           {expanded ? (
             <>
-              <ChevronUp className="h-3.5 w-3.5" />
-              Show top {INITIAL_VISIBLE}
+              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+              Show fewer (top {INITIAL_VISIBLE})
             </>
           ) : (
             <>
-              <ChevronDown className="h-3.5 w-3.5" />
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
               Show {hiddenCount} more restaurant{hiddenCount === 1 ? '' : 's'}
             </>
           )}

@@ -290,7 +290,7 @@ export function OrdersView({
                   <span className="tabular-nums font-medium text-[#1C1917]">
                     {new Date(liveOrder.estimated_delivery_at).toLocaleTimeString()}
                   </span>{' '}
-                  ({liveOrder.eta_minutes} min)
+                  <span className="whitespace-nowrap">({liveOrder.eta_minutes} min)</span>
                 </>
               )}
             </p>
@@ -482,7 +482,7 @@ export function OrdersView({
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E6E0D5] pb-5">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C2410C]">

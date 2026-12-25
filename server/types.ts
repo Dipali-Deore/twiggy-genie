@@ -278,6 +278,7 @@ export interface ChatRestaurantCard {
     spice_level: number;
     veg_type: 'veg' | 'egg' | 'nonveg';
     eta_minutes: number;
+    allergens?: string[];
     allergen_status:
       | 'confirmed_conflict'
       | 'unverified_none_listed'
@@ -295,6 +296,7 @@ export interface ChatMessage {
   tool_trace?: ToolTraceEntry[];
   preview_card?: OrderPreviewPayload | null;
   restaurants?: ChatRestaurantCard[];
+  other_recommendations?: ChatRestaurantCard[];
   total_restaurant_matches?: number;
   constraint_conflicts?: Array<{
     type: string;

@@ -42,7 +42,7 @@ export function LandingView({
                 : 'Six Indian Cities · Checked Menus'}
             </p>
             <h1 className="mt-4 font-display text-[clamp(2.5rem,4.4vw,3.9rem)] font-semibold leading-[1.06] text-[#1C1917]">
-              Dinner ordered in plain language, verified before you pay.
+              Your cravings, your preferences, your perfect meal — powered by AI.
             </h1>
             <p className="mt-5 max-w-lg text-base leading-relaxed text-[#57534E]">
               Tell Twiggy Genie your budget, spice level, delivery window, and dietary

@@ -334,12 +334,12 @@ export function DiscoverView({
                   {restaurant.name}
                 </h1>
                 <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-[#57534E]">
-                  <span className="inline-flex items-center gap-1 font-semibold text-[#1C1917] tabular-nums">
+                  <span className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 font-semibold text-[#1C1917] tabular-nums">
                     <Star className="h-4 w-4 fill-[#C2410C] text-[#C2410C]" aria-hidden="true" />
-                    {restaurant.rating.toFixed(1)}
+                    {restaurant.rating.toFixed(1)}/5
                   </span>
                   <span aria-hidden="true">·</span>
-                  <span className="tabular-nums">
+                  <span className="shrink-0 whitespace-nowrap tabular-nums">
                     {restaurant.min_eta_minutes}–{restaurant.avg_eta_minutes + 6} min delivery
                   </span>
                   <span aria-hidden="true">·</span>
@@ -513,15 +513,15 @@ export function DiscoverView({
                       </div>
 
                       <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#57534E]">
-                        <span className="inline-flex items-center gap-1 tabular-nums">
+                        <span className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 tabular-nums">
                           <Star
                             className="h-3.5 w-3.5 fill-[#C2410C] text-[#C2410C]"
                             aria-hidden="true"
                           />
-                          {dish.rating.toFixed(1)}
+                          {dish.rating.toFixed(1)}/5
                         </span>
                         <span aria-hidden="true">·</span>
-                        <span className="inline-flex items-center gap-1 tabular-nums">
+                        <span className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 tabular-nums">
                           <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                           {dish.prep_minutes} min prep · {dish.eta_minutes} min ETA
                         </span>
@@ -867,12 +867,12 @@ export function DiscoverView({
                     </div>
 
                     <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#57534E] tabular-nums">
-                      <span className="inline-flex items-center gap-1 font-medium text-[#1C1917]">
+                      <span className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 font-medium text-[#1C1917]">
                         <Star className="h-3 w-3 fill-[#C2410C] text-[#C2410C]" aria-hidden="true" />
-                        {rec.rating.toFixed(1)}
+                        {rec.rating.toFixed(1)}/5
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span>{rec.min_eta_minutes} min</span>
+                      <span className="shrink-0 whitespace-nowrap">{rec.min_eta_minutes} min</span>
                       <span aria-hidden="true">·</span>
                       <span>{formatPriceRange(rec)}</span>
                       <span aria-hidden="true">·</span>
@@ -901,8 +901,8 @@ export function DiscoverView({
                       {allergenInfo.label}
                     </span>
                     {typeof rec.recommendation_score === 'number' && (
-                      <span className="shrink-0 font-semibold text-[#C2410C] tabular-nums">
-                        {Math.round(rec.recommendation_score)}/100 match
+                      <span className="shrink-0 whitespace-nowrap font-semibold text-[#C2410C] tabular-nums">
+                        Match {Math.round(rec.recommendation_score)}%
                       </span>
                     )}
                   </div>
@@ -1004,15 +1004,15 @@ export function DiscoverView({
                     {r.name}
                   </h3>
                   <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#57534E] tabular-nums">
-                    <span className="inline-flex items-center gap-1 font-semibold text-[#1C1917]">
+                    <span className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 font-semibold text-[#1C1917]">
                       <Star
                         className="h-3.5 w-3.5 fill-[#C2410C] text-[#C2410C]"
                         aria-hidden="true"
                       />
-                      {r.rating.toFixed(1)}
+                      {r.rating.toFixed(1)}/5
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span>{r.min_eta_minutes} min</span>
+                    <span className="shrink-0 whitespace-nowrap">{r.min_eta_minutes} min</span>
                     <span aria-hidden="true">·</span>
                     <span>{formatPriceRange(r)}</span>
                     <span aria-hidden="true">·</span>

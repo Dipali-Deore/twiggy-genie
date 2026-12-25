@@ -50,7 +50,7 @@ export function CartDrawer({
         onClick={onClose}
         className="fixed inset-0 bg-[#1C1917]/35 backdrop-blur-[1px]"
       />
-      <aside className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-[#E6E0D5] bg-[#FAF8F4]">
+      <aside className="relative z-10 flex h-full w-full max-w-full flex-col border-l border-[#E6E0D5] bg-[#FAF8F4] sm:max-w-lg">
         <div className="flex items-center justify-between border-b border-[#E6E0D5] px-4 py-4 sm:px-6 sm:py-5">
           <div>
             <h2 id="cart-drawer-title" className="font-display text-xl font-semibold text-[#1C1917]">

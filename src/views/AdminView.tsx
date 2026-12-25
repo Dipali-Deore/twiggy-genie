@@ -24,6 +24,7 @@ type WindowOption = '7' | '30' | '90' | 'all';
 export function AdminView({ token, isAdmin }: AdminViewProps) {
   const [tab, setTab] = useState<'analytics' | 'evaluation'>('analytics');
   const [windowOpt, setWindowOpt] = useState<WindowOption>('30');
+  const [excludeEval, setExcludeEval] = useState(false);
 
   const [analytics, setAnalytics] = useState<AdminAnalyticsReport | null>(null);
   const [loadingAnalytics, setLoadingAnalytics] = useState(false);
@@ -41,9 +42,11 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
     setAnalyticsError(null);
     try {
       const qs = windowOpt === 'all' ? 'all' : windowOpt;
-      const data = await apiFetch<AdminAnalyticsReport>(`/api/admin/analytics?days=${qs}`, {
-        token,
-      });
+      const evalParam = excludeEval ? '&exclude_eval=true' : '';
+      const data = await apiFetch<AdminAnalyticsReport>(
+        `/api/admin/analytics?days=${qs}${evalParam}`,
+        { token }
+      );
       setAnalytics(data);
       setAccessDenied(false);
     } catch (err) {
@@ -57,7 +60,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
     } finally {
       setLoadingAnalytics(false);
     }
-  }, [token, windowOpt]);
+  }, [token, windowOpt, excludeEval]);
 
   const fetchLastEval = useCallback(async () => {
     setLoadingEval(true);
@@ -211,6 +214,15 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                 <option value="90">Last 90 days</option>
                 <option value="all">All time</option>
               </select>
+              <label className="ml-1 inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md border border-[#E6E0D5] bg-white px-3 py-1 text-xs text-[#1C1917]">
+                <input
+                  type="checkbox"
+                  checked={excludeEval}
+                  onChange={(e) => setExcludeEval(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-[#C2410C]"
+                />
+                Customer orders only
+              </label>
               {analytics && (
                 <span className="font-mono text-[11px] uppercase text-[#78716C]">
                   Source: {analytics.data_source === 'postgres' ? 'PostgreSQL' : 'Local store'}
@@ -232,9 +244,18 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
           </div>
 
           {analytics && (
-            <div className="flex items-start gap-2 rounded-md border border-[#E6E0D5] bg-white px-4 py-2.5 text-xs text-[#57534E]">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#15803D]" aria-hidden="true" />
-              <span>{analytics.privacy_note}</span>
+            <div className="flex flex-wrap items-start justify-between gap-2 rounded-md border border-[#E6E0D5] bg-white px-4 py-2.5 text-xs text-[#57534E]">
+              <div className="flex items-start gap-2">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#15803D]" aria-hidden="true" />
+                <span>{analytics.privacy_note}</span>
+              </div>
+              {typeof analytics.eval_orders_count === 'number' && analytics.eval_orders_count > 0 && (
+                <span className="shrink-0 font-mono text-[11px] text-[#92400E]">
+                  {analytics.eval_orders_count} automated EVAL test order
+                  {analytics.eval_orders_count === 1 ? '' : 's'}{' '}
+                  {analytics.exclude_eval_users ? 'excluded' : 'included'}
+                </span>
+              )}
             </div>
           )}
 

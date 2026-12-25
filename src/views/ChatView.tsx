@@ -440,7 +440,7 @@ export function ChatView({
   }
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-4rem)] max-w-5xl flex-col px-4 sm:px-6">
+    <div className="mx-auto flex h-[calc(100dvh-4rem)] max-w-6xl flex-col px-4 sm:px-6 lg:px-8">
       {/* Top context strip */}
       <div className="border-b border-[#E6E0D5] py-3.5 sm:py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">

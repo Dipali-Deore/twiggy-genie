@@ -99,7 +99,10 @@ export function Header({
             <>
               <button
                 type="button"
-                onClick={onOpenCart}
+                onClick={() => {
+                  setMobileOpen(false);
+                  onOpenCart();
+                }}
                 aria-label={`Open bag with ${cartCount} item${cartCount === 1 ? '' : 's'}`}
                 className="flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-[#E6E0D5] bg-white px-3 py-1.5 text-sm font-medium text-[#1C1917] transition-colors hover:border-[#1C1917]"
               >

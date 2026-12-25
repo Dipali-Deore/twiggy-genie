@@ -239,7 +239,7 @@ export function evaluateDishAllergenSafety(
       unknown_allergens: check.unknown_allergens,
       missing_dish_data: check.missing_dish_data,
       source: check.source,
-      note: `Cannot verify status for untracked allergen(s): ${check.unknown_allergens.join(', ')}. Confirm directly with the restaurant.`,
+      note: `Allergen information for this ingredient is not currently tracked in our verified dataset. Please confirm directly with the restaurant. (Untracked: ${check.unknown_allergens.join(', ')})`,
     };
   }
 

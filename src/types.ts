@@ -339,6 +339,7 @@ export interface ChatRestaurantCard {
     spice_level: number;
     veg_type: 'veg' | 'egg' | 'nonveg';
     eta_minutes: number;
+    allergens?: string[];
     allergen_status:
       | 'confirmed_conflict'
       | 'unverified_none_listed'
@@ -378,6 +379,8 @@ export interface DatasetStats {
 export interface AdminAnalyticsReport {
   data_source: 'postgres' | 'json';
   window_days: number | null;
+  exclude_eval_users?: boolean;
+  eval_orders_count?: number;
   generated_at: string;
   summary: {
     total_orders: number;

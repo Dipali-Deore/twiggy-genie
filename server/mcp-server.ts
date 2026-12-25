@@ -86,6 +86,11 @@ const SearchRestaurantsInputSchema = z
       .max(20)
       .optional()
       .describe('Allergens to exclude; automatically merged with the user profile allergens.'),
+    include_allergens: z
+      .array(z.string().trim().min(1).max(40))
+      .max(10)
+      .optional()
+      .describe('Optional exact allergen(s) dishes MUST contain (e.g., for queries like "vegetarian dishes containing peanut"). Still respects saved user exclusions.'),
     total_budget: z
       .number()
       .positive()

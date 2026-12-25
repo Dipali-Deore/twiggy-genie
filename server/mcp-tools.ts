@@ -32,7 +32,11 @@ import {
   getEstimatedDeliveryInfo,
   isOrderCancellable,
 } from './order-lifecycle.ts';
-import { buildRecommendations } from './recommendations.ts';
+import {
+  UNTRACKED_ALLERGEN_MESSAGE,
+  buildRecommendations,
+  dedupeIdenticalDishes,
+} from './recommendations.ts';
 import type {
   BudgetAlternative,
   Cart,
@@ -114,6 +118,12 @@ export const MCP_TOOL_DEFINITIONS: McpToolDefinition[] = [
           type: 'array',
           items: { type: 'string' },
           description: 'Allergens to exclude; automatically merged with the user profile allergens.',
+        },
+        include_allergens: {
+          type: 'array',
+          items: { type: 'string' },
+          description:
+            'Optional exact allergen(s) dishes MUST contain (e.g., "vegetarian dishes containing peanut"). Still enforces saved profile exclusions and budget.',
         },
         total_budget: {
           type: 'number',
@@ -919,6 +929,9 @@ export async function toolSearchRestaurants(
       exclude_allergens: Array.isArray(args.exclude_allergens)
         ? args.exclude_allergens.map(String)
         : undefined,
+      include_allergens: Array.isArray(args.include_allergens)
+        ? args.include_allergens.map(String)
+        : undefined,
       spice_level: typeof args.spice_level === 'number' ? args.spice_level : undefined,
       min_spice: typeof args.min_spice === 'number' ? args.min_spice : undefined,
       max_spice: typeof args.max_spice === 'number' ? args.max_spice : undefined,
@@ -940,9 +953,14 @@ export async function toolSearchRestaurants(
       open_only: c.open_only,
       diet_enforced: c.diet,
       allergens_excluded: c.excluded_allergens,
-      unknown_allergens: c.unknown_allergens,
+      allergens_included: c.include_allergens,
+      unknown_allergens: Array.from(
+        new Set([...c.unknown_allergens, ...c.unknown_included_allergens])
+      ),
       max_price: c.max_dish_price,
       total_budget: c.total_budget,
+      total_budget_source: c.total_budget_source,
+      budget_scope: c.budget_scope,
       spice_target: c.spice_target,
       max_eta_minutes: c.max_eta_minutes,
     },
@@ -1034,7 +1052,7 @@ export async function toolGetMenu(userId: string, args: Record<string, unknown>)
     }
     if (!unknownOk) {
       rejectionReasons.push(
-        `Cannot verify safety for untracked allergen(s): ${allergenEval.unknown_allergens.join(', ')}. Confirm directly with the restaurant.`
+        `${UNTRACKED_ALLERGEN_MESSAGE} (Untracked: ${allergenEval.unknown_allergens.join(', ')})`
       );
     }
     if (!dataOk) {
@@ -1075,12 +1093,13 @@ export async function toolGetMenu(userId: string, args: Record<string, unknown>)
     });
   }
 
-  dishes.sort((a, b) => Number(b.safe_to_order) - Number(a.safe_to_order) || b.rating - a.rating);
+  const { unique: dedupedDishes, hiddenDuplicates } = dedupeIdenticalDishes(dishes);
+  dedupedDishes.sort((a, b) => Number(b.safe_to_order) - Number(a.safe_to_order) || b.rating - a.rating);
 
   const excludesEggMenu = blockedAllergens.includes('egg');
   const allergenVerificationWarning =
     unknownAllergens.length > 0
-      ? `Cannot verify status for untracked allergen(s): ${unknownAllergens.join(', ')}. Menu data only tracks dairy, gluten, soy, peanut, tree_nut, egg, and shellfish. Confirm directly with the restaurant.`
+      ? `${UNTRACKED_ALLERGEN_MESSAGE} (Untracked: ${unknownAllergens.join(', ')}. Menu data only tracks dairy, gluten, soy, peanut, tree_nut, egg, and shellfish.)`
       : missingAllergenDataCount > 0
         ? excludesEggMenu
           ? `Egg status unverified — ${missingAllergenDataCount} dish(es) have missing or incomplete allergen data and are blocked from ordering until verified with the restaurant.`
@@ -1100,7 +1119,8 @@ export async function toolGetMenu(userId: string, args: Record<string, unknown>)
     diet_enforced: effectiveDiet,
     allergens_excluded: blockedAllergens,
     total_menu_items: allDishes.length,
-    returned_items: dishes.length,
+    returned_items: dedupedDishes.length,
+    hidden_duplicate_rows: hiddenDuplicates,
     filtered_out_diet: filteredOutDiet,
     filtered_out_allergen: filteredOutAllergen,
     unverified_none_listed_count: unverifiedNoneListedCount,
@@ -1109,7 +1129,7 @@ export async function toolGetMenu(userId: string, args: Record<string, unknown>)
     kitchen_allergens_present: crossContact.allergens_present_in_kitchen,
     cross_contact_warning: crossContact.warning,
     allergen_verification_warning: allergenVerificationWarning,
-    dishes,
+    dishes: dedupedDishes,
   };
 }
 

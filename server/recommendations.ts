@@ -37,12 +37,15 @@ export interface ParsedConstraints {
   diet_source: 'request' | 'profile' | 'merged_stricter';
   excluded_allergens: string[];
   requested_allergens: string[];
+  include_allergens: string[];
   unknown_allergens: string[];
+  unknown_included_allergens: string[];
   cuisine: string | null;
   query: string | null;
   max_dish_price: number | null;
   total_budget: number | null;
   total_budget_source: 'request' | 'profile' | null;
+  budget_scope: 'total' | 'dish_price' | 'both' | null;
   spice_target: number | null;
   min_spice: number | null;
   max_spice: number | null;
@@ -274,9 +277,11 @@ function extractExplicitAllergenExclusions(text: string): string[] {
 function extractDishPriceAndBudget(text: string): {
   maxDishPrice: number | null;
   totalBudget: number | null;
+  isGenericBudget: boolean;
 } {
   let maxDishPrice: number | null = null;
   let totalBudget: number | null = null;
+  let isGenericBudget = false;
 
   const totalMatch =
     text.match(
@@ -306,12 +311,103 @@ function extractDishPriceAndBudget(text: string): {
       /\b(?:under|below|within|less\s+than|up\s*to|cheaper\s+than|max(?:imum)?|<=)\s*(?:₹|rs\.?|inr)?\s*(\d[\d,]*)\s*(?:rupees?|rs\.?|inr|bucks)?(?!\s*(?:min|mins|minute|minutes|hr|hrs|hour|hours|km|star|stars|rating|spice|level|qty|people|persons))\b/i
     );
     if (generic) {
-      maxDishPrice = parseNumber(generic[1]);
+      const val = parseNumber(generic[1]);
+      maxDishPrice = val;
+      const isDishOnlyPhrase = /\b(?:dishes?|items?|per\s+dish|per\s+item|each)\b/i.test(text);
+      if (!isDishOnlyPhrase) {
+        totalBudget = val;
+        isGenericBudget = val !== null;
+      }
     }
   }
 
-  return { maxDishPrice, totalBudget };
+  return { maxDishPrice, totalBudget, isGenericBudget };
 }
+
+const ALLERGEN_INCLUDE_PATTERNS: Array<{ allergen: string; regex: RegExp }> = [
+  {
+    allergen: 'peanut',
+    regex: /\b(?:containing|contains|with|having|has|includes?|including)\s+(?:any\s+)?(peanuts?|groundnuts?|singdana)\b/i,
+  },
+  {
+    allergen: 'egg',
+    regex: /\b(?:containing|contains|with|having|has|includes?|including)\s+(?:any\s+)?(eggs?|anda)\b/i,
+  },
+  {
+    allergen: 'dairy',
+    regex: /\b(?:containing|contains|with|having|has|includes?|including)\s+(?:any\s+)?(dairy|milk|lactose)\b/i,
+  },
+  {
+    allergen: 'gluten',
+    regex: /\b(?:containing|contains|with|having|has|includes?|including)\s+(?:any\s+)?(gluten|wheat)\b/i,
+  },
+  {
+    allergen: 'soy',
+    regex: /\b(?:containing|contains|with|having|has|includes?|including)\s+(?:any\s+)?(soy|soya|soybean)\b/i,
+  },
+  {
+    allergen: 'tree_nut',
+    regex: /\b(?:containing|contains|with|having|has|includes?|including)\s+(?:any\s+)?(tree\s*nuts?|nuts?|cashews?|almonds?|walnuts?|pistachios?)\b/i,
+  },
+  {
+    allergen: 'shellfish',
+    regex: /\b(?:containing|contains|with|having|has|includes?|including)\s+(?:any\s+)?(shellfish|prawns?|shrimp|crab|lobster)\b/i,
+  },
+  {
+    allergen: 'sesame',
+    regex: /\b(?:containing|contains|with|having|has|includes?|including|no|without|avoid|exclude|excluding|allergic\s+to)\s+(?:any\s+)?(sesame|til)\b/i,
+  },
+];
+
+function extractExplicitAllergenInclusions(text: string): { known: string[]; unknown: string[] } {
+  // Remove explicit exclusion phrases first so "without peanut" is never misread as "with peanut"
+  const scrubbed = ALLERGEN_EXCLUSION_PATTERNS.reduce((acc, p) => acc.replace(p.regex, ' '), text);
+  const known = new Set<string>();
+  const unknown = new Set<string>();
+  for (const rule of ALLERGEN_INCLUDE_PATTERNS) {
+    if (rule.regex.test(scrubbed)) {
+      if (KNOWN_ALLERGENS.has(rule.allergen)) {
+        known.add(rule.allergen);
+      } else {
+        unknown.add(rule.allergen);
+      }
+    }
+  }
+  return { known: Array.from(known), unknown: Array.from(unknown) };
+}
+
+/**
+ * Non-destructively collapses strictly identical duplicate dish rows for display
+ * (same restaurant, normalized name, price, veg_type, spice_level, and sorted allergens)
+ * while preserving legitimate variants like "(Large)", "(Special)", or different prices/allergens.
+ */
+export function dedupeIdenticalDishes<T extends Pick<Dish, 'restaurant_id' | 'name' | 'price' | 'veg_type' | 'spice_level' | 'allergens' | 'rating' | 'id'>>(
+  dishes: T[]
+): { unique: T[]; hiddenDuplicates: number } {
+  const seen = new Map<string, T>();
+  let hiddenDuplicates = 0;
+  for (const d of dishes) {
+    const normName = d.name.trim().toLowerCase().replace(/\s+/g, ' ');
+    const sortedAllergens = Array.isArray(d.allergens)
+      ? [...d.allergens].map(normalizeAllergen).sort().join(',')
+      : 'MISSING';
+    const key = `${d.restaurant_id}::${normName}::${d.price}::${d.veg_type}::${d.spice_level}::${sortedAllergens}`;
+    const existing = seen.get(key);
+    if (!existing) {
+      seen.set(key, d);
+    } else {
+      hiddenDuplicates++;
+      // Keep the higher-rated record (or lexicographically first ID on tie) for deterministic output
+      if (d.rating > existing.rating || (d.rating === existing.rating && d.id < existing.id)) {
+        seen.set(key, d);
+      }
+    }
+  }
+  return { unique: Array.from(seen.values()), hiddenDuplicates };
+}
+
+export const UNTRACKED_ALLERGEN_MESSAGE =
+  'Allergen information for this ingredient is not currently tracked in our verified dataset. Please confirm directly with the restaurant.';
 
 function extractSpicePreference(text: string): {
   target: number | null;
@@ -377,6 +473,7 @@ export interface RecommendationQueryArgs {
   query?: string;
   diet?: string;
   exclude_allergens?: string[];
+  include_allergens?: string[];
   max_price?: number;
   total_budget?: number;
   max_price_band?: number;
@@ -464,11 +561,35 @@ export function parseRecommendationConstraints(
   const excludedAllergens = Array.from(new Set([...savedAllergens, ...requestedAllergens]));
   const unknownAllergens = getUnknownAllergens(excludedAllergens);
 
+  // Explicit allergen inclusions (e.g., "vegetarian dishes containing peanut")
+  const argIncludeAllergens = Array.isArray(args.include_allergens)
+    ? args.include_allergens.map(normalizeAllergen).filter(Boolean)
+    : [];
+  const textInclusions = rawText
+    ? extractExplicitAllergenInclusions(rawText)
+    : { known: [], unknown: [] };
+  const rawIncludedAllergens = Array.from(
+    new Set([...argIncludeAllergens, ...textInclusions.known, ...textInclusions.unknown])
+  );
+  // Treat untracked sesame inclusion/exclusion cleanly without matching unrelated items
+  const unknownIncludedAllergens = getUnknownAllergens(rawIncludedAllergens);
+  const includeAllergens = rawIncludedAllergens.filter((a) => KNOWN_ALLERGENS.has(a));
+
+  if (unknownAllergens.length > 0 || unknownIncludedAllergens.length > 0) {
+    const untracked = Array.from(new Set([...unknownAllergens, ...unknownIncludedAllergens]));
+    conflicts.push({
+      type: 'allergen_conflict',
+      severity: 'warning',
+      message: `${UNTRACKED_ALLERGEN_MESSAGE} (Untracked: ${untracked.join(', ')})`,
+      requested: untracked.join(', '),
+    });
+  }
+
   // Detect if prompt asks for a dish/ingredient that collides with an excluded allergen
   const exclusionProbeText = rawText
     ? ALLERGEN_EXCLUSION_PATTERNS.reduce((acc, p) => acc.replace(p.regex, ' '), rawText)
     : '';
-  const queryProbe = `${exclusionProbeText} ${typeof args.query === 'string' ? args.query : ''}`.trim();
+  const queryProbe = `${exclusionProbeText} ${typeof args.query === 'string' ? args.query : ''} ${includeAllergens.join(' ')}`.trim();
   if (queryProbe && excludedAllergens.length > 0) {
     for (const m of ALLERGEN_MENTION_PATTERNS) {
       if (excludedAllergens.includes(m.allergen) && m.regex.test(queryProbe)) {
@@ -500,10 +621,10 @@ export function parseRecommendationConstraints(
       ? args.query.trim().toLowerCase()
       : null;
 
-  // 6. Dish price limit & total budget
+  // 6. Dish price limit & total budget (explicit request budget ALWAYS overrides saved profile budget)
   const parsedMoney = rawText
     ? extractDishPriceAndBudget(rawText)
-    : { maxDishPrice: null, totalBudget: null };
+    : { maxDishPrice: null, totalBudget: null, isGenericBudget: false };
   const maxDishPrice =
     typeof args.max_price === 'number' && Number.isFinite(args.max_price) && args.max_price > 0
       ? args.max_price
@@ -525,6 +646,15 @@ export function parseRecommendationConstraints(
     totalBudget = profile.budget;
     totalBudgetSource = 'profile';
   }
+
+  const budgetScope: 'total' | 'dish_price' | 'both' | null =
+    maxDishPrice !== null && totalBudget !== null
+      ? 'both'
+      : totalBudget !== null
+        ? 'total'
+        : maxDishPrice !== null
+          ? 'dish_price'
+          : null;
 
   if (totalBudget !== null && totalBudget < 60) {
     conflicts.push({
@@ -621,12 +751,15 @@ export function parseRecommendationConstraints(
     diet_source: dietSource,
     excluded_allergens: excludedAllergens,
     requested_allergens: requestedAllergens,
+    include_allergens: includeAllergens,
     unknown_allergens: unknownAllergens,
+    unknown_included_allergens: unknownIncludedAllergens,
     cuisine,
     query,
     max_dish_price: maxDishPrice,
     total_budget: totalBudget,
     total_budget_source: totalBudgetSource,
+    budget_scope: budgetScope,
     spice_target: spiceTarget,
     min_spice: minSpice,
     max_spice: maxSpice,
@@ -927,6 +1060,20 @@ export function buildRecommendations(params: {
         continue;
       }
 
+      // Exact included allergen filter (e.g., "vegetarian dishes containing peanut")
+      if (constraints.unknown_included_allergens.length > 0) {
+        continue;
+      }
+      if (constraints.include_allergens.length > 0) {
+        const dishAllergens = Array.isArray(d.allergens)
+          ? d.allergens.map(normalizeAllergen)
+          : [];
+        const hasAllIncluded = constraints.include_allergens.every((req) =>
+          dishAllergens.includes(req)
+        );
+        if (!hasAllIncluded) continue;
+      }
+
       // Hard dish price cap
       if (constraints.max_dish_price !== null && d.price > constraints.max_dish_price) continue;
 
@@ -1025,7 +1172,8 @@ export function buildRecommendations(params: {
     scoredDishes.sort(
       (a, b) => b.score - a.score || b.rating - a.rating || a.eta_minutes - b.eta_minutes
     );
-    const topDish = scoredDishes[0];
+    const { unique: dedupedScoredDishes } = dedupeIdenticalDishes(scoredDishes);
+    const topDish = dedupedScoredDishes[0];
 
     const matchedPrices = scoredDishes.map((d) => d.price);
     const allPrices = allDishes.map((d) => d.price);
@@ -1059,8 +1207,8 @@ export function buildRecommendations(params: {
 
     const excludesEgg = constraints.excluded_allergens.includes('egg');
     const unverifiedDisclaimer =
-      constraints.unknown_allergens.length > 0
-        ? `Cannot verify untracked allergen(s): ${constraints.unknown_allergens.join(', ')}. Confirm directly with the restaurant.`
+      constraints.unknown_allergens.length > 0 || constraints.unknown_included_allergens.length > 0
+        ? UNTRACKED_ALLERGEN_MESSAGE
         : constraints.excluded_allergens.length > 0
           ? excludesEgg
             ? unverifiedNoneListedCount > 0
@@ -1126,14 +1274,17 @@ export function buildRecommendations(params: {
 
   const excludesEgg = constraints.excluded_allergens.includes('egg');
   const anyUnverified = recommendations.some((r) => r.unverified_dish_count > 0);
-  const allergenVerificationWarning =
-    constraints.unknown_allergens.length > 0
-      ? `Cannot verify allergen status for untracked allergen(s): ${constraints.unknown_allergens.join(', ')}. Menu data only tracks ${Array.from(KNOWN_ALLERGENS).join(', ')}. Confirm directly with the restaurant.`
-      : constraints.excluded_allergens.length > 0
-        ? excludesEgg
-          ? `${anyUnverified ? 'Egg status unverified on dishes with no listed allergens. ' : 'No egg listed, but unverified. '}Menu data only tracks declared ${Array.from(KNOWN_ALLERGENS).join(', ')} labels — absence of a listing does not verify absence of egg or kitchen cross-contact risk. Confirm directly with the restaurant.`
-          : `Menu data only tracks declared ${Array.from(KNOWN_ALLERGENS).join(', ')} labels. Absence of a listed allergen does not verify absence of ${constraints.excluded_allergens.join(', ')}, and cross-contact risk cannot be verified from menu data alone — confirm directly with the restaurant.`
-        : null;
+  const hasUntracked =
+    constraints.unknown_allergens.length > 0 || constraints.unknown_included_allergens.length > 0;
+  const allergenVerificationWarning = hasUntracked
+    ? `${UNTRACKED_ALLERGEN_MESSAGE} (Untracked: ${Array.from(
+        new Set([...constraints.unknown_allergens, ...constraints.unknown_included_allergens])
+      ).join(', ')}. Tracked allergens: ${Array.from(KNOWN_ALLERGENS).join(', ')}.)`
+    : constraints.excluded_allergens.length > 0
+      ? excludesEgg
+        ? `${anyUnverified ? 'Egg status unverified on dishes with no listed allergens. ' : 'No egg listed, but unverified. '}Menu data only tracks declared ${Array.from(KNOWN_ALLERGENS).join(', ')} labels — absence of a listing does not verify absence of egg or kitchen cross-contact risk. Confirm directly with the restaurant.`
+        : `Menu data only tracks declared ${Array.from(KNOWN_ALLERGENS).join(', ')} labels. Absence of a listed allergen does not verify absence of ${constraints.excluded_allergens.join(', ')}, and cross-contact risk cannot be verified from menu data alone — confirm directly with the restaurant.`
+      : null;
 
   const summaryNote =
     recommendations.length === 0
