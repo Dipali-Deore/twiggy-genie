@@ -144,7 +144,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
     : [];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+    <div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E6E0D5] pb-6">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C2410C]">
@@ -282,33 +282,33 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
               {/* KPI Strip */}
               <section
                 aria-label="Key order and revenue metrics"
-                className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5"
+                className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5"
               >
-                <div className="tg-card p-4">
+                <div className="tg-card min-w-0 p-4">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-[#78716C]">
                     Total orders
                   </p>
-                  <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-[#1C1917]">
+                  <p className="mt-2 font-display text-2xl font-semibold tabular-nums text-[#1C1917] xl:text-3xl">
                     {analytics.summary.total_orders}
                   </p>
                   <p className="mt-1 text-xs text-[#57534E] tabular-nums">
                     {analytics.summary.active_orders} active
                   </p>
                 </div>
-                <div className="tg-card p-4">
+                <div className="tg-card min-w-0 p-4">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-[#78716C]">
                     Completed
                   </p>
-                  <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-[#15803D]">
+                  <p className="mt-2 font-display text-2xl font-semibold tabular-nums text-[#15803D] xl:text-3xl">
                     {analytics.summary.completed_orders}
                   </p>
                   <p className="mt-1 text-xs text-[#57534E]">Delivered orders</p>
                 </div>
-                <div className="tg-card p-4">
+                <div className="tg-card min-w-0 p-4">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-[#78716C]">
                     Cancelled
                   </p>
-                  <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-[#B91C1C]">
+                  <p className="mt-2 font-display text-2xl font-semibold tabular-nums text-[#B91C1C] xl:text-3xl">
                     {analytics.summary.cancelled_orders}
                   </p>
                   <p className="mt-1 text-xs text-[#57534E] tabular-nums">
@@ -317,22 +317,22 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                       : '—'}
                   </p>
                 </div>
-                <div className="tg-card p-4">
+                <div className="tg-card min-w-0 p-4">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-[#78716C]">
                     Avg order value
                   </p>
-                  <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-[#1C1917]">
+                  <p className="mt-2 break-words font-display text-2xl font-semibold tabular-nums text-[#1C1917] xl:text-3xl">
                     {analytics.summary.average_order_value !== null
                       ? formatINR(analytics.summary.average_order_value)
                       : '—'}
                   </p>
                   <p className="mt-1 text-xs text-[#57534E]">Non-cancelled</p>
                 </div>
-                <div className="tg-card p-4">
+                <div className="tg-card min-w-0 p-4 col-span-2 sm:col-span-1">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-[#78716C]">
                     Completed revenue
                   </p>
-                  <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-[#C2410C]">
+                  <p className="mt-2 break-words font-display text-2xl font-semibold tabular-nums text-[#C2410C] xl:text-3xl">
                     {formatINR(analytics.summary.completed_revenue)}
                   </p>
                   <p className="mt-1 text-xs text-[#57534E] tabular-nums">
@@ -356,7 +356,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                   <div className="grid gap-6 lg:grid-cols-12">
                     <section
                       aria-labelledby="trends-heading"
-                      className="tg-card p-5 lg:col-span-7"
+                      className="tg-card min-w-0 p-4 sm:p-5 lg:col-span-7"
                     >
                       <h2
                         id="trends-heading"
@@ -374,7 +374,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                             Math.round((pt.total_orders / maxTrendOrders) * 100)
                           );
                           return (
-                            <div key={pt.date} className="grid grid-cols-[90px_1fr_auto] items-center gap-3 text-xs">
+                            <div key={pt.date} className="grid grid-cols-[78px_minmax(0,1fr)_auto] items-center gap-2 text-xs sm:grid-cols-[90px_minmax(0,1fr)_auto] sm:gap-3">
                               <span className="font-mono text-[11px] text-[#57534E]">
                                 {pt.date}
                               </span>
@@ -385,9 +385,9 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                                   aria-label={`${pt.total_orders} orders on ${pt.date}`}
                                 />
                               </div>
-                              <span className="whitespace-nowrap tabular-nums text-[#1C1917]">
+                              <span className="text-right tabular-nums text-[#1C1917]">
                                 <strong>{pt.total_orders}</strong>
-                                <span className="ml-1.5 text-[11px] text-[#78716C]">
+                                <span className="ml-1.5 hidden text-[11px] text-[#78716C] sm:inline">
                                   ({pt.completed_orders} done · {pt.cancelled_orders} cx)
                                 </span>
                               </span>
@@ -399,7 +399,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
 
                     <section
                       aria-labelledby="cuisines-heading"
-                      className="tg-card p-5 lg:col-span-5"
+                      className="tg-card min-w-0 p-4 sm:p-5 lg:col-span-5"
                     >
                       <h2
                         id="cuisines-heading"
@@ -438,7 +438,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
 
                   {/* Popular Dishes & Restaurants */}
                   <div className="grid gap-6 lg:grid-cols-2">
-                    <section aria-labelledby="popular-dishes-heading" className="tg-card p-5">
+                    <section aria-labelledby="popular-dishes-heading" className="tg-card min-w-0 p-4 sm:p-5">
                       <h2
                         id="popular-dishes-heading"
                         className="font-display text-xl font-semibold text-[#1C1917]"
@@ -448,7 +448,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                       {analytics.popular_dishes.length === 0 ? (
                         <p className="mt-4 text-xs text-[#78716C]">No dish orders yet.</p>
                       ) : (
-                        <div className="mt-4 overflow-x-auto">
+                        <div className="mt-4 max-w-full overflow-x-auto">
                           <table className="w-full border-collapse text-left text-xs">
                             <thead className="border-b border-[#E6E0D5] text-[#78716C]">
                               <tr>
@@ -478,7 +478,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                       )}
                     </section>
 
-                    <section aria-labelledby="popular-rest-heading" className="tg-card p-5">
+                    <section aria-labelledby="popular-rest-heading" className="tg-card min-w-0 p-4 sm:p-5">
                       <h2
                         id="popular-rest-heading"
                         className="font-display text-xl font-semibold text-[#1C1917]"
@@ -488,7 +488,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                       {analytics.popular_restaurants.length === 0 ? (
                         <p className="mt-4 text-xs text-[#78716C]">No restaurant orders yet.</p>
                       ) : (
-                        <div className="mt-4 overflow-x-auto">
+                        <div className="mt-4 max-w-full overflow-x-auto">
                           <table className="w-full border-collapse text-left text-xs">
                             <thead className="border-b border-[#E6E0D5] text-[#78716C]">
                               <tr>
@@ -598,9 +598,9 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
               {/* Summary Metrics */}
               <section
                 aria-label="Evaluation summary metrics"
-                className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6"
+                className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6"
               >
-                <div className="tg-card p-4">
+                <div className="tg-card min-w-0 p-4">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-[#78716C]">
                     Passed / Total
                   </p>
@@ -611,7 +611,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                     {evalReport.failed_cases} failed
                   </p>
                 </div>
-                <div className="tg-card p-4">
+                <div className="tg-card min-w-0 p-4">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-[#78716C]">
                     Relevance
                   </p>
@@ -620,7 +620,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                   </p>
                   <p className="mt-1 text-xs text-[#57534E]">Search &amp; ranking</p>
                 </div>
-                <div className="tg-card p-4">
+                <div className="tg-card min-w-0 p-4">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-[#78716C]">
                     Constraint violations
                   </p>
@@ -635,7 +635,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                   </p>
                   <p className="mt-1 text-xs text-[#57534E]">Diet &amp; allergens</p>
                 </div>
-                <div className="tg-card p-4">
+                <div className="tg-card min-w-0 p-4">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-[#78716C]">
                     Budget accuracy
                   </p>
@@ -644,7 +644,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                   </p>
                   <p className="mt-1 text-xs text-[#57534E]">Fees, GST &amp; cap</p>
                 </div>
-                <div className="tg-card p-4">
+                <div className="tg-card min-w-0 p-4">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-[#78716C]">
                     Tool-call accuracy
                   </p>
@@ -653,7 +653,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                   </p>
                   <p className="mt-1 text-xs text-[#57534E]">MCP routing</p>
                 </div>
-                <div className="tg-card p-4">
+                <div className="tg-card min-w-0 p-4">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-[#78716C]">
                     Safety regression
                   </p>
@@ -711,8 +711,8 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
               </section>
 
               {/* Case-by-case table */}
-              <section aria-labelledby="eval-cases-heading" className="tg-card overflow-hidden">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6E0D5] px-5 py-3.5">
+              <section aria-labelledby="eval-cases-heading" className="tg-card min-w-0 overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6E0D5] px-4 py-3.5 sm:px-5">
                   <h2
                     id="eval-cases-heading"
                     className="font-display text-lg font-semibold text-[#1C1917]"
@@ -729,7 +729,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                     </button>
                   )}
                 </div>
-                <div className="overflow-x-auto">
+                <div className="max-w-full overflow-x-auto">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead className="bg-[#FAF8F4] text-[#78716C]">
                       <tr>

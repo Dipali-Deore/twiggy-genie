@@ -107,7 +107,7 @@ export function ChatView({
     tone: 'review' | 'error' | 'info';
   } | null>(null);
   const [voiceUsedForDraft, setVoiceUsedForDraft] = useState(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const activeAbortRef = useRef<AbortController | null>(null);
   const voiceSessionRef = useRef<VoiceSessionController | null>(null);
@@ -151,7 +151,9 @@ export function ChatView({
   }, [initialPrompt, token]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = scrollAreaRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
   }, [messages, liveTrace, liveRestaurants, livePreview, streaming]);
 
   useEffect(() => {
@@ -440,7 +442,7 @@ export function ChatView({
   }
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-4rem)] max-w-6xl flex-col px-4 sm:px-6 lg:px-8">
+    <div className="mx-auto flex h-[calc(100dvh-4rem)] w-full min-w-0 max-w-7xl flex-col px-4 sm:px-6 lg:px-8">
       {/* Top context strip */}
       <div className="border-b border-[#E6E0D5] py-3.5 sm:py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -484,7 +486,8 @@ export function ChatView({
 
       {/* Messages scroll area */}
       <div
-        className="flex-1 overflow-y-auto py-5 sm:py-6"
+        ref={scrollAreaRef}
+        className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto py-5 sm:py-6"
         role="log"
         aria-live="polite"
         aria-label="Genie conversation messages"
@@ -523,17 +526,17 @@ export function ChatView({
           {messages.map((msg) => (
             <div
               key={msg.id}
-              className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+              className={`flex min-w-0 ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
             >
               <div
-                className={`max-w-3xl ${
+                className={`min-w-0 ${
                   msg.role === 'user'
-                    ? 'rounded-md bg-[#1C1917] px-4 py-3 text-sm text-white'
-                    : 'w-full space-y-3'
+                    ? 'max-w-[90%] break-words rounded-md bg-[#1C1917] px-4 py-3 text-sm text-white sm:max-w-3xl'
+                    : 'w-full max-w-5xl space-y-3'
                 }`}
               >
                 {msg.role === 'user' ? (
-                  <p className="whitespace-pre-wrap leading-relaxed">{msg.text}</p>
+                  <p className="whitespace-pre-wrap break-words leading-relaxed">{msg.text}</p>
                 ) : (
                   <>
                     {/* Collapsible MCP Tool Trace */}
@@ -591,7 +594,7 @@ export function ChatView({
                     )}
 
                     {/* Assistant Response (Markdown) */}
-                    <div className="rounded-md border border-[#E6E0D5] bg-white px-5 py-4">
+                    <div className="min-w-0 overflow-hidden rounded-md border border-[#E6E0D5] bg-white px-4 py-3.5 sm:px-5 sm:py-4">
                       <ChatMarkdown text={msg.text} />
                     </div>
 
@@ -645,7 +648,7 @@ export function ChatView({
 
           {/* Live AI processing indicator */}
           {streaming && (
-            <div className="max-w-3xl space-y-3" role="status" aria-live="polite">
+            <div className="w-full min-w-0 max-w-5xl space-y-3" role="status" aria-live="polite">
               <div className="rounded-md border border-[#E6E0D5] bg-[#F2EFE9]/80 px-4 py-3 text-xs">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2 font-medium text-[#1C1917]">
@@ -751,7 +754,6 @@ export function ChatView({
               )}
             </div>
           )}
-          <div ref={bottomRef} />
         </div>
       </div>
 
@@ -830,7 +832,7 @@ export function ChatView({
         <label htmlFor="genie-chat-input" className="sr-only">
           Ask Genie what you would like to eat
         </label>
-        <div className="flex items-center gap-1.5 rounded-md border border-[#E6E0D5] bg-white p-1.5 focus-within:border-[#1C1917] sm:gap-2">
+        <div className="flex w-full min-w-0 items-center gap-1.5 rounded-md border border-[#E6E0D5] bg-white p-1.5 focus-within:border-[#1C1917] sm:gap-2">
           <input
             ref={inputRef}
             id="genie-chat-input"
@@ -850,7 +852,7 @@ export function ChatView({
             }
             disabled={streaming}
             aria-describedby="voice-privacy-hint"
-            className="min-h-[40px] flex-1 bg-transparent px-3 py-2 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:outline-none"
+            className="min-h-[40px] min-w-0 flex-1 bg-transparent px-2.5 py-2 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:outline-none sm:px-3"
           />
           <button
             type="button"

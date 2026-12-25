@@ -50,14 +50,14 @@ export function CartDrawer({
         onClick={onClose}
         className="fixed inset-0 bg-[#1C1917]/35 backdrop-blur-[1px]"
       />
-      <aside className="relative z-10 flex h-full w-full max-w-full flex-col border-l border-[#E6E0D5] bg-[#FAF8F4] sm:max-w-lg">
-        <div className="flex items-center justify-between border-b border-[#E6E0D5] px-4 py-4 sm:px-6 sm:py-5">
-          <div>
+      <aside className="relative z-10 flex h-full w-full min-w-0 max-w-full flex-col overflow-x-hidden border-l border-[#E6E0D5] bg-[#FAF8F4] sm:max-w-lg">
+        <div className="flex items-center justify-between gap-3 border-b border-[#E6E0D5] px-4 py-4 sm:px-6 sm:py-5">
+          <div className="min-w-0">
             <h2 id="cart-drawer-title" className="font-display text-xl font-semibold text-[#1C1917]">
               Your Bag
             </h2>
             {cart?.restaurant && (
-              <p className="mt-0.5 text-xs text-[#57534E]">
+              <p className="mt-0.5 truncate text-xs text-[#57534E]">
                 {cart.restaurant.name} · {cart.restaurant.city}
               </p>
             )}
@@ -65,14 +65,14 @@ export function CartDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-md border border-[#E6E0D5] bg-white text-[#1C1917] hover:border-[#1C1917]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#E6E0D5] bg-white text-[#1C1917] hover:border-[#1C1917]"
             aria-label="Close bag"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
+        <div className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
           {!hasItems ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <p className="font-display text-lg text-[#1C1917]">Your bag is empty</p>
@@ -148,8 +148,8 @@ export function CartDrawer({
               {/* Items */}
               <div className="divide-y divide-[#E6E0D5]">
                 {cart?.items.map((item) => (
-                  <div key={item.dish_id} className="flex items-start justify-between gap-4 py-4">
-                    <div className="min-w-0 flex-1">
+                  <div key={item.dish_id} className="flex items-start justify-between gap-3 py-4 sm:gap-4">
+                    <div className="min-w-0 flex-1 break-words">
                       <p className="text-sm font-semibold text-[#1C1917]">{item.name}</p>
                       <p className="mt-0.5 text-xs text-[#57534E]">
                         <span className={item.veg_type === 'veg' ? 'text-[#15803D]' : 'text-[#C2410C]'}>
@@ -210,7 +210,7 @@ export function CartDrawer({
                         );
                       })()}
                     </div>
-                    <div className="flex flex-col items-end gap-2">
+                    <div className="flex shrink-0 flex-col items-end gap-2">
                       <p className="text-sm font-semibold tabular-nums text-[#1C1917]">
                         {formatINR(item.line_total)}
                       </p>

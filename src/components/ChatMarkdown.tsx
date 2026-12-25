@@ -38,7 +38,7 @@ function renderInline(input: string, keyPrefix: string): ReactNode[] {
       nodes.push(
         <code
           key={key}
-          className="rounded bg-[#F2EFE9] px-1.5 py-0.5 font-mono text-[12px] text-[#1C1917]"
+          className="break-words rounded bg-[#F2EFE9] px-1.5 py-0.5 font-mono text-[12px] text-[#1C1917]"
         >
           {token.slice(1, -1)}
         </code>
@@ -137,7 +137,7 @@ export function ChatMarkdown({ text }: ChatMarkdownProps) {
       blocks.push(
         <pre
           key={`code-${i}`}
-          className="overflow-x-auto rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-3 py-2.5 font-mono text-xs leading-relaxed text-[#1C1917]"
+          className="max-w-full min-w-0 overflow-x-auto rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-3 py-2.5 font-mono text-xs leading-relaxed text-[#1C1917]"
         >
           <code>{codeLines.join('\n')}</code>
         </pre>
@@ -182,7 +182,7 @@ export function ChatMarkdown({ text }: ChatMarkdownProps) {
         i++;
       }
       blocks.push(
-        <div key={`tbl-${i}`} className="overflow-x-auto rounded-md border border-[#E6E0D5]">
+        <div key={`tbl-${i}`} className="max-w-full min-w-0 overflow-x-auto rounded-md border border-[#E6E0D5]">
           <table className="w-full border-collapse text-left text-xs">
             <thead className="bg-[#FAF8F4] text-[#57534E]">
               <tr>
@@ -305,5 +305,5 @@ export function ChatMarkdown({ text }: ChatMarkdownProps) {
     );
   }
 
-  return <div className="space-y-2.5">{blocks}</div>;
+  return <div className="min-w-0 max-w-full space-y-2.5 break-words">{blocks}</div>;
 }

@@ -207,6 +207,22 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [pendingReplaceCart]);
 
+  // Lock background scroll cleanly while cart drawer or modal is open.
+  // Root html uses scrollbar-gutter: stable, so hiding body overflow never shifts layout horizontally.
+  useEffect(() => {
+    if (!cartOpen && !pendingReplaceCart) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [cartOpen, pendingReplaceCart]);
+
+  // Reset viewport to top-left when switching views to avoid stranded scroll positions
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [route]);
+
   const makeMutationKey = (prefix: string) =>
     `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
@@ -404,7 +420,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF8F4] text-[#1C1917]">
+    <div className="flex min-h-screen w-full min-w-0 flex-col overflow-x-clip bg-[#FAF8F4] text-[#1C1917]">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-[#1C1917] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
@@ -420,7 +436,7 @@ export default function App() {
         onLogout={() => void handleLogout()}
       />
 
-      <main id="main-content">
+      <main id="main-content" className="w-full min-w-0 flex-1">
         {route === 'home' && (
           <LandingView
             stats={stats}

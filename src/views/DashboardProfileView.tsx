@@ -59,7 +59,7 @@ export function DashboardView({
       : null;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+    <div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E6E0D5] pb-6">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C2410C]">
@@ -90,7 +90,7 @@ export function DashboardView({
 
       {/* Metrics */}
       <section aria-label="Order and spending summary" className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="tg-card p-5">
+        <div className="tg-card min-w-0 p-5">
           <p className="text-xs font-medium uppercase tracking-wider text-[#78716C]">
             Active orders
           </p>
@@ -101,33 +101,33 @@ export function DashboardView({
             {completedOrders.length} delivered · {cancelledOrders.length} cancelled
           </p>
         </div>
-        <div className="tg-card p-5">
+        <div className="tg-card min-w-0 p-5">
           <p className="text-xs font-medium uppercase tracking-wider text-[#78716C]">
             Total spend
           </p>
-          <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-[#1C1917]">
+          <p className="mt-2 break-words font-display text-3xl font-semibold tabular-nums text-[#1C1917]">
             {formatINR(totalSpent)}
           </p>
           <p className="mt-1 text-xs text-[#57534E] tabular-nums">
             Across {validOrders.length} non-cancelled order{validOrders.length === 1 ? '' : 's'}
           </p>
         </div>
-        <div className="tg-card p-5">
+        <div className="tg-card min-w-0 p-5">
           <p className="text-xs font-medium uppercase tracking-wider text-[#78716C]">
             Average order value
           </p>
-          <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-[#1C1917]">
+          <p className="mt-2 break-words font-display text-3xl font-semibold tabular-nums text-[#1C1917]">
             {validOrders.length > 0 ? formatINR(avgOrderValue) : '—'}
           </p>
           <p className="mt-1 text-xs text-[#57534E]">
             Incl. fees, packaging &amp; GST
           </p>
         </div>
-        <div className="tg-card p-5">
+        <div className="tg-card min-w-0 p-5">
           <p className="text-xs font-medium uppercase tracking-wider text-[#78716C]">
             Saved budget target
           </p>
-          <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-[#1C1917]">
+          <p className="mt-2 break-words font-display text-3xl font-semibold tabular-nums text-[#1C1917]">
             {savedBudget ? formatINR(savedBudget) : '—'}
           </p>
           <p className="mt-1 text-xs text-[#57534E]">
@@ -223,7 +223,7 @@ export function DashboardView({
 
       {/* Recent orders & quick prompts */}
       <div className="mt-8 grid gap-8 lg:grid-cols-2">
-        <section aria-labelledby="recent-orders-heading">
+        <section aria-labelledby="recent-orders-heading" className="min-w-0">
           <div className="flex items-center justify-between">
             <h2
               id="recent-orders-heading"
@@ -300,7 +300,7 @@ export function DashboardView({
           )}
         </section>
 
-        <section aria-labelledby="quick-prompts-heading">
+        <section aria-labelledby="quick-prompts-heading" className="min-w-0">
           <h2
             id="quick-prompts-heading"
             className="font-display text-xl font-semibold text-[#1C1917]"
@@ -441,7 +441,7 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
   };
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-10">
+    <div className="mx-auto w-full min-w-0 max-w-4xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
       <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C2410C]">
         Preferences &amp; Guardrails
       </p>
@@ -503,7 +503,7 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
       <form
         onSubmit={handleSave}
         noValidate
-        className="tg-card mt-6 space-y-5 p-4 sm:p-6"
+        className="tg-card mt-6 min-w-0 space-y-5 p-4 sm:p-6"
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <div>

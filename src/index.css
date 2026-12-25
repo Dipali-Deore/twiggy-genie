@@ -20,20 +20,33 @@
 }
 
 @layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
   html {
+    width: 100%;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
+    scrollbar-gutter: stable;
     background-color: #FAF8F4;
     color: #1C1917;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
-    scroll-behavior: smooth;
   }
 
   body {
     margin: 0;
+    width: 100%;
     min-height: 100vh;
+    overflow-x: clip;
+    overscroll-behavior-x: none;
     background-color: #FAF8F4;
     color: #1C1917;
-    overflow-x: hidden;
+  }
+
+  img, video {
+    max-width: 100%;
   }
 
   h1, h2, h3 {

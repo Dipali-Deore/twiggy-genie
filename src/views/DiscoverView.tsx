@@ -264,7 +264,7 @@ export function DiscoverView({
 
   if (selectedRestaurantId) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+      <div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         <button
           type="button"
           onClick={() => onSelectRestaurant(null)}
@@ -317,7 +317,7 @@ export function DiscoverView({
           <>
             {/* Restaurant Hero */}
             <div className="mt-5 grid gap-6 border-b border-[#E6E0D5] pb-8 lg:grid-cols-12 lg:gap-8 lg:pb-10">
-              <div className="aspect-[16/10] overflow-hidden rounded-md border border-[#E6E0D5] bg-[#F2EFE9] lg:col-span-5">
+              <div className="aspect-[16/10] w-full min-w-0 overflow-hidden rounded-md border border-[#E6E0D5] bg-[#F2EFE9] lg:col-span-5">
                 <img
                   src={getCuisineImage(restaurant.cuisine)}
                   alt={restaurant.name}
@@ -325,7 +325,7 @@ export function DiscoverView({
                   className="h-full w-full object-cover"
                 />
               </div>
-              <div className="flex flex-col justify-center lg:col-span-7">
+              <div className="flex min-w-0 flex-col justify-center lg:col-span-7">
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#78716C]">
                   {restaurant.cuisine} · {restaurant.city} ·{' '}
                   <span className="font-mono">{restaurant.id}</span>
@@ -398,7 +398,7 @@ export function DiscoverView({
 
             {/* Menu Filters */}
             <div className="mt-7 flex flex-wrap items-center gap-3 border-b border-[#E6E0D5] pb-5">
-              <div className="relative min-w-[200px] flex-1">
+              <div className="relative w-full min-w-0 sm:w-auto sm:min-w-[200px] sm:flex-1">
                 <label htmlFor="menu-search" className="sr-only">
                   Search dishes
                 </label>
@@ -415,7 +415,7 @@ export function DiscoverView({
                   className="tg-input pl-9"
                 />
               </div>
-              <div>
+              <div className="w-[calc(50%-0.375rem)] min-w-0 sm:w-28">
                 <label htmlFor="menu-max-price" className="sr-only">
                   Maximum dish price in rupees
                 </label>
@@ -426,10 +426,10 @@ export function DiscoverView({
                   value={menuMaxPrice}
                   onChange={(e) => setMenuMaxPrice(e.target.value)}
                   placeholder="Max ₹"
-                  className="tg-input w-28 tabular-nums"
+                  className="tg-input w-full tabular-nums"
                 />
               </div>
-              <div>
+              <div className="w-[calc(50%-0.375rem)] min-w-0 sm:w-auto">
                 <label htmlFor="menu-min-spice" className="sr-only">
                   Minimum spice level
                 </label>
@@ -437,7 +437,7 @@ export function DiscoverView({
                   id="menu-min-spice"
                   value={menuMinSpice}
                   onChange={(e) => setMenuMinSpice(e.target.value)}
-                  className="tg-input w-auto min-w-[130px]"
+                  className="tg-input w-full sm:w-auto sm:min-w-[130px]"
                 >
                   <option value="">Any spice</option>
                   <option value="1">Mild (1+)</option>
@@ -477,7 +477,7 @@ export function DiscoverView({
                 return (
                   <article
                     key={dish.id}
-                    className={`flex flex-col justify-between rounded-md border p-5 transition-colors ${
+                    className={`flex min-w-0 flex-col justify-between rounded-md border p-4 transition-colors sm:p-5 ${
                       blocked
                         ? 'border-[#E6E0D5] bg-[#F2EFE9]/60'
                         : 'border-[#E6E0D5] bg-white hover:border-[#1C1917]/40'
@@ -659,7 +659,7 @@ export function DiscoverView({
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+    <div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
       <div className="border-b border-[#E6E0D5] pb-6">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C2410C]">
           Restaurant Directory
@@ -844,7 +844,7 @@ export function DiscoverView({
                   key={`rec-${rec.id}-${dish.id}`}
                   type="button"
                   onClick={() => onSelectRestaurant(rec.id)}
-                  className="tg-card group flex h-full flex-col justify-between p-4 text-left transition-colors hover:border-[#C2410C]"
+                  className="tg-card group flex h-full min-w-0 flex-col justify-between p-4 text-left transition-colors hover:border-[#C2410C]"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-3">
@@ -982,7 +982,7 @@ export function DiscoverView({
                   key={r.id}
                   type="button"
                   onClick={() => onSelectRestaurant(r.id)}
-                  className="group flex h-full flex-col rounded-md text-left"
+                  className="group flex h-full min-w-0 flex-col rounded-md text-left"
                 >
                   <div className="aspect-[4/3] w-full overflow-hidden rounded-md border border-[#E6E0D5] bg-[#F2EFE9]">
                     <img

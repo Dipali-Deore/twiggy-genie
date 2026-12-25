@@ -28,7 +28,7 @@ export function ChatRestaurantCards({
   const hiddenCount = Math.max(0, restaurants.length - INITIAL_VISIBLE);
 
   return (
-    <div className="space-y-2">
+    <div className="w-full min-w-0 space-y-2">
       <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-[0.08em] text-[#78716C]">
         <span>
           {expanded && !(typeof totalMatches === 'number' && totalMatches > restaurants.length)
@@ -47,7 +47,7 @@ export function ChatRestaurantCards({
         </span>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid w-full min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((r) => {
           const bandLabel = '₹'.repeat(Math.max(1, Math.min(4, r.price_band || 1)));
           const priceRange =
@@ -65,7 +65,7 @@ export function ChatRestaurantCards({
           return (
             <div
               key={r.id}
-              className="flex flex-col justify-between rounded-md border border-[#E6E0D5] bg-white p-3.5 transition-colors hover:border-[#C2410C]/60"
+              className="flex min-w-0 flex-col justify-between rounded-md border border-[#E6E0D5] bg-white p-3.5 transition-colors hover:border-[#C2410C]/60"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">

@@ -119,13 +119,13 @@ export function OrderPreviewCard({
   }
 
   return (
-    <div className="rounded-md border border-[#E6E0D5] bg-white p-4 sm:p-5">
+    <div className="w-full min-w-0 max-w-full rounded-md border border-[#E6E0D5] bg-white p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E6E0D5] pb-3.5">
-        <div>
+        <div className="min-w-0">
           <p className="text-xs font-medium uppercase tracking-wider text-[#C2410C]">
             Order Preview · Explicit Confirmation Required
           </p>
-          <h3 className="mt-1 font-display text-xl font-semibold text-[#1C1917]">
+          <h3 className="mt-1 break-words font-display text-xl font-semibold text-[#1C1917]">
             {preview.restaurant.name}
           </h3>
           <p className="mt-0.5 text-xs text-[#57534E]">
@@ -133,16 +133,16 @@ export function OrderPreviewCard({
             <span className="font-mono">{preview.restaurant.id}</span>
           </p>
         </div>
-        <div className="text-right">
-          <p className="font-mono text-xs font-medium text-[#1C1917]">
+        <div className="min-w-0 sm:text-right">
+          <p className="break-all font-mono text-xs font-medium text-[#1C1917]">
             {preview.confirmation_id}
           </p>
           <p
-            className={`mt-0.5 flex items-center justify-end gap-1 text-[11px] tabular-nums ${
+            className={`mt-0.5 flex items-center gap-1 text-[11px] tabular-nums sm:justify-end ${
               isExpired ? 'font-medium text-[#B91C1C]' : 'text-[#78716C]'
             }`}
           >
-            <Clock className="h-3 w-3" />
+            <Clock className="h-3 w-3 shrink-0" />
             {isExpired
               ? 'Preview expired — generate a new preview'
               : `Single-use · expires in ${formatRemaining(msLeft)}`}
@@ -161,14 +161,14 @@ export function OrderPreviewCard({
           return (
             <li key={item.dish_id} className="py-2.5">
               <div className="flex items-baseline justify-between gap-3">
-                <div>
+                <div className="min-w-0 flex-1 break-words">
                   <span className="font-medium tabular-nums text-[#1C1917]">
                     {item.quantity}×
                   </span>{' '}
                   <span className="text-[#1C1917]">{item.name}</span>
                   <span className="ml-2 font-mono text-[11px] text-[#78716C]">{item.dish_id}</span>
                 </div>
-                <span className="tabular-nums font-medium text-[#1C1917]">
+                <span className="shrink-0 tabular-nums font-medium text-[#1C1917]">
                   {formatINR(item.line_total)}
                 </span>
               </div>
@@ -277,7 +277,7 @@ export function OrderPreviewCard({
       <div className="mt-4 space-y-2 border-t border-[#E6E0D5] pt-3 text-xs text-[#57534E]">
         <p className="flex items-start gap-2">
           <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C2410C]" />
-          <span>
+          <span className="min-w-0 break-words">
             Delivering to <span className="font-medium text-[#1C1917]">{preview.delivery_address}</span>
           </span>
         </p>

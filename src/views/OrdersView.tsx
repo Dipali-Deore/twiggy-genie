@@ -83,7 +83,7 @@ export function ConfirmOrderView({
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
+    <div className="mx-auto w-full min-w-0 max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
       <button
         type="button"
         onClick={onBack}
@@ -102,7 +102,7 @@ export function ConfirmOrderView({
 
       {/* Optional delivery address update */}
       <div className="mt-6 flex flex-wrap items-end gap-2 rounded-md border border-[#E6E0D5] bg-white p-4">
-        <div className="min-w-[220px] flex-1">
+        <div className="w-full min-w-0 sm:min-w-[220px] sm:flex-1">
           <label htmlFor="confirm-delivery-address" className="block text-xs font-medium text-[#57534E]">
             Delivery address
           </label>
@@ -263,7 +263,7 @@ export function OrdersView({
       Boolean(liveOrder.estimated_delivery_at);
 
     return (
-      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+      <div className="mx-auto w-full min-w-0 max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         <button
           type="button"
           onClick={() => onSelectOrder(null)}
@@ -274,7 +274,7 @@ export function OrdersView({
         </button>
 
         <div className="mt-5 flex flex-wrap items-baseline justify-between gap-4 border-b border-[#E6E0D5] pb-5">
-          <div>
+          <div className="min-w-0">
             <p className="font-mono text-xs font-medium text-[#C2410C]">{liveOrder.id}</p>
             <h1 className="mt-1 font-display text-3xl font-semibold text-[#1C1917]">
               {liveOrder.restaurant_name}
@@ -394,21 +394,21 @@ export function OrdersView({
           {/* Timeline */}
           <ul className="mt-4 divide-y divide-[#E6E0D5] border-t border-[#E6E0D5] pt-2 text-xs">
             {[...liveOrder.timeline].reverse().map((ev, i) => (
-              <li key={i} className="flex items-start justify-between gap-4 py-2.5">
-                <div className="flex items-start gap-2">
+              <li key={i} className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                <div className="flex min-w-0 items-start gap-2">
                   {ev.status === 'CANCELLED' ? (
-                    <XCircle className="mt-0.5 h-3.5 w-3.5 text-[#B91C1C]" />
+                    <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B91C1C]" />
                   ) : (
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 text-[#15803D]" />
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#15803D]" />
                   )}
-                  <div>
+                  <div className="min-w-0 break-words">
                     <p className="font-semibold text-[#1C1917]">
                       {STAGE_LABELS[ev.status] ?? ev.status.replace(/_/g, ' ')}
                     </p>
                     <p className="text-[#57534E]">{ev.note}</p>
                   </div>
                 </div>
-                <span className="shrink-0 font-mono text-[11px] text-[#78716C]">
+                <span className="shrink-0 pl-5 font-mono text-[11px] text-[#78716C] sm:pl-0">
                   {new Date(ev.timestamp).toLocaleString()}
                 </span>
               </li>
@@ -418,7 +418,7 @@ export function OrdersView({
 
         {/* Receipt */}
         <div className="mt-6 grid gap-6 md:grid-cols-2">
-          <div className="rounded-md border border-[#E6E0D5] bg-white p-4 sm:p-5">
+          <div className="min-w-0 rounded-md border border-[#E6E0D5] bg-white p-4 sm:p-5">
             <h2 className="font-display text-lg font-semibold text-[#1C1917]">Items</h2>
             <ul className="mt-3 divide-y divide-[#E6E0D5] text-sm">
               {liveOrder.items.map((item) => (
@@ -444,7 +444,7 @@ export function OrdersView({
               </span>
             </div>
           </div>
-          <div className="rounded-md border border-[#E6E0D5] bg-white p-5 text-sm">
+          <div className="min-w-0 rounded-md border border-[#E6E0D5] bg-white p-4 text-sm sm:p-5">
             <h2 className="font-display text-lg font-semibold text-[#1C1917]">Summary</h2>
             <dl className="mt-3 space-y-1.5 text-xs text-[#57534E]">
               <div className="flex justify-between">
@@ -470,9 +470,9 @@ export function OrdersView({
             </dl>
             <p className="mt-4 flex items-start gap-2 text-xs text-[#57534E]">
               <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C2410C]" />
-              {liveOrder.delivery_address}
+              <span className="min-w-0 break-words">{liveOrder.delivery_address}</span>
             </p>
-            <p className="mt-2 font-mono text-[11px] text-[#78716C]">
+            <p className="mt-2 break-all font-mono text-[11px] text-[#78716C]">
               Confirmation ref: {liveOrder.confirmation_id}
             </p>
           </div>
@@ -482,7 +482,7 @@ export function OrdersView({
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E6E0D5] pb-5">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C2410C]">
@@ -520,9 +520,9 @@ export function OrdersView({
                 key={order.id}
                 type="button"
                 onClick={() => onSelectOrder(order.id)}
-                className="flex w-full flex-wrap items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-[#FAF8F4]"
+                className="flex w-full min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-[#FAF8F4] sm:gap-4 sm:px-5"
               >
-                <div>
+                <div className="min-w-0 flex-1 break-words">
                   <p className="font-mono text-xs text-[#78716C]">{order.id}</p>
                   <p className="mt-0.5 font-display text-lg font-semibold text-[#1C1917]">
                     {order.restaurant_name}
@@ -531,7 +531,7 @@ export function OrdersView({
                     {order.items.map((i) => `${i.quantity}× ${i.dish_name}`).join(', ')}
                   </p>
                 </div>
-                <div className="text-right">
+                <div className="shrink-0 sm:text-right">
                   <p className="text-base font-semibold tabular-nums text-[#1C1917]">
                     {formatINR(order.total)}
                   </p>
@@ -546,8 +546,8 @@ export function OrdersView({
                   >
                     {order.display_status_label ?? STAGE_LABELS[ds] ?? ds.replace(/_/g, ' ')}
                   </p>
-                  <p className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-[#78716C]">
-                    <Clock className="h-3 w-3" />
+                  <p className="mt-0.5 flex items-center gap-1 text-[11px] text-[#78716C] sm:justify-end">
+                    <Clock className="h-3 w-3 shrink-0" />
                     {new Date(order.created_at).toLocaleString()}
                   </p>
                 </div>

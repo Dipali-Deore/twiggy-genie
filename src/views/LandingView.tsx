@@ -31,17 +31,17 @@ export function LandingView({
   onQuickPrompt,
 }: LandingViewProps) {
   return (
-    <div className="bg-[#FAF8F4]">
+    <div className="w-full min-w-0 bg-[#FAF8F4]">
       {/* Section 1: Editorial Split Hero */}
-      <section className="mx-auto max-w-7xl px-4 pb-16 pt-12 sm:px-6 lg:px-8 lg:pb-24 lg:pt-16">
-        <div className="grid items-center gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-5">
+      <section className="mx-auto w-full max-w-7xl px-4 pb-14 pt-10 sm:px-6 sm:pb-16 sm:pt-12 lg:px-8 lg:pb-24 lg:pt-16">
+        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          <div className="min-w-0 lg:col-span-5">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#C2410C]">
               {stats
                 ? `${stats.restaurants} Restaurants · ${stats.dishes.toLocaleString('en-IN')} Dishes · ${stats.cities.length} Cities`
                 : 'Six Indian Cities · Checked Menus'}
             </p>
-            <h1 className="mt-4 font-display text-[clamp(2.5rem,4.4vw,3.9rem)] font-semibold leading-[1.06] text-[#1C1917]">
+            <h1 className="mt-4 font-display text-[clamp(2rem,4.2vw,3.75rem)] font-semibold leading-[1.08] text-[#1C1917]">
               Your cravings, your preferences, your perfect meal — powered by AI.
             </h1>
             <p className="mt-5 max-w-lg text-base leading-relaxed text-[#57534E]">
@@ -85,8 +85,8 @@ export function LandingView({
             </div>
           </div>
 
-          <div className="lg:col-span-7">
-            <div className="overflow-hidden rounded-md border border-[#E6E0D5] bg-[#F2EFE9] aspect-[16/10]">
+          <div className="min-w-0 lg:col-span-7">
+            <div className="aspect-[16/10] w-full overflow-hidden rounded-md border border-[#E6E0D5] bg-[#F2EFE9]">
               <img
                 src={HERO_IMAGE}
                 alt="Editorial Indian dinner table spread with saffron biryani, crispy dosa, paneer tikka, and mint chutney"
@@ -126,7 +126,7 @@ export function LandingView({
                 key={c.name}
                 type="button"
                 onClick={() => onSelectCuisine(c.name)}
-                className="group flex flex-col rounded-md text-left"
+                className="group flex min-w-0 flex-col rounded-md text-left"
               >
                 <div className="aspect-[4/3] w-full overflow-hidden rounded-md border border-[#E6E0D5] bg-[#F2EFE9]">
                   <img
@@ -153,7 +153,7 @@ export function LandingView({
       <section className="border-t border-[#E6E0D5] bg-[#FAF8F4] py-16 lg:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-10 md:grid-cols-3">
-            <div className="border-t border-[#1C1917] pt-5">
+            <div className="min-w-0 border-t border-[#1C1917] pt-5">
               <UtensilsCrossed className="h-5 w-5 text-[#C2410C]" />
               <h3 className="mt-4 font-display text-xl font-semibold text-[#1C1917]">
                 Dietary & allergen enforcement
@@ -164,7 +164,7 @@ export function LandingView({
                 prompt luck.
               </p>
             </div>
-            <div className="border-t border-[#1C1917] pt-5">
+            <div className="min-w-0 border-t border-[#1C1917] pt-5">
               <ShieldCheck className="h-5 w-5 text-[#C2410C]" />
               <h3 className="mt-4 font-display text-xl font-semibold text-[#1C1917]">
                 Single-use order confirmation
@@ -174,7 +174,7 @@ export function LandingView({
                 checkout, with an extra safety confirmation for totals above ₹2,000.
               </p>
             </div>
-            <div className="border-t border-[#1C1917] pt-5">
+            <div className="min-w-0 border-t border-[#1C1917] pt-5">
               <MessageSquare className="h-5 w-5 text-[#C2410C]" />
               <h3 className="mt-4 font-display text-xl font-semibold text-[#1C1917]">
                 Remote MCP commerce tools

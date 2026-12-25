@@ -107,7 +107,7 @@ export function AuthView({ onAuthenticated, onNotify }: AuthViewProps) {
   };
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-10 sm:px-6 lg:py-16">
+    <div className="mx-auto w-full min-w-0 max-w-xl px-4 py-10 sm:px-6 lg:py-16">
       <div className="text-center">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C2410C]">
           Account &amp; Safety Profile
@@ -126,7 +126,7 @@ export function AuthView({ onAuthenticated, onNotify }: AuthViewProps) {
       </div>
 
       {/* Mode Switcher */}
-      <div role="tablist" aria-label="Authentication mode" className="mt-8 flex border-b border-[#E6E0D5]">
+      <div role="tablist" aria-label="Authentication mode" className="mt-8 flex w-full min-w-0 border-b border-[#E6E0D5]">
         {(
           [
             { key: 'login', label: 'Sign in' },
@@ -140,7 +140,7 @@ export function AuthView({ onAuthenticated, onNotify }: AuthViewProps) {
             type="button"
             aria-selected={mode === tab.key}
             onClick={() => handleSwitchMode(tab.key)}
-            className={`min-h-[44px] flex-1 border-b-2 pb-2 text-sm font-medium transition-colors ${
+            className={`min-h-[44px] min-w-0 flex-1 border-b-2 px-1 pb-2 text-xs font-medium transition-colors sm:text-sm ${
               mode === tab.key
                 ? 'border-[#C2410C] text-[#1C1917]'
                 : 'border-transparent text-[#78716C] hover:text-[#1C1917]'
@@ -151,7 +151,7 @@ export function AuthView({ onAuthenticated, onNotify }: AuthViewProps) {
         ))}
       </div>
 
-      <div className="tg-card mt-6 p-5 sm:p-6">
+      <div className="tg-card mt-6 min-w-0 p-4 sm:p-6">
         {errorMsg && (
           <div
             role="alert"
