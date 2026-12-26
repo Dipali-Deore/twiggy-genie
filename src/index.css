@@ -43,8 +43,8 @@
     margin: 0;
     width: 100%;
     min-height: 100vh;
-    font-size: 15px;
-    line-height: 1.5;
+    font-size: 16px;
+    line-height: 1.55;
     overflow-x: clip;
     overscroll-behavior-x: none;
     background-color: #FAF8F4;
@@ -76,14 +76,14 @@
 }
 
 @layer components {
-  /* Single canonical full-screen container (~96% desktop width: 1380px @ 1440px, 1800px content @ 1920px) */
+  /* Full-width fluid container with balanced responsive gutters across every desktop & ultrawide viewport */
   .tg-container {
-    @apply mx-auto w-full min-w-0 max-w-[1880px] px-4 sm:px-5 md:px-6 lg:px-7 xl:px-[30px] 2xl:px-10;
+    @apply mx-auto w-full min-w-0 px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12;
   }
 
   /* Consistent vertical page rhythm for every non-chat screen */
   .tg-page {
-    @apply mx-auto w-full min-w-0 max-w-[1880px] px-4 py-6 sm:px-5 sm:py-8 md:px-6 lg:px-7 lg:py-10 xl:px-[30px] 2xl:px-10;
+    @apply mx-auto w-full min-w-0 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10 xl:px-10 2xl:px-12;
   }
 
   /* Shared hairline page header block */
@@ -93,12 +93,12 @@
 
   /* Consistent editorial kicker above page titles */
   .tg-kicker {
-    @apply text-[13px] font-semibold uppercase tracking-[0.1em] text-[#C2410C];
+    @apply text-sm font-semibold uppercase tracking-[0.1em] text-[#C2410C];
   }
 
-  /* Consistent page title scale (28-38px across mobile -> desktop) */
+  /* Consistent page title scale (30-40px across mobile -> desktop) */
   .tg-title {
-    @apply mt-1.5 font-display text-[1.75rem] font-semibold leading-[1.15] text-[#1C1917] sm:text-4xl lg:text-[2.375rem];
+    @apply mt-1.5 font-display text-3xl font-semibold leading-[1.12] text-[#1C1917] sm:text-4xl lg:text-[2.5rem];
   }
 
   /* Single-elevation card surface */
@@ -111,43 +111,43 @@
     @apply min-w-0 rounded-lg border border-[#E6E0D5] bg-white transition-colors duration-150 hover:border-[#C2410C]/65;
   }
 
-  /* Unified button primitives (single-line labels, >=44px target, comfortable 15px typography) */
+  /* Unified button primitives (single-line labels, >=46px target, readable 16px typography) */
   .tg-btn-primary {
-    @apply inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#C2410C] px-5 py-2.5 text-[15px] font-semibold text-white transition-colors duration-150 hover:bg-[#9A3412] disabled:cursor-not-allowed disabled:bg-[#E6E0D5] disabled:text-[#78716C];
+    @apply inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#C2410C] px-5 py-2.5 text-base font-semibold text-white transition-colors duration-150 hover:bg-[#9A3412] disabled:cursor-not-allowed disabled:bg-[#E6E0D5] disabled:text-[#78716C];
   }
 
   .tg-btn-dark {
-    @apply inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#1C1917] px-5 py-2.5 text-[15px] font-semibold text-white transition-colors duration-150 hover:bg-[#C2410C] disabled:cursor-not-allowed disabled:bg-[#E6E0D5] disabled:text-[#78716C];
+    @apply inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#1C1917] px-5 py-2.5 text-base font-semibold text-white transition-colors duration-150 hover:bg-[#C2410C] disabled:cursor-not-allowed disabled:bg-[#E6E0D5] disabled:text-[#78716C];
   }
 
   .tg-btn-secondary {
-    @apply inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#E6E0D5] bg-white px-5 py-2.5 text-[15px] font-medium text-[#1C1917] transition-colors duration-150 hover:border-[#1C1917] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#E6E0D5] bg-white px-5 py-2.5 text-base font-medium text-[#1C1917] transition-colors duration-150 hover:border-[#1C1917] disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .tg-btn-ghost {
-    @apply inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md px-2.5 py-2 text-[15px] font-medium text-[#57534E] transition-colors duration-150 hover:text-[#1C1917] disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-base font-medium text-[#57534E] transition-colors duration-150 hover:text-[#1C1917] disabled:cursor-not-allowed disabled:opacity-40;
   }
 
-  /* Unified form input (text-base on mobile prevents iOS Safari zoom; 15px on desktop) */
+  /* Unified form input & select (16px everywhere for comfortable reading & zero iOS Safari zoom) */
   .tg-input {
-    @apply min-h-[44px] w-full min-w-0 rounded-md border border-[#E6E0D5] bg-white px-3.5 py-2.5 text-base text-[#1C1917] placeholder:text-[#78716C] transition-colors duration-150 focus:border-[#1C1917] focus:outline-none sm:text-[15px];
+    @apply min-h-[46px] w-full min-w-0 rounded-md border border-[#E6E0D5] bg-white px-3.5 py-2.5 text-base text-[#1C1917] placeholder:text-[#78716C] transition-colors duration-150 focus:border-[#1C1917] focus:outline-none;
   }
 
   /* Unified subtle notice banners (no thick left borders) */
   .tg-notice-warn {
-    @apply rounded-md border border-[#B45309]/30 bg-[#FFFBEB] p-3.5 text-sm leading-relaxed text-[#92400E];
+    @apply rounded-md border border-[#B45309]/30 bg-[#FFFBEB] p-4 text-[15px] leading-relaxed text-[#92400E];
   }
 
   .tg-notice-accent {
-    @apply rounded-md border border-[#C2410C]/30 bg-[#FFF1EB] p-3.5 text-sm leading-relaxed text-[#9A3412];
+    @apply rounded-md border border-[#C2410C]/30 bg-[#FFF1EB] p-4 text-[15px] leading-relaxed text-[#9A3412];
   }
 
   .tg-notice-danger {
-    @apply rounded-md border border-[#B91C1C]/30 bg-[#FEF2F2] p-3.5 text-sm leading-relaxed text-[#991B1B];
+    @apply rounded-md border border-[#B91C1C]/30 bg-[#FEF2F2] p-4 text-[15px] leading-relaxed text-[#991B1B];
   }
 
   .tg-notice-safe {
-    @apply rounded-md border border-[#15803D]/30 bg-[#F0FDF4] p-3.5 text-sm leading-relaxed text-[#166534];
+    @apply rounded-md border border-[#15803D]/30 bg-[#F0FDF4] p-4 text-[15px] leading-relaxed text-[#166534];
   }
 }
 

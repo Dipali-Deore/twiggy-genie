@@ -50,7 +50,7 @@ export function CartDrawer({
         onClick={onClose}
         className="fixed inset-0 bg-[#1C1917]/35 backdrop-blur-[1px]"
       />
-      <aside className="relative z-10 flex h-full w-full min-w-0 max-w-full flex-col overflow-hidden border-l border-[#E6E0D5] bg-[#FAF8F4] shadow-xl sm:max-w-lg lg:max-w-[440px]">
+      <aside className="relative z-10 flex h-full w-full min-w-0 max-w-full flex-col overflow-hidden border-l border-[#E6E0D5] bg-[#FAF8F4] shadow-xl sm:max-w-lg lg:max-w-[480px]">
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#E6E0D5] bg-white px-5 py-4 sm:px-6 sm:py-5">
           <div className="min-w-0">
             <h2 id="cart-drawer-title" className="font-display text-2xl font-semibold text-[#1C1917]">
@@ -94,7 +94,7 @@ export function CartDrawer({
             <div className="space-y-5">
               {/* Compliance & allergen status */}
               {cart && cart.all_items_safe ? (
-                <div className="space-y-2.5 border-b border-[#E6E0D5] pb-4 text-[13px] leading-relaxed sm:text-sm">
+                <div className="space-y-2.5 border-b border-[#E6E0D5] pb-4 text-sm leading-relaxed sm:text-[15px]">
                   <div className="flex items-start gap-2.5 text-[#57534E]">
                     <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]" />
                     <span>
@@ -150,8 +150,8 @@ export function CartDrawer({
                 {cart?.items.map((item) => (
                   <div key={item.dish_id} className="flex items-start justify-between gap-3 py-4 sm:gap-4">
                     <div className="min-w-0 flex-1 break-words">
-                      <p className="text-[15px] font-semibold text-[#1C1917]">{item.name}</p>
-                      <p className="mt-0.5 text-[13px] text-[#57534E]">
+                      <p className="text-base font-semibold text-[#1C1917]">{item.name}</p>
+                      <p className="mt-0.5 text-sm text-[#57534E]">
                         <span className={item.veg_type === 'veg' ? 'text-[#15803D]' : 'text-[#C2410C]'}>
                           {item.veg_type === 'veg'
                             ? item.jain_friendly
@@ -162,7 +162,7 @@ export function CartDrawer({
                             : 'Non-Veg'}
                         </span>
                         {' · '}
-                        <span className="font-mono text-xs">{item.dish_id}</span>
+                        <span className="font-mono text-sm">{item.dish_id}</span>
                         {' · '}
                         <span className="tabular-nums">{formatINR(item.unit_price)} each</span>
                       </p>
@@ -172,21 +172,21 @@ export function CartDrawer({
                         );
                         if (item.allergen_conflicts.includes('egg')) {
                           return (
-                            <p className="mt-1 text-[13px] font-semibold text-[#B91C1C]">
+                            <p className="mt-1 text-sm font-semibold text-[#B91C1C]">
                               Explicit egg conflict ({item.allergen_conflicts.map(formatAllergenLabel).join(', ')})
                             </p>
                           );
                         }
                         if (item.allergen_conflicts.length > 0) {
                           return (
-                            <p className="mt-1 text-[13px] font-medium text-[#B91C1C]">
+                            <p className="mt-1 text-sm font-medium text-[#B91C1C]">
                               Explicit allergen conflict: {item.allergen_conflicts.map(formatAllergenLabel).join(', ')}
                             </p>
                           );
                         }
                         if (item.allergen_status === 'missing_data') {
                           return (
-                            <p className="mt-1 text-xs font-medium text-[#92400E]">
+                            <p className="mt-1 text-sm font-medium text-[#92400E]">
                               {excludesEgg
                                 ? 'Egg status unverified — metadata missing or incomplete'
                                 : 'Allergen metadata missing or incomplete (unverified)'}
@@ -195,14 +195,14 @@ export function CartDrawer({
                         }
                         if (item.allergens.length > 0) {
                           return (
-                            <p className="mt-1 text-xs text-[#78716C]">
+                            <p className="mt-1 text-sm text-[#78716C]">
                               Listed allergens: {item.allergens.map(formatAllergenLabel).join(', ')}
                               {excludesEgg ? ' · No egg listed, but unverified — Egg status unverified' : ''}
                             </p>
                           );
                         }
                         return (
-                          <p className="mt-1 text-xs text-[#92400E]">
+                          <p className="mt-1 text-sm text-[#92400E]">
                             {excludesEgg
                               ? 'Egg status unverified — no egg listed, confirm with restaurant'
                               : 'No allergens listed (unverified — confirm with restaurant)'}
@@ -211,7 +211,7 @@ export function CartDrawer({
                       })()}
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-2">
-                      <p className="text-[15px] font-semibold tabular-nums text-[#1C1917]">
+                      <p className="text-base font-semibold tabular-nums text-[#1C1917]">
                         {formatINR(item.line_total)}
                       </p>
                       <div className="flex items-center rounded-md border border-[#E6E0D5] bg-white">
@@ -219,19 +219,19 @@ export function CartDrawer({
                           type="button"
                           disabled={busy}
                           onClick={() => onUpdateQty(item.dish_id, item.quantity - 1)}
-                          className="flex h-9 w-9 items-center justify-center text-[#1C1917] hover:bg-[#F2EFE9] disabled:opacity-40"
+                          className="flex h-10 w-10 items-center justify-center text-[#1C1917] hover:bg-[#F2EFE9] disabled:opacity-40"
                           aria-label={`Decrease ${item.name}`}
                         >
                           <Minus className="h-4 w-4" aria-hidden="true" />
                         </button>
-                        <span className="w-8 text-center text-sm font-semibold tabular-nums">
+                        <span className="w-8 text-center text-[15px] font-semibold tabular-nums">
                           {item.quantity}
                         </span>
                         <button
                           type="button"
                           disabled={busy}
                           onClick={() => onUpdateQty(item.dish_id, item.quantity + 1)}
-                          className="flex h-9 w-9 items-center justify-center text-[#1C1917] hover:bg-[#F2EFE9] disabled:opacity-40"
+                          className="flex h-10 w-10 items-center justify-center text-[#1C1917] hover:bg-[#F2EFE9] disabled:opacity-40"
                           aria-label={`Increase ${item.name}`}
                         >
                           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -246,7 +246,7 @@ export function CartDrawer({
                 type="button"
                 disabled={busy}
                 onClick={onClearCart}
-                className="inline-flex min-h-[38px] items-center gap-1.5 text-sm font-medium text-[#78716C] hover:text-[#B91C1C]"
+                className="inline-flex min-h-[42px] items-center gap-1.5 text-[15px] font-medium text-[#78716C] hover:text-[#B91C1C]"
               >
                 <Trash2 className="h-4 w-4" />
                 Clear bag
@@ -257,7 +257,7 @@ export function CartDrawer({
 
         {hasItems && cart && (
           <div className="shrink-0 border-t border-[#E6E0D5] bg-white px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-5">
-            <dl className="space-y-2 text-[15px]">
+            <dl className="space-y-2 text-base">
               <div className="flex justify-between text-[#57534E]">
                 <dt>Items subtotal</dt>
                 <dd className="tabular-nums">{formatINR(cart.pricing.subtotal)}</dd>
@@ -288,7 +288,7 @@ export function CartDrawer({
               </div>
               {typeof cart.user_budget === 'number' && (
                 <div
-                  className={`flex items-baseline justify-between gap-2 text-[13px] font-medium ${
+                  className={`flex items-baseline justify-between gap-2 text-sm font-medium ${
                     cart.within_budget === false ? 'text-[#B91C1C]' : 'text-[#15803D]'
                   }`}
                 >
@@ -306,7 +306,7 @@ export function CartDrawer({
             {typeof cart.pricing.free_delivery_threshold === 'number' &&
               cart.pricing.subtotal > 0 &&
               cart.pricing.subtotal < cart.pricing.free_delivery_threshold && (
-                <p className="mt-2.5 text-[13px] text-[#78716C] tabular-nums">
+                <p className="mt-2.5 text-sm text-[#78716C] tabular-nums">
                   Add {formatINR(cart.pricing.free_delivery_threshold - cart.pricing.subtotal)} more in items for free delivery.
                 </p>
               )}
@@ -315,10 +315,10 @@ export function CartDrawer({
               Array.isArray(cart.cheaper_alternatives) &&
               cart.cheaper_alternatives.length > 0 && (
                 <div className="mt-3 rounded-md border border-[#E6E0D5] bg-[#FAF8F4] p-3.5">
-                  <p className="text-[13px] font-semibold text-[#1C1917]">
+                  <p className="text-sm font-semibold text-[#1C1917]">
                     Lower-cost options (est. final total incl. fees &amp; GST)
                   </p>
-                  <ul className="mt-2 space-y-1.5 text-[13px] text-[#57534E]">
+                  <ul className="mt-2 space-y-1.5 text-sm text-[#57534E]">
                     {cart.cheaper_alternatives.slice(0, 3).map((alt) => (
                       <li key={`${alt.restaurant_id}-${alt.dish_id}`} className="flex items-baseline justify-between gap-2">
                         <span className="truncate">
@@ -335,13 +335,13 @@ export function CartDrawer({
                 </div>
               )}
 
-            <p className="mt-3 text-[13px] text-[#78716C]">
+            <p className="mt-3 text-sm text-[#78716C]">
               Estimated arrival: <span className="font-medium text-[#1C1917] tabular-nums">{cart.pricing.eta_minutes} min</span>
               {' '}({cart.pricing.prep_minutes} min prep + {cart.pricing.travel_minutes} min travel)
             </p>
 
             {cart.requires_high_value_confirm && (
-              <p className="mt-2 text-[13px] font-medium text-[#C2410C]">
+              <p className="mt-2 text-sm font-medium text-[#C2410C]">
                 Order exceeds ₹2,000 — an extra confirmation step will be required at preview.
               </p>
             )}

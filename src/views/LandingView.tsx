@@ -75,7 +75,7 @@ export function LandingView({
             </div>
 
             <div className="mt-8 border-t border-[#E6E0D5] pt-5">
-              <p className="text-[13px] font-medium text-[#78716C]">Try an example request:</p>
+              <p className="text-sm font-medium text-[#78716C]">Try an example request:</p>
               <button
                 type="button"
                 onClick={() =>
@@ -83,7 +83,7 @@ export function LandingView({
                     'Order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I am vegetarian.'
                   )
                 }
-                className="mt-1.5 block text-left text-[15px] leading-relaxed text-[#1C1917] underline decoration-[#E6E0D5] underline-offset-4 transition-colors duration-150 hover:text-[#C2410C] hover:decoration-[#C2410C]"
+                className="mt-1.5 block text-left text-base leading-relaxed text-[#1C1917] underline decoration-[#E6E0D5] underline-offset-4 transition-colors duration-150 hover:text-[#C2410C] hover:decoration-[#C2410C]"
               >
                 “Order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I am vegetarian.”
               </button>
@@ -108,7 +108,7 @@ export function LandingView({
         <div className="tg-container">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-[13px] font-semibold uppercase tracking-[0.1em] text-[#78716C]">
+              <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#78716C]">
                 Explore Kitchens
               </p>
               <h2 className="mt-1.5 font-display text-2xl font-semibold text-[#1C1917] sm:text-3xl">
@@ -118,7 +118,7 @@ export function LandingView({
             <button
               type="button"
               onClick={() => onNavigate('discover')}
-              className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 whitespace-nowrap text-[15px] font-medium text-[#C2410C] transition-colors duration-150 hover:text-[#9A3412]"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap text-base font-medium text-[#C2410C] transition-colors duration-150 hover:text-[#9A3412]"
             >
               View all {stats?.restaurants ?? 120} restaurants
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -141,14 +141,14 @@ export function LandingView({
                   className="border-b border-[#E6E0D5]"
                   imgClassName="transition-opacity duration-150 group-hover:opacity-95"
                 />
-                <div className="flex flex-1 flex-col p-5">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#78716C]">
+                <div className="flex flex-1 flex-col p-5 sm:p-6">
+                  <p className="text-sm font-semibold uppercase tracking-wider text-[#78716C]">
                     Cuisine
                   </p>
-                  <h3 className="mt-1 font-display text-xl font-semibold text-[#1C1917] transition-colors duration-150 group-hover:text-[#C2410C]">
+                  <h3 className="mt-1 font-display text-xl font-semibold text-[#1C1917] transition-colors duration-150 group-hover:text-[#C2410C] sm:text-[1.375rem]">
                     {c.name}
                   </h3>
-                  <p className="mt-2 text-[15px] leading-relaxed text-[#57534E]">{c.caption}</p>
+                  <p className="mt-2 text-base leading-relaxed text-[#57534E]">{c.caption}</p>
                 </div>
               </button>
             ))}

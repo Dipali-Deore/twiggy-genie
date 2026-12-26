@@ -61,7 +61,7 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-[#E6E0D5] bg-[#FAF8F4]/95 backdrop-blur-sm">
-      <div className="tg-container flex h-[72px] items-center justify-between gap-3 lg:h-[76px] xl:gap-8">
+      <div className="tg-container flex h-[76px] items-center justify-between gap-3 lg:h-[80px] xl:gap-8">
         {/* Zone 1: Brand wordmark */}
         <button
           type="button"
@@ -71,11 +71,11 @@ export function Header({
         >
           <span
             aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#C2410C] font-display text-lg font-semibold text-white"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#C2410C] font-display text-xl font-semibold text-white"
           >
             T
           </span>
-          <span className="font-display text-lg font-semibold tracking-tight text-[#1C1917] sm:text-xl">
+          <span className="font-display text-xl font-semibold tracking-tight text-[#1C1917] sm:text-[1.375rem]">
             Twiggy Genie
           </span>
         </button>
@@ -94,7 +94,7 @@ export function Header({
                 type="button"
                 onClick={() => handleNav(item.route)}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex h-[76px] shrink-0 items-center whitespace-nowrap text-[15px] font-medium transition-colors duration-150 ${
+                className={`relative flex h-[80px] shrink-0 items-center whitespace-nowrap text-base font-medium transition-colors duration-150 ${
                   active ? 'text-[#1C1917]' : 'text-[#57534E] hover:text-[#1C1917]'
                 }`}
               >
@@ -111,7 +111,7 @@ export function Header({
         </nav>
 
         {/* Zone 3: Bag & Account action */}
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3.5">
+        <div className="flex shrink-0 items-center gap-2.5 sm:gap-3.5">
           {user ? (
             <>
               <button
@@ -121,7 +121,7 @@ export function Header({
                   onOpenCart();
                 }}
                 aria-label={`Open bag with ${cartCount} item${cartCount === 1 ? '' : 's'}`}
-                className="inline-flex min-h-[42px] shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-[#E6E0D5] bg-white px-3 py-2 text-[15px] font-medium text-[#1C1917] transition-colors duration-150 hover:border-[#1C1917] sm:min-h-[44px] sm:px-4"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-[#E6E0D5] bg-white px-3.5 py-2 text-base font-medium text-[#1C1917] transition-colors duration-150 hover:border-[#1C1917] sm:min-h-[46px] sm:px-4"
               >
                 <ShoppingBag className="h-[18px] w-[18px] shrink-0 text-[#C2410C]" aria-hidden="true" />
                 <span className="tabular-nums">
@@ -131,7 +131,7 @@ export function Header({
               <button
                 type="button"
                 onClick={onLogout}
-                className="hidden min-h-[44px] shrink-0 items-center whitespace-nowrap px-2.5 text-[15px] font-medium text-[#57534E] transition-colors duration-150 hover:text-[#1C1917] lg:inline-flex"
+                className="hidden min-h-[46px] shrink-0 items-center whitespace-nowrap px-3 text-base font-medium text-[#57534E] transition-colors duration-150 hover:text-[#1C1917] lg:inline-flex"
               >
                 Sign out
               </button>
@@ -140,7 +140,7 @@ export function Header({
             <button
               type="button"
               onClick={() => handleNav('auth')}
-              className="tg-btn-dark min-h-[42px] px-4 py-2 text-[15px] sm:min-h-[44px] sm:px-5"
+              className="tg-btn-dark min-h-[44px] px-4 py-2 text-base sm:min-h-[46px] sm:px-5"
             >
               Sign in
             </button>
@@ -170,12 +170,12 @@ export function Header({
             type="button"
             aria-label="Close navigation menu"
             onClick={() => setMobileOpen(false)}
-            className="fixed inset-x-0 bottom-0 top-[72px] z-30 bg-[#1C1917]/25 backdrop-blur-[1px] lg:hidden"
+            className="fixed inset-x-0 bottom-0 top-[76px] z-30 bg-[#1C1917]/25 backdrop-blur-[1px] lg:hidden"
           />
           <nav
             id="mobile-nav-drawer"
             aria-label="Mobile navigation"
-            className="absolute inset-x-0 top-full z-40 max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain border-b border-[#E6E0D5] bg-[#FAF8F4] py-3 shadow-md lg:hidden"
+            className="absolute inset-x-0 top-full z-40 max-h-[calc(100dvh-4.75rem)] overflow-y-auto overscroll-contain border-b border-[#E6E0D5] bg-[#FAF8F4] py-3 shadow-md lg:hidden"
           >
             <div className="tg-container flex flex-col gap-1">
               {navItems.map((item) => {
@@ -187,7 +187,7 @@ export function Header({
                     type="button"
                     onClick={() => handleNav(item.route)}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex min-h-[46px] w-full items-center rounded-md px-3.5 text-left text-[15px] font-medium transition-colors duration-150 ${
+                    className={`flex min-h-[48px] w-full items-center rounded-md px-3.5 text-left text-base font-medium transition-colors duration-150 ${
                       active
                         ? 'bg-[#FFF1EB] text-[#9A3412]'
                         : 'text-[#1C1917] hover:bg-[#F2EFE9]'
@@ -204,7 +204,7 @@ export function Header({
                     setMobileOpen(false);
                     onLogout();
                   }}
-                  className="mt-1 flex min-h-[46px] w-full items-center border-t border-[#E6E0D5] px-3.5 pt-2 text-left text-[15px] font-medium text-[#57534E] transition-colors duration-150 hover:text-[#1C1917]"
+                  className="mt-1 flex min-h-[48px] w-full items-center border-t border-[#E6E0D5] px-3.5 pt-2 text-left text-base font-medium text-[#57534E] transition-colors duration-150 hover:text-[#1C1917]"
                 >
                   Sign out
                 </button>

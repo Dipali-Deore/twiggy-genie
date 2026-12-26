@@ -13,18 +13,18 @@ export function Footer({ user, onNavigate }: FooterProps) {
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className="font-display text-lg font-semibold tracking-tight text-[#1C1917] transition-colors hover:text-[#C2410C]"
+            className="font-display text-xl font-semibold tracking-tight text-[#1C1917] transition-colors hover:text-[#C2410C]"
           >
             Twiggy Genie
           </button>
-          <p className="mt-1 text-sm text-[#78716C]">
+          <p className="mt-1 text-[15px] text-[#78716C]">
             Bengaluru · Mumbai · Delhi · Hyderabad · Pune · Chennai
           </p>
         </div>
 
         <nav
           aria-label="Footer navigation"
-          className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-medium text-[#57534E]"
+          className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[15px] font-medium text-[#57534E]"
         >
           <button
             type="button"

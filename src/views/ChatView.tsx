@@ -442,13 +442,13 @@ export function ChatView({
   }
 
   return (
-    <div className="tg-container flex h-[calc(100dvh-4.5rem)] min-h-[520px] flex-col lg:h-[calc(100dvh-4.75rem)]">
+    <div className="tg-container flex h-[calc(100dvh-4.75rem)] min-h-[520px] flex-col lg:h-[calc(100dvh-5rem)]">
       {/* Top context strip */}
       <div className="shrink-0 border-b border-[#E6E0D5] py-3.5 sm:py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="font-display text-2xl font-semibold text-[#1C1917] sm:text-[1.75rem]">Genie Chat</h1>
-            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-[#57534E]">
+            <h1 className="font-display text-2xl font-semibold text-[#1C1917] sm:text-3xl">Genie Chat</h1>
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[15px] text-[#57534E]">
               <ShieldCheck className="h-4 w-4 shrink-0 text-[#15803D]" />
               <span>{user.profile.city} · {user.profile.diet.toUpperCase()}</span>
               {user.profile.allergens.length > 0 ? (
@@ -464,14 +464,14 @@ export function ChatView({
             type="button"
             onClick={handleReset}
             disabled={streaming || messages.length === 0}
-            className="inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-md border border-[#E6E0D5] bg-white px-3.5 py-2 text-sm font-medium text-[#57534E] hover:border-[#1C1917] hover:text-[#1C1917] disabled:opacity-40"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-md border border-[#E6E0D5] bg-white px-4 py-2 text-[15px] font-medium text-[#57534E] hover:border-[#1C1917] hover:text-[#1C1917] disabled:opacity-40"
           >
             <RotateCcw className="h-4 w-4" />
             New chat
           </button>
         </div>
         {user.profile.allergens.length > 0 && (
-          <p className="mt-2.5 rounded-md border border-[#B45309]/35 bg-[#FFFBEB] px-3.5 py-2.5 text-[13px] leading-relaxed text-[#92400E]">
+          <p className="mt-2.5 rounded-md border border-[#B45309]/35 bg-[#FFFBEB] px-3.5 py-2.5 text-sm leading-relaxed text-[#92400E]">
             Dataset declarations only — not restaurant-confirmed. Absence of a listed allergen does
             not verify absence of{' '}
             {user.profile.allergens.map(formatAllergenLabel).join(', ')} or rule out kitchen
