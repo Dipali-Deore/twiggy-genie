@@ -40,13 +40,13 @@ export function LandingView({
       {/* Section 1: Editorial Split Hero */}
       <section className="tg-container pb-10 pt-6 sm:pb-14 sm:pt-10 lg:pb-16 lg:pt-10 xl:pb-20 xl:pt-12">
         <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12 lg:gap-10 xl:gap-14 2xl:gap-16">
-          <div className="flex min-w-0 flex-col justify-center lg:col-span-5">
+          <div className="flex min-w-0 flex-col justify-center lg:col-span-6">
             <p className="tg-kicker">
               {stats
                 ? `${stats.restaurants} Restaurants · ${stats.dishes.toLocaleString('en-IN')} Dishes · ${stats.cities.length} Cities`
                 : 'Six Indian Cities · Checked Menus'}
             </p>
-            <h1 className="mt-3 font-display text-[clamp(2.15rem,3.6vw,4rem)] font-semibold leading-[1.06] text-[#1C1917]">
+            <h1 className="mt-3 font-display text-[2.25rem] font-semibold leading-[1.08] text-[#1C1917] sm:text-[2.75rem] lg:text-[3rem] xl:text-[3.25rem] 2xl:text-[3.5rem]">
               Your cravings, your preferences, your perfect meal — powered by AI.
             </h1>
             <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#57534E] sm:text-[17px] xl:text-lg">
@@ -59,7 +59,7 @@ export function LandingView({
               <button
                 type="button"
                 onClick={() => onNavigate('chat')}
-                className="tg-btn-primary w-full px-6 py-3 sm:w-auto"
+                className="tg-btn-primary w-full min-h-[48px] px-6 py-3 sm:w-auto"
               >
                 <MessageSquare className="h-[18px] w-[18px]" aria-hidden="true" />
                 Order with Genie
@@ -67,7 +67,7 @@ export function LandingView({
               <button
                 type="button"
                 onClick={() => onNavigate('discover')}
-                className="tg-btn-secondary w-full border-[#1C1917] px-6 py-3 sm:w-auto"
+                className="tg-btn-secondary w-full min-h-[48px] border-[#1C1917] px-6 py-3 sm:w-auto"
               >
                 Browse Menus
                 <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -90,7 +90,7 @@ export function LandingView({
             </div>
           </div>
 
-          <div className="min-w-0 lg:col-span-7">
+          <div className="min-w-0 lg:col-span-6">
             <SafeFoodImage
               src={HERO_IMAGE}
               alt="Editorial Indian dinner table spread with saffron biryani, crispy dosa, paneer tikka, and mint chutney"

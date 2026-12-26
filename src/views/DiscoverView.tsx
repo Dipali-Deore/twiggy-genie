@@ -1015,27 +1015,27 @@ export function DiscoverView({
                     <h3 className="mt-1.5 line-clamp-1 font-display text-xl font-semibold leading-snug text-[#1C1917] transition-colors duration-150 group-hover:text-[#C2410C] sm:text-[1.375rem]">
                       {r.name}
                     </h3>
-                    <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[15px] text-[#57534E] tabular-nums">
-                      <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-semibold text-[#1C1917]">
-                        <Star
-                          className="h-4 w-4 fill-[#C2410C] text-[#C2410C]"
-                          aria-hidden="true"
-                        />
-                        {r.rating.toFixed(1)}/5
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="shrink-0 whitespace-nowrap">{r.min_eta_minutes} min</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{formatPriceRange(r)}</span>
-                      <span aria-hidden="true">·</span>
+                    <div className="mt-2.5 flex items-center justify-between gap-2 text-[15px] text-[#57534E] tabular-nums">
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+                        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-semibold text-[#1C1917]">
+                          <Star
+                            className="h-4 w-4 fill-[#C2410C] text-[#C2410C]"
+                            aria-hidden="true"
+                          />
+                          {r.rating.toFixed(1)}/5
+                        </span>
+                        <span aria-hidden="true" className="text-[#D6CFC2]">·</span>
+                        <span className="shrink-0 whitespace-nowrap">{r.min_eta_minutes} min</span>
+                        <span className="shrink-0 whitespace-nowrap text-sm text-[#57534E]">{formatPriceRange(r)}</span>
+                      </p>
                       <span
-                        className={
+                        className={`shrink-0 whitespace-nowrap text-sm ${
                           r.is_open ? 'font-medium text-[#15803D]' : 'font-semibold text-[#B91C1C]'
-                        }
+                        }`}
                       >
                         {r.is_open ? 'Open' : 'Closed'}
                       </span>
-                    </p>
+                    </div>
                     <p
                       className={`mt-auto border-t border-[#E6E0D5]/80 pt-3 text-sm leading-relaxed ${
                         allergenInfo.tone === 'danger'
