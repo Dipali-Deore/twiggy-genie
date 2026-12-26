@@ -447,7 +447,7 @@ export function ChatView({
       <div className="shrink-0 border-b border-[#E6E0D5] py-3.5 sm:py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="font-display text-2xl font-semibold text-[#1C1917] sm:text-3xl">Genie Chat</h1>
+            <h1 className="font-display text-[1.75rem] font-semibold leading-tight text-[#1C1917] sm:text-3xl lg:text-[2.25rem]">Genie Chat</h1>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[15px] text-[#57534E]">
               <ShieldCheck className="h-4 w-4 shrink-0 text-[#15803D]" />
               <span>{user.profile.city} · {user.profile.diet.toUpperCase()}</span>
@@ -514,7 +514,7 @@ export function ChatView({
                   key={prompt}
                   type="button"
                   onClick={() => void sendMessage(prompt)}
-                  className="rounded-md border border-[#E6E0D5] bg-white px-4 py-3.5 text-left text-sm leading-relaxed text-[#1C1917] transition-colors hover:border-[#C2410C]"
+                  className="rounded-md border border-[#E6E0D5] bg-white px-4 py-3.5 text-left text-[15px] leading-relaxed text-[#1C1917] transition-colors hover:border-[#C2410C]"
                 >
                   {prompt}
                 </button>
@@ -553,7 +553,7 @@ export function ChatView({
                               [msg.id]: !prev[msg.id],
                             }))
                           }
-                          className="flex min-h-[42px] w-full items-center justify-between px-4 py-2 text-sm font-medium text-[#57534E] transition-colors hover:text-[#1C1917]"
+                          className="flex min-h-[44px] w-full items-center justify-between px-4 py-2 text-sm font-medium text-[#57534E] transition-colors hover:text-[#1C1917]"
                         >
                           <span className="inline-flex items-center gap-2">
                             <Terminal className="h-4 w-4 text-[#C2410C]" aria-hidden="true" />
@@ -569,7 +569,7 @@ export function ChatView({
                         {expandedTraces[msg.id] && (
                           <div
                             id={`trace-${msg.id}`}
-                            className="divide-y divide-[#E6E0D5] border-t border-[#E6E0D5] px-4 py-1 text-[13px]"
+                            className="divide-y divide-[#E6E0D5] border-t border-[#E6E0D5] px-4 py-1 text-sm"
                           >
                             {msg.tool_trace.map((t) => (
                               <div key={t.id} className="py-2.5">
@@ -582,7 +582,7 @@ export function ChatView({
                                     )}
                                     {t.tool_name}
                                   </span>
-                                  <span className="font-mono text-xs text-[#78716C] tabular-nums">
+                                  <span className="font-mono text-sm text-[#78716C] tabular-nums">
                                     {t.duration_ms}ms
                                   </span>
                                 </div>
@@ -657,13 +657,13 @@ export function ChatView({
                     <span>{activePhaseLabel}</span>
                   </div>
                   <div className="flex items-center gap-2.5">
-                    <span className="font-mono text-xs text-[#78716C] tabular-nums">
+                    <span className="font-mono text-sm text-[#78716C] tabular-nums">
                       {(elapsedMs / 1000).toFixed(1)}s
                     </span>
                     <button
                       type="button"
                       onClick={handleStopStreaming}
-                      className="inline-flex items-center gap-1.5 rounded border border-[#E6E0D5] bg-white px-2.5 py-1 text-xs font-medium text-[#57534E] hover:border-[#B91C1C] hover:text-[#B91C1C]"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[#E6E0D5] bg-white px-3 py-1.5 text-sm font-medium text-[#57534E] hover:border-[#B91C1C] hover:text-[#B91C1C]"
                     >
                       <Square className="h-3 w-3 fill-current" />
                       Stop
@@ -679,7 +679,7 @@ export function ChatView({
                           key={t.id}
                           className="flex flex-col gap-0.5 text-[#57534E] sm:flex-row sm:items-center sm:justify-between sm:gap-3"
                         >
-                          <span className="inline-flex min-w-0 items-center gap-1.5 font-mono text-[13px] text-[#1C1917]">
+                          <span className="inline-flex min-w-0 items-center gap-1.5 font-mono text-sm text-[#1C1917]">
                             {isRunning ? (
                               <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#C2410C]" />
                             ) : t.ok ? (
@@ -689,7 +689,7 @@ export function ChatView({
                             )}
                             <span className="truncate">{t.tool_name}</span>
                           </span>
-                          <span className="break-words pl-5 text-xs sm:pl-0 sm:text-right">
+                          <span className="break-words pl-5 text-sm sm:pl-0 sm:text-right">
                             {t.result_summary}
                           </span>
                         </li>
@@ -749,7 +749,7 @@ export function ChatView({
                 <button
                   type="button"
                   onClick={() => void sendMessage(lastPrompt)}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[#B91C1C]/30 bg-white px-3 py-1.5 text-sm font-medium text-[#991B1B] hover:border-[#B91C1C]"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[#B91C1C]/30 bg-white px-3.5 py-2 text-sm font-medium text-[#991B1B] hover:border-[#B91C1C]"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   Retry
@@ -785,7 +785,7 @@ export function ChatView({
             <button
               type="button"
               onClick={handleStopVoice}
-              className="inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded border border-[#C2410C]/35 bg-white px-3 py-1 text-xs font-semibold text-[#9A3412] hover:border-[#9A3412]"
+              className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded border border-[#C2410C]/35 bg-white px-3.5 py-1.5 text-sm font-semibold text-[#9A3412] hover:border-[#9A3412]"
             >
               <Square className="h-3 w-3 fill-current" aria-hidden="true" />
               Stop listening
@@ -812,7 +812,7 @@ export function ChatView({
                 <button
                   type="button"
                   onClick={handleClearVoiceDraft}
-                  className="text-xs font-semibold underline underline-offset-2 hover:text-[#1C1917]"
+                  className="text-sm font-semibold underline underline-offset-2 hover:text-[#1C1917]"
                 >
                   Clear
                 </button>
@@ -831,7 +831,7 @@ export function ChatView({
 
         {/* Persistent gentle text-input fallback notice when browser lacks SpeechRecognition */}
         {!voiceSupported && !voiceNotice && (
-          <p className="mb-2 text-xs text-[#78716C]">{VOICE_FALLBACK_NOTICE}</p>
+          <p className="mb-2 text-sm text-[#78716C]">{VOICE_FALLBACK_NOTICE}</p>
         )}
 
         <label htmlFor="genie-chat-input" className="sr-only">
@@ -857,7 +857,7 @@ export function ChatView({
             }
             disabled={streaming}
             aria-describedby="voice-privacy-hint"
-            className="min-h-[46px] min-w-0 flex-1 bg-transparent px-3 py-2 text-base text-[#1C1917] placeholder:text-[#78716C] focus:outline-none sm:text-[15px]"
+            className="min-h-[46px] min-w-0 flex-1 bg-transparent px-3 py-2 text-base text-[#1C1917] placeholder:text-[#78716C] focus:outline-none"
           />
           <button
             type="button"
@@ -906,7 +906,7 @@ export function ChatView({
             <span className="hidden sm:inline">Send</span>
           </button>
         </div>
-        <p id="voice-privacy-hint" className="mt-1.5 text-xs text-[#78716C] sm:text-[13px]">
+        <p id="voice-privacy-hint" className="mt-1.5 text-sm text-[#78716C]">
           {voiceUsedForDraft
             ? 'Review or edit transcript before sending. Orders require explicit confirmation.'
             : VOICE_PRIVACY_NOTE}

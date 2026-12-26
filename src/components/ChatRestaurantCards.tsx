@@ -29,7 +29,7 @@ export function ChatRestaurantCards({
 
   return (
     <div className="w-full min-w-0 space-y-2">
-      <div className="flex items-center justify-between text-xs font-medium uppercase tracking-[0.08em] text-[#78716C]">
+      <div className="flex items-center justify-between text-sm font-medium text-[#78716C]">
         <span>
           {expanded && !(typeof totalMatches === 'number' && totalMatches > restaurants.length)
             ? `Showing all ${restaurants.length} matching restaurant${restaurants.length === 1 ? '' : 's'}`
@@ -89,7 +89,7 @@ export function ChatRestaurantCards({
                     </span>
                     {typeof r.recommendation_score === 'number' && r.recommendation_score > 0 && (
                       <span
-                        className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-[#9A3412] tabular-nums"
+                        className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-[#9A3412] tabular-nums"
                         title="Personalized match score (hard constraints applied first)"
                       >
                         <Sparkles className="h-3 w-3" aria-hidden="true" />
@@ -110,12 +110,12 @@ export function ChatRestaurantCards({
                 </div>
 
                 {topDish && (
-                  <div className="mt-3 rounded border border-[#E6E0D5]/80 bg-[#FAF8F4] px-3 py-2 text-[13px]">
+                  <div className="mt-3 rounded border border-[#E6E0D5]/80 bg-[#FAF8F4] px-3 py-2 text-sm">
                     <div className="flex items-start justify-between gap-2">
                       <span className="min-w-0 font-medium text-[#1C1917]">
                         {topDish.name}{' '}
                         {topDish.id && (
-                          <span className="font-mono text-xs font-normal text-[#78716C]">
+                          <span className="font-mono text-sm font-normal text-[#78716C]">
                             #{topDish.id}
                           </span>
                         )}
@@ -124,7 +124,7 @@ export function ChatRestaurantCards({
                         ₹{Math.round(topDish.price)}
                       </span>
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-[#78716C] tabular-nums">
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-sm text-[#78716C] tabular-nums">
                       <span className="whitespace-nowrap">Est. total ₹{Math.round(topDish.estimated_total)}</span>
                       <span className="inline-flex shrink-0 whitespace-nowrap items-center gap-0.5">
                         <Flame className="h-3 w-3 text-[#C2410C]" aria-hidden="true" />
@@ -140,12 +140,12 @@ export function ChatRestaurantCards({
                 )}
 
                 {r.recommendation_reason && (
-                  <p className="mt-2.5 line-clamp-3 text-[13px] leading-snug text-[#57534E]">
+                  <p className="mt-2.5 line-clamp-3 text-sm leading-snug text-[#57534E]">
                     {r.recommendation_reason}
                   </p>
                 )}
 
-                <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                   <span
                     className={`font-medium ${r.is_open ? 'text-[#15803D]' : 'text-[#B91C1C]'}`}
                   >
@@ -226,7 +226,7 @@ export function ChatRestaurantCards({
                     type="button"
                     disabled={disabled}
                     onClick={() => onSelectRestaurant(r)}
-                    className="tg-btn-secondary w-full min-h-[42px] border-[#E6E0D5] bg-[#FAF8F4] px-3.5 py-2 text-sm hover:border-[#C2410C] hover:text-[#C2410C]"
+                    className="tg-btn-secondary w-full border-[#E6E0D5] bg-[#FAF8F4] px-3.5 py-2 text-[15px] hover:border-[#C2410C] hover:text-[#C2410C]"
                   >
                     <UtensilsCrossed className="h-4 w-4" aria-hidden="true" />
                     View menu
@@ -242,7 +242,7 @@ export function ChatRestaurantCards({
         <button
           type="button"
           onClick={() => setExpanded((prev) => !prev)}
-          className="inline-flex min-h-[36px] items-center gap-1.5 text-sm font-medium text-[#C2410C] hover:text-[#9A3412]"
+          className="inline-flex min-h-[42px] items-center gap-1.5 text-[15px] font-medium text-[#C2410C] hover:text-[#9A3412]"
         >
           {expanded ? (
             <>

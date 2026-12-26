@@ -188,7 +188,7 @@ export function LandingView({
               </h3>
               <p className="mt-2 text-[15px] leading-relaxed text-[#57534E]">
                 The web assistant uses the same authenticated Streamable HTTP{' '}
-                <span className="font-mono text-[13px]">/mcp</span> endpoint available to external
+                <span className="font-mono text-sm">/mcp</span> endpoint available to external
                 evaluators and MCP inspectors.
               </p>
             </div>

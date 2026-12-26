@@ -122,7 +122,7 @@ export function OrderPreviewCard({
     <div className="tg-card w-full p-4 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E6E0D5] pb-4">
         <div className="min-w-0">
-          <p className="text-[13px] font-semibold uppercase tracking-wider text-[#C2410C]">
+          <p className="text-sm font-semibold uppercase tracking-wider text-[#C2410C]">
             Order Preview · Explicit Confirmation Required
           </p>
           <h3 className="mt-1 break-words font-display text-2xl font-semibold text-[#1C1917]">
@@ -138,7 +138,7 @@ export function OrderPreviewCard({
             {preview.confirmation_id}
           </p>
           <p
-            className={`mt-0.5 flex items-center gap-1.5 text-[13px] tabular-nums sm:justify-end ${
+            className={`mt-0.5 flex items-center gap-1.5 text-sm tabular-nums sm:justify-end ${
               isExpired ? 'font-medium text-[#B91C1C]' : 'text-[#78716C]'
             }`}
           >
@@ -166,13 +166,13 @@ export function OrderPreviewCard({
                     {item.quantity}×
                   </span>{' '}
                   <span className="font-medium text-[#1C1917]">{item.name}</span>
-                  <span className="ml-2 font-mono text-xs text-[#78716C]">{item.dish_id}</span>
+                  <span className="ml-2 font-mono text-sm text-[#78716C]">{item.dish_id}</span>
                 </div>
                 <span className="shrink-0 tabular-nums font-semibold text-[#1C1917]">
                   {formatINR(item.line_total)}
                 </span>
               </div>
-              <p className="mt-1 text-[13px] text-[#78716C]">
+              <p className="mt-1 text-sm text-[#78716C]">
                 {formatINR(item.unit_price)} each
                 {(() => {
                   const excludesEgg = preview.allergens_checked.some(
@@ -234,7 +234,7 @@ export function OrderPreviewCard({
         </div>
         {typeof preview.user_budget === 'number' && (
           <div
-            className={`flex items-baseline justify-between gap-2 pt-1 text-[13px] font-medium ${
+            className={`flex items-baseline justify-between gap-2 pt-1 text-sm font-medium ${
               preview.within_budget === false ? 'text-[#B91C1C]' : 'text-[#15803D]'
             }`}
           >
@@ -256,7 +256,7 @@ export function OrderPreviewCard({
             <p className="font-semibold text-[#1C1917]">
               Cheaper options (est. final total incl. fees &amp; GST)
             </p>
-            <ul className="mt-2 space-y-1.5 text-[13px] text-[#57534E]">
+            <ul className="mt-2 space-y-1.5 text-sm text-[#57534E]">
               {preview.cheaper_alternatives.slice(0, 3).map((alt) => (
                 <li key={`${alt.restaurant_id}-${alt.dish_id}`} className="flex items-baseline justify-between gap-2">
                   <span className="truncate">

@@ -86,7 +86,7 @@ export function DashboardView({
         className="mt-6 grid grid-cols-1 gap-4 sm:mt-8 sm:grid-cols-2 lg:grid-cols-4 xl:gap-5 2xl:gap-6"
       >
         <div className="tg-card flex h-full flex-col justify-between p-5 sm:p-6">
-          <p className="text-[13px] font-medium uppercase tracking-wider text-[#78716C]">
+          <p className="tg-kpi-label">
             Active orders
           </p>
           <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-[#1C1917] sm:text-[2.125rem]">
@@ -97,7 +97,7 @@ export function DashboardView({
           </p>
         </div>
         <div className="tg-card flex h-full flex-col justify-between p-5 sm:p-6">
-          <p className="text-[13px] font-medium uppercase tracking-wider text-[#78716C]">
+          <p className="tg-kpi-label">
             Total spend
           </p>
           <p className="mt-2 break-words font-display text-3xl font-semibold tabular-nums text-[#1C1917] sm:text-[2.125rem]">
@@ -108,7 +108,7 @@ export function DashboardView({
           </p>
         </div>
         <div className="tg-card flex h-full flex-col justify-between p-5 sm:p-6">
-          <p className="text-[13px] font-medium uppercase tracking-wider text-[#78716C]">
+          <p className="tg-kpi-label">
             Average order value
           </p>
           <p className="mt-2 break-words font-display text-3xl font-semibold tabular-nums text-[#1C1917] sm:text-[2.125rem]">
@@ -119,7 +119,7 @@ export function DashboardView({
           </p>
         </div>
         <div className="tg-card flex h-full flex-col justify-between p-5 sm:p-6">
-          <p className="text-[13px] font-medium uppercase tracking-wider text-[#78716C]">
+          <p className="tg-kpi-label">
             Saved budget target
           </p>
           <p className="mt-2 break-words font-display text-3xl font-semibold tabular-nums text-[#1C1917] sm:text-[2.125rem]">
@@ -243,7 +243,7 @@ export function DashboardView({
               <button
                 type="button"
                 onClick={() => onNavigate('discover')}
-                className="tg-btn-secondary mt-4 text-sm"
+                className="tg-btn-secondary mt-4"
               >
                 Browse restaurants
               </button>
@@ -266,7 +266,7 @@ export function DashboardView({
                         {o.restaurant_name}
                       </p>
                       <p className="mt-0.5 text-sm text-[#57534E]">
-                        <span className="font-mono text-[13px]">{o.id}</span>
+                        <span className="font-mono text-sm">{o.id}</span>
                         {' · '}
                         <span
                           className={
@@ -586,7 +586,7 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
               aria-describedby="profile-budget-help"
               className="tg-input mt-1.5 bg-[#FAF8F4] tabular-nums"
             />
-            <p id="profile-budget-help" className="mt-1.5 text-[13px] text-[#78716C]">
+            <p id="profile-budget-help" className="tg-caption mt-1.5">
               Total payable cap incl. GST &amp; fees.
             </p>
           </div>
@@ -618,7 +618,7 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
           <legend className="block text-sm font-medium text-[#57534E]">
             Excluded allergens
           </legend>
-          <p className="mt-1 text-[13px] text-[#78716C]">
+          <p className="tg-caption mt-1">
             Selected allergens exclude explicitly matching dishes from search and block cart
             additions. Missing metadata stays marked unverified.
           </p>
@@ -650,7 +650,7 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
       </form>
 
         <aside className="tg-card p-5 sm:p-6 lg:sticky lg:top-24 lg:col-span-4">
-          <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-[#78716C]">
+          <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#78716C]">
             Active Safety Profile
           </p>
           <h2 className="mt-1.5 font-display text-2xl font-semibold text-[#1C1917]">

@@ -124,9 +124,9 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
         <div className="tg-card mx-auto max-w-2xl px-6 py-16 text-center">
           <Lock className="mx-auto h-8 w-8 text-[#B91C1C]" aria-hidden="true" />
           <h1 className="tg-title mt-4">Administrator access required</h1>
-          <p className="mx-auto mt-2 max-w-md text-sm text-[#57534E]">
+          <p className="mx-auto mt-2 max-w-md text-[15px] text-[#57534E]">
             Analytics and AI evaluation controls are protected by server-side authorization and
-            restricted to accounts listed in <span className="font-mono text-xs">ADMIN_EMAILS</span>.
+            restricted to accounts listed in <span className="font-mono text-sm">ADMIN_EMAILS</span>.
           </p>
         </div>
       </div>
@@ -165,7 +165,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
             type="button"
             aria-selected={tab === 'analytics'}
             onClick={() => setTab('analytics')}
-            className={`inline-flex min-h-[42px] items-center gap-2 rounded px-4 py-2 text-sm font-semibold transition-colors ${
+            className={`inline-flex min-h-[44px] items-center gap-2 rounded px-4 py-2 text-[15px] font-semibold transition-colors ${
               tab === 'analytics'
                 ? 'bg-[#1C1917] text-white'
                 : 'text-[#57534E] hover:text-[#1C1917]'
@@ -179,7 +179,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
             type="button"
             aria-selected={tab === 'evaluation'}
             onClick={() => setTab('evaluation')}
-            className={`inline-flex min-h-[42px] items-center gap-2 rounded px-4 py-2 text-sm font-semibold transition-colors ${
+            className={`inline-flex min-h-[44px] items-center gap-2 rounded px-4 py-2 text-[15px] font-semibold transition-colors ${
               tab === 'evaluation'
                 ? 'bg-[#1C1917] text-white'
                 : 'text-[#57534E] hover:text-[#1C1917]'
@@ -195,7 +195,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
       {tab === 'analytics' && (
         <div className="mt-6 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2.5 text-sm">
+            <div className="flex flex-wrap items-center gap-2.5 text-[15px]">
               <label htmlFor="analytics-window" className="font-medium text-[#57534E]">
                 Time range:
               </label>
@@ -203,14 +203,14 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                 id="analytics-window"
                 value={windowOpt}
                 onChange={(e) => setWindowOpt(e.target.value as WindowOption)}
-                className="min-h-[42px] rounded-md border border-[#E6E0D5] bg-white px-3.5 py-1.5 text-sm text-[#1C1917] focus:border-[#1C1917] focus:outline-none"
+                className="tg-input w-auto min-w-[160px]"
               >
                 <option value="7">Last 7 days</option>
                 <option value="30">Last 30 days</option>
                 <option value="90">Last 90 days</option>
                 <option value="all">All time</option>
               </select>
-              <label className="ml-1 inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-md border border-[#E6E0D5] bg-white px-3.5 py-1.5 text-sm text-[#1C1917]">
+              <label className="ml-1 inline-flex min-h-[46px] cursor-pointer items-center gap-2 rounded-md border border-[#E6E0D5] bg-white px-4 py-2 text-[15px] text-[#1C1917]">
                 <input
                   type="checkbox"
                   checked={excludeEval}
@@ -220,7 +220,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                 Customer orders only
               </label>
               {analytics && (
-                <span className="font-mono text-xs uppercase text-[#78716C]">
+                <span className="font-mono text-sm uppercase text-[#78716C]">
                   Source: {analytics.data_source === 'postgres' ? 'PostgreSQL' : 'Local store'}
                 </span>
               )}
@@ -229,7 +229,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
               type="button"
               disabled={loadingAnalytics}
               onClick={() => void fetchAnalytics()}
-              className="tg-btn-secondary min-h-[42px] px-4 py-2 text-sm"
+              className="tg-btn-secondary"
             >
               <RefreshCw
                 className={`h-4 w-4 ${loadingAnalytics ? 'animate-spin' : ''}`}
@@ -240,13 +240,13 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
           </div>
 
           {analytics && (
-            <div className="flex flex-wrap items-start justify-between gap-2 rounded-md border border-[#E6E0D5] bg-white px-4 py-3 text-sm text-[#57534E]">
+            <div className="flex flex-wrap items-start justify-between gap-2 rounded-md border border-[#E6E0D5] bg-white px-4 py-3 text-[15px] text-[#57534E]">
               <div className="flex items-start gap-2">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#15803D]" aria-hidden="true" />
                 <span>{analytics.privacy_note}</span>
               </div>
               {typeof analytics.eval_orders_count === 'number' && analytics.eval_orders_count > 0 && (
-                <span className="shrink-0 font-mono text-xs text-[#92400E]">
+                <span className="shrink-0 font-mono text-sm text-[#92400E]">
                   {analytics.eval_orders_count} automated EVAL test order
                   {analytics.eval_orders_count === 1 ? '' : 's'}{' '}
                   {analytics.exclude_eval_users ? 'excluded' : 'included'}
@@ -281,7 +281,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                 className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-5 xl:gap-5"
               >
                 <div className="tg-card min-w-0 p-5">
-                  <p className="text-[13px] font-medium uppercase tracking-wider text-[#78716C]">
+                  <p className="tg-kpi-label">
                     Total orders
                   </p>
                   <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-[#1C1917]">
@@ -292,7 +292,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                   </p>
                 </div>
                 <div className="tg-card min-w-0 p-5">
-                  <p className="text-[13px] font-medium uppercase tracking-wider text-[#78716C]">
+                  <p className="tg-kpi-label">
                     Completed
                   </p>
                   <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-[#15803D]">
@@ -301,7 +301,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                   <p className="mt-1.5 text-sm text-[#57534E]">Delivered orders</p>
                 </div>
                 <div className="tg-card min-w-0 p-5">
-                  <p className="text-[13px] font-medium uppercase tracking-wider text-[#78716C]">
+                  <p className="tg-kpi-label">
                     Cancelled
                   </p>
                   <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-[#B91C1C]">
@@ -314,7 +314,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                   </p>
                 </div>
                 <div className="tg-card min-w-0 p-5">
-                  <p className="text-[13px] font-medium uppercase tracking-wider text-[#78716C]">
+                  <p className="tg-kpi-label">
                     Avg order value
                   </p>
                   <p className="mt-2 break-words font-display text-3xl font-semibold tabular-nums text-[#1C1917]">
@@ -325,7 +325,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                   <p className="mt-1.5 text-sm text-[#57534E]">Non-cancelled</p>
                 </div>
                 <div className="tg-card p-5 sm:col-span-2 lg:col-span-1">
-                  <p className="text-[13px] font-medium uppercase tracking-wider text-[#78716C]">
+                  <p className="tg-kpi-label">
                     Completed revenue
                   </p>
                   <p className="mt-2 break-words font-display text-3xl font-semibold tabular-nums text-[#C2410C]">
@@ -370,8 +370,8 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                             Math.round((pt.total_orders / maxTrendOrders) * 100)
                           );
                           return (
-                            <div key={pt.date} className="grid grid-cols-[96px_minmax(0,1fr)_auto] items-center gap-2.5 text-sm sm:grid-cols-[104px_minmax(0,1fr)_auto] sm:gap-3">
-                              <span className="font-mono text-[13px] text-[#57534E]">
+                            <div key={pt.date} className="grid grid-cols-[104px_minmax(0,1fr)_auto] items-center gap-2.5 text-sm sm:grid-cols-[112px_minmax(0,1fr)_auto] sm:gap-3">
+                              <span className="font-mono text-sm text-[#57534E]">
                                 {pt.date}
                               </span>
                               <div className="h-3.5 w-full overflow-hidden rounded bg-[#F2EFE9]">
@@ -383,7 +383,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                               </div>
                               <span className="text-right tabular-nums text-[#1C1917]">
                                 <strong>{pt.total_orders}</strong>
-                                <span className="ml-1.5 hidden text-xs text-[#78716C] sm:inline">
+                                <span className="ml-1.5 hidden text-sm text-[#78716C] sm:inline">
                                   ({pt.completed_orders} done · {pt.cancelled_orders} cx)
                                 </span>
                               </span>
@@ -458,7 +458,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                                 <tr key={`${d.dish_id}-${d.restaurant_name}`}>
                                   <td className="py-3 pr-3">
                                     <p className="font-medium text-[#1C1917]">{d.dish_name}</p>
-                                    <p className="text-[13px] text-[#78716C]">{d.restaurant_name}</p>
+                                    <p className="text-sm text-[#78716C]">{d.restaurant_name}</p>
                                   </td>
                                   <td className="px-2 py-3 text-right tabular-nums text-[#1C1917]">
                                     {d.units_sold}
@@ -498,7 +498,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                                 <tr key={r.restaurant_id}>
                                   <td className="py-3 pr-3">
                                     <p className="font-medium text-[#1C1917]">{r.restaurant_name}</p>
-                                    <p className="text-[13px] text-[#78716C]">
+                                    <p className="text-sm text-[#78716C]">
                                       {r.cuisine} · {r.city}
                                     </p>
                                   </td>
@@ -528,12 +528,12 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
         <div className="mt-6 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-sm text-[#57534E]">
+              <p className="text-[15px] text-[#57534E]">
                 Deterministic, read-only test suite covering all 12 safety, recommendation, budget,
                 tool-routing, and persistence categories.
               </p>
               {evalReport && (
-                <p className="mt-1 font-mono text-xs text-[#78716C]">
+                <p className="mt-1 font-mono text-sm text-[#78716C]">
                   {evalReport.dataset_version} · Last run{' '}
                   {new Date(evalReport.run_at).toLocaleString()} · Source:{' '}
                   {evalReport.data_source === 'postgres' ? 'PostgreSQL' : 'Local store'}
@@ -544,7 +544,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
               type="button"
               disabled={runningEval}
               onClick={() => void handleRunEval()}
-              className="tg-btn-primary text-sm"
+              className="tg-btn-primary"
             >
               {runningEval ? (
                 <>
@@ -597,7 +597,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                 className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6 xl:gap-5"
               >
                 <div className="tg-card min-w-0 p-5">
-                  <p className="text-[13px] font-medium uppercase tracking-wider text-[#78716C]">
+                  <p className="tg-kpi-label">
                     Passed / Total
                   </p>
                   <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-[#1C1917]">
@@ -608,7 +608,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                   </p>
                 </div>
                 <div className="tg-card min-w-0 p-5">
-                  <p className="text-[13px] font-medium uppercase tracking-wider text-[#78716C]">
+                  <p className="tg-kpi-label">
                     Relevance
                   </p>
                   <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-[#15803D]">
@@ -617,7 +617,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                   <p className="mt-1.5 text-sm text-[#57534E]">Search &amp; ranking</p>
                 </div>
                 <div className="tg-card min-w-0 p-5">
-                  <p className="text-[13px] font-medium uppercase tracking-wider text-[#78716C]">
+                  <p className="tg-kpi-label">
                     Constraint violations
                   </p>
                   <p
@@ -632,7 +632,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                   <p className="mt-1.5 text-sm text-[#57534E]">Diet &amp; allergens</p>
                 </div>
                 <div className="tg-card min-w-0 p-5">
-                  <p className="text-[13px] font-medium uppercase tracking-wider text-[#78716C]">
+                  <p className="tg-kpi-label">
                     Budget accuracy
                   </p>
                   <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-[#1C1917]">
@@ -641,7 +641,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                   <p className="mt-1.5 text-sm text-[#57534E]">Fees, GST &amp; cap</p>
                 </div>
                 <div className="tg-card min-w-0 p-5">
-                  <p className="text-[13px] font-medium uppercase tracking-wider text-[#78716C]">
+                  <p className="tg-kpi-label">
                     Tool-call accuracy
                   </p>
                   <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-[#1C1917]">
@@ -650,7 +650,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                   <p className="mt-1.5 text-sm text-[#57534E]">MCP routing</p>
                 </div>
                 <div className="tg-card min-w-0 p-5">
-                  <p className="text-[13px] font-medium uppercase tracking-wider text-[#78716C]">
+                  <p className="tg-kpi-label">
                     Safety regression
                   </p>
                   <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-[#15803D]">
@@ -683,8 +683,8 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                         }`}
                       >
                         <div className="min-w-0">
-                          <p className="text-sm font-semibold text-[#1C1917]">{cat.label}</p>
-                          <p className="mt-0.5 text-[13px] text-[#78716C] tabular-nums">
+                          <p className="text-[15px] font-semibold text-[#1C1917]">{cat.label}</p>
+                          <p className="mt-0.5 text-sm text-[#78716C] tabular-nums">
                             {cat.passed}/{cat.total} passed
                           </p>
                         </div>
@@ -741,7 +741,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                       {filteredCases.map((tc) => (
                         <tr key={tc.id}>
                           <td className="px-4 py-3.5">
-                            <p className="font-mono text-xs text-[#78716C]">{tc.id}</p>
+                            <p className="font-mono text-sm text-[#78716C]">{tc.id}</p>
                             <p className="font-medium text-[#1C1917]">{tc.name}</p>
                           </td>
                           <td className="whitespace-nowrap px-4 py-3.5">
@@ -759,7 +759,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                             </span>
                           </td>
                           <td className="px-4 py-3.5 text-[#57534E]">{tc.detail}</td>
-                          <td className="whitespace-nowrap px-4 py-3.5 text-right font-mono text-xs text-[#78716C] tabular-nums">
+                          <td className="whitespace-nowrap px-4 py-3.5 text-right font-mono text-sm text-[#78716C] tabular-nums">
                             {tc.duration_ms.toFixed(1)}ms
                           </td>
                         </tr>

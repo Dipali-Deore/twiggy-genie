@@ -249,10 +249,10 @@ export function AuthView({ onAuthenticated, onNotify }: AuthViewProps) {
                 className="space-y-5"
               >
                 {mode === 'eval' && (
-                  <p className="rounded-md bg-[#F2EFE9] px-4 py-3 text-sm leading-relaxed text-[#57534E]">
-                    Calls the live <span className="font-mono text-[13px]">POST /api/eval/token</span> endpoint
+                  <p className="rounded-md bg-[#F2EFE9] px-4 py-3 text-[15px] leading-relaxed text-[#57534E]">
+                    Calls the live <span className="font-mono text-sm">POST /api/eval/token</span> endpoint
                     to create an isolated user, store these dietary rules, and issue a real Bearer
-                    JWT usable on <span className="font-mono text-[13px]">/mcp</span>.
+                    JWT usable on <span className="font-mono text-sm">/mcp</span>.
                   </p>
                 )}
 

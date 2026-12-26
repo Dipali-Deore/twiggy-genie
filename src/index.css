@@ -96,6 +96,16 @@
     @apply text-sm font-semibold uppercase tracking-[0.1em] text-[#C2410C];
   }
 
+  /* Consistent KPI & section meta label (>=14px readable floor) */
+  .tg-kpi-label {
+    @apply text-sm font-medium text-[#78716C];
+  }
+
+  /* Consistent readable caption / helper text (>=14px floor) */
+  .tg-caption {
+    @apply text-sm leading-relaxed text-[#78716C];
+  }
+
   /* Consistent page title scale (30-40px across mobile -> desktop) */
   .tg-title {
     @apply mt-1.5 font-display text-3xl font-semibold leading-[1.12] text-[#1C1917] sm:text-4xl lg:text-[2.5rem];

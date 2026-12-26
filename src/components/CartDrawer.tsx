@@ -75,8 +75,8 @@ export function CartDrawer({
         <div className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
           {!hasItems ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
-              <p className="font-display text-lg text-[#1C1917]">Your bag is empty</p>
-              <p className="mt-2 max-w-xs text-sm text-[#57534E]">
+              <p className="font-display text-xl font-semibold text-[#1C1917]">Your bag is empty</p>
+              <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-[#57534E]">
                 Ask Genie for a tailored meal or browse open restaurants across 6 cities.
               </p>
               <button
@@ -85,7 +85,7 @@ export function CartDrawer({
                   onClose();
                   onBrowse();
                 }}
-                className="mt-5 rounded-md bg-[#1C1917] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#C2410C]"
+                className="tg-btn-dark mt-5"
               >
                 Explore Restaurants
               </button>
@@ -246,7 +246,7 @@ export function CartDrawer({
                 type="button"
                 disabled={busy}
                 onClick={onClearCart}
-                className="inline-flex min-h-[42px] items-center gap-1.5 text-[15px] font-medium text-[#78716C] hover:text-[#B91C1C]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-[#78716C] hover:text-[#B91C1C]"
               >
                 <Trash2 className="h-4 w-4" />
                 Clear bag

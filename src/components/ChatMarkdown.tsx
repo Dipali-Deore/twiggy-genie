@@ -38,7 +38,7 @@ function renderInline(input: string, keyPrefix: string): ReactNode[] {
       nodes.push(
         <code
           key={key}
-          className="break-all rounded bg-[#F2EFE9] px-1.5 py-0.5 font-mono text-[13px] text-[#1C1917]"
+          className="break-all rounded bg-[#F2EFE9] px-1.5 py-0.5 font-mono text-sm text-[#1C1917]"
         >
           {token.slice(1, -1)}
         </code>
@@ -137,7 +137,7 @@ export function ChatMarkdown({ text }: ChatMarkdownProps) {
       blocks.push(
         <pre
           key={`code-${i}`}
-          className="w-full max-w-full min-w-0 overflow-x-auto rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-3.5 py-3 font-mono text-[13px] leading-relaxed text-[#1C1917]"
+          className="w-full max-w-full min-w-0 overflow-x-auto rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-3.5 py-3 font-mono text-sm leading-relaxed text-[#1C1917]"
         >
           <code>{codeLines.join('\n')}</code>
         </pre>
