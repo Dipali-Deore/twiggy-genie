@@ -66,82 +66,96 @@ export function ConfirmOrderView({
 
   if (!preview) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-20 text-center">
-        <h1 className="font-display text-2xl font-semibold text-[#1C1917]">No active order preview</h1>
-        <p className="mt-2 text-sm text-[#57534E]">
-          Add dishes to your bag and click Review Order Preview to generate a single-use confirmation code.
-        </p>
-        <button
-          type="button"
-          onClick={onBack}
-          className="mt-6 rounded-md bg-[#1C1917] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#C2410C]"
-        >
-          Return to restaurants
-        </button>
+      <div className="tg-page">
+        <div className="tg-card mx-auto max-w-xl px-6 py-16 text-center">
+          <h1 className="font-display text-2xl font-semibold text-[#1C1917]">
+            No active order preview
+          </h1>
+          <p className="mt-2 text-sm text-[#57534E]">
+            Add dishes to your bag and click Review Order Preview to generate a single-use
+            confirmation code.
+          </p>
+          <button type="button" onClick={onBack} className="tg-btn-dark mt-6">
+            Return to restaurants
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
-      <button
-        type="button"
-        onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-[#57534E] hover:text-[#1C1917]"
-      >
-        <ArrowLeft className="h-4 w-4" />
+    <div className="tg-page">
+      <button type="button" onClick={onBack} className="tg-btn-ghost px-0">
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Back
       </button>
 
-      <h1 className="mt-4 font-display text-3xl font-semibold text-[#1C1917]">
-        Confirm your order
-      </h1>
-      <p className="mt-1 text-sm text-[#57534E]">
-        Nothing is charged or sent to the kitchen until you explicitly confirm below.
-      </p>
-
-      {/* Optional delivery address update */}
-      <div className="mt-6 flex flex-wrap items-end gap-2 rounded-md border border-[#E6E0D5] bg-white p-4">
-        <div className="w-full min-w-0 sm:min-w-[220px] sm:flex-1">
-          <label htmlFor="confirm-delivery-address" className="block text-xs font-medium text-[#57534E]">
-            Delivery address
-          </label>
-          <input
-            id="confirm-delivery-address"
-            type="text"
-            value={addressDraft}
-            onChange={(e) => setAddressDraft(e.target.value)}
-            className="tg-input mt-1 bg-[#FAF8F4]"
-          />
-        </div>
-        <button
-          type="button"
-          disabled={updatingAddr || !addressDraft.trim()}
-          onClick={async () => {
-            setUpdatingAddr(true);
-            try {
-              await onRefreshPreview(addressDraft.trim());
-            } finally {
-              setUpdatingAddr(false);
-            }
-          }}
-          className="rounded-md border border-[#1C1917] px-4 py-2 text-xs font-semibold text-[#1C1917] hover:bg-[#1C1917] hover:text-white disabled:opacity-50"
-        >
-          {updatingAddr ? 'Updating…' : 'Update & re-preview'}
-        </button>
+      <div className="tg-page-header mt-2">
+        <p className="tg-kicker">Checkout Review</p>
+        <h1 className="tg-title">Confirm your order</h1>
+        <p className="mt-1.5 text-sm text-[#57534E]">
+          Nothing is charged or sent to the kitchen until you explicitly confirm below.
+        </p>
       </div>
 
-      <div className="mt-6">
-        <OrderPreviewCard
-          preview={preview}
-          busy={busy}
-          onConfirmPlaceOrder={async (id, highVal, notes, overBudget) => {
-            const orderId = await onConfirmPlaceOrder(id, highVal, notes, overBudget);
-            if (orderId) onOpenOrder(orderId);
-          }}
-          onRequestNewPreview={() => void onRefreshPreview(addressDraft.trim() || undefined)}
-          onOpenOrder={onOpenOrder}
-        />
+      <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
+        <div className="min-w-0 lg:col-span-7">
+          <OrderPreviewCard
+            preview={preview}
+            busy={busy}
+            onConfirmPlaceOrder={async (id, highVal, notes, overBudget) => {
+              const orderId = await onConfirmPlaceOrder(id, highVal, notes, overBudget);
+              if (orderId) onOpenOrder(orderId);
+            }}
+            onRequestNewPreview={() => void onRefreshPreview(addressDraft.trim() || undefined)}
+            onOpenOrder={onOpenOrder}
+          />
+        </div>
+
+        <aside className="tg-card space-y-4 p-4 sm:p-6 lg:sticky lg:top-24 lg:col-span-5">
+          <div>
+            <h2 className="font-display text-lg font-semibold text-[#1C1917]">
+              Delivery details
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-[#57534E]">
+              Changing the address recalculates distance, delivery fee, and ETA with a fresh
+              single-use confirmation code.
+            </p>
+          </div>
+          <div>
+            <label
+              htmlFor="confirm-delivery-address"
+              className="block text-xs font-medium text-[#57534E]"
+            >
+              Delivery address
+            </label>
+            <input
+              id="confirm-delivery-address"
+              type="text"
+              value={addressDraft}
+              onChange={(e) => setAddressDraft(e.target.value)}
+              className="tg-input mt-1 bg-[#FAF8F4]"
+            />
+          </div>
+          <button
+            type="button"
+            disabled={updatingAddr || !addressDraft.trim()}
+            onClick={async () => {
+              setUpdatingAddr(true);
+              try {
+                await onRefreshPreview(addressDraft.trim());
+              } finally {
+                setUpdatingAddr(false);
+              }
+            }}
+            className="tg-btn-secondary w-full text-xs"
+          >
+            {updatingAddr ? 'Updating…' : 'Update & re-preview'}
+          </button>
+          <p className="tg-notice-warn">
+            Verify all items, final payable total, and allergen notes before placing the order.
+          </p>
+        </aside>
       </div>
     </div>
   );
@@ -263,13 +277,13 @@ export function OrdersView({
       Boolean(liveOrder.estimated_delivery_at);
 
     return (
-      <div className="mx-auto w-full min-w-0 max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+      <div className="tg-page">
         <button
           type="button"
           onClick={() => onSelectOrder(null)}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#57534E] hover:text-[#1C1917]"
+          className="tg-btn-ghost px-0"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           All orders
         </button>
 
@@ -417,8 +431,8 @@ export function OrdersView({
         </div>
 
         {/* Receipt */}
-        <div className="mt-6 grid gap-6 md:grid-cols-2">
-          <div className="min-w-0 rounded-md border border-[#E6E0D5] bg-white p-4 sm:p-5">
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="tg-card p-4 sm:p-6 lg:col-span-7">
             <h2 className="font-display text-lg font-semibold text-[#1C1917]">Items</h2>
             <ul className="mt-3 divide-y divide-[#E6E0D5] text-sm">
               {liveOrder.items.map((item) => (
@@ -444,7 +458,7 @@ export function OrdersView({
               </span>
             </div>
           </div>
-          <div className="min-w-0 rounded-md border border-[#E6E0D5] bg-white p-4 text-sm sm:p-5">
+          <div className="tg-card p-4 text-sm sm:p-6 lg:col-span-5">
             <h2 className="font-display text-lg font-semibold text-[#1C1917]">Summary</h2>
             <dl className="mt-3 space-y-1.5 text-xs text-[#57534E]">
               <div className="flex justify-between">
@@ -482,13 +496,11 @@ export function OrdersView({
   }
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E6E0D5] pb-5">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C2410C]">
-            Order History & Tracking
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-semibold text-[#1C1917]">Your orders</h1>
+    <div className="tg-page">
+      <div className="tg-page-header flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <p className="tg-kicker">Order History &amp; Tracking</p>
+          <h1 className="tg-title">Your orders</h1>
           <p className="mt-1 text-xs text-[#78716C]">
             Status updates are simulated and persisted in the backend database (no live courier GPS).
           </p>
@@ -497,9 +509,9 @@ export function OrdersView({
           type="button"
           disabled={refreshing}
           onClick={() => void handleRefreshAll()}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[#E6E0D5] bg-white px-3.5 py-2 text-xs font-medium text-[#1C1917] hover:border-[#1C1917] disabled:opacity-40"
+          className="tg-btn-secondary min-h-[38px] px-3.5 py-1.5 text-xs"
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
           Refresh history
         </button>
       </div>
@@ -512,7 +524,7 @@ export function OrdersView({
           </p>
         </div>
       ) : (
-        <div className="mt-6 divide-y divide-[#E6E0D5] rounded-md border border-[#E6E0D5] bg-white">
+        <div className="tg-card mt-6 divide-y divide-[#E6E0D5] overflow-hidden">
           {orders.map((order) => {
             const ds = getOrderDisplayStatus(order);
             return (
@@ -520,7 +532,7 @@ export function OrdersView({
                 key={order.id}
                 type="button"
                 onClick={() => onSelectOrder(order.id)}
-                className="flex w-full min-w-0 flex-wrap items-center justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-[#FAF8F4] sm:gap-4 sm:px-5"
+                className="flex w-full min-w-0 flex-col gap-3 px-4 py-4 text-left transition-colors duration-150 hover:bg-[#FAF8F4] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5"
               >
                 <div className="min-w-0 flex-1 break-words">
                   <p className="font-mono text-xs text-[#78716C]">{order.id}</p>

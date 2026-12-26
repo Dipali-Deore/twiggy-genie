@@ -26,13 +26,16 @@
 
   html {
     width: 100%;
+    min-height: 100%;
     overflow-x: clip;
-    overscroll-behavior-x: none;
+    overflow-y: scroll;
     scrollbar-gutter: stable;
+    overscroll-behavior-x: none;
     background-color: #FAF8F4;
     color: #1C1917;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
 
   body {
@@ -45,8 +48,12 @@
     color: #1C1917;
   }
 
-  img, video {
+  img, video, svg, canvas {
     max-width: 100%;
+  }
+
+  img {
+    display: block;
   }
 
   h1, h2, h3 {
@@ -62,29 +69,82 @@
   :focus-visible {
     outline: 2px solid #C2410C;
     outline-offset: 2px;
-    border-radius: 4px;
   }
 }
 
 @layer components {
+  /* Single canonical container used across Header, Main views, and Footer */
+  .tg-container {
+    @apply mx-auto w-full min-w-0 max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  /* Consistent vertical page rhythm for every non-chat screen */
+  .tg-page {
+    @apply mx-auto w-full min-w-0 max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10;
+  }
+
+  /* Shared hairline page header block */
+  .tg-page-header {
+    @apply border-b border-[#E6E0D5] pb-6;
+  }
+
+  /* Consistent editorial kicker above page titles */
+  .tg-kicker {
+    @apply text-xs font-semibold uppercase tracking-[0.12em] text-[#C2410C];
+  }
+
+  /* Consistent page title scale */
+  .tg-title {
+    @apply mt-1.5 font-display text-2xl font-semibold leading-tight text-[#1C1917] sm:text-3xl lg:text-[2.125rem];
+  }
+
+  /* Single-elevation card surface */
+  .tg-card {
+    @apply min-w-0 rounded-lg border border-[#E6E0D5] bg-white;
+  }
+
+  /* Interactive card hover state (border color shift only — zero layout jump) */
+  .tg-card-interactive {
+    @apply min-w-0 rounded-lg border border-[#E6E0D5] bg-white transition-colors duration-150 hover:border-[#C2410C]/65;
+  }
+
+  /* Unified button primitives (single-line labels, >=40px target, compositor/color transitions only) */
   .tg-btn-primary {
-    @apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded-md bg-[#C2410C] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#9A3412] disabled:cursor-not-allowed disabled:bg-[#E6E0D5] disabled:text-[#78716C];
+    @apply inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#C2410C] px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#9A3412] disabled:cursor-not-allowed disabled:bg-[#E6E0D5] disabled:text-[#78716C] sm:min-h-[40px];
   }
 
   .tg-btn-dark {
-    @apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded-md bg-[#1C1917] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#C2410C] disabled:cursor-not-allowed disabled:bg-[#E6E0D5] disabled:text-[#78716C];
+    @apply inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#1C1917] px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#C2410C] disabled:cursor-not-allowed disabled:bg-[#E6E0D5] disabled:text-[#78716C] sm:min-h-[40px];
   }
 
   .tg-btn-secondary {
-    @apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded-md border border-[#E6E0D5] bg-white px-4 py-2 text-sm font-medium text-[#1C1917] transition-colors hover:border-[#1C1917] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#E6E0D5] bg-white px-4 py-2 text-sm font-medium text-[#1C1917] transition-colors duration-150 hover:border-[#1C1917] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-[40px];
   }
 
+  .tg-btn-ghost {
+    @apply inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-medium text-[#57534E] transition-colors duration-150 hover:text-[#1C1917] disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  /* Unified form input (text-base on mobile prevents iOS Safari zoom) */
   .tg-input {
-    @apply min-h-[40px] w-full rounded-md border border-[#E6E0D5] bg-white px-3 py-2 text-sm text-[#1C1917] placeholder:text-[#78716C] transition-colors focus:border-[#1C1917] focus:outline-none;
+    @apply min-h-[44px] w-full min-w-0 rounded-md border border-[#E6E0D5] bg-white px-3 py-2 text-base text-[#1C1917] placeholder:text-[#78716C] transition-colors duration-150 focus:border-[#1C1917] focus:outline-none sm:min-h-[40px] sm:text-sm;
   }
 
-  .tg-card {
-    @apply rounded-md border border-[#E6E0D5] bg-white;
+  /* Unified subtle notice banners (no thick left borders) */
+  .tg-notice-warn {
+    @apply rounded-md border border-[#B45309]/30 bg-[#FFFBEB] p-3 text-xs leading-relaxed text-[#92400E];
+  }
+
+  .tg-notice-accent {
+    @apply rounded-md border border-[#C2410C]/30 bg-[#FFF1EB] p-3 text-xs leading-relaxed text-[#9A3412];
+  }
+
+  .tg-notice-danger {
+    @apply rounded-md border border-[#B91C1C]/30 bg-[#FEF2F2] p-3 text-xs leading-relaxed text-[#991B1B];
+  }
+
+  .tg-notice-safe {
+    @apply rounded-md border border-[#15803D]/30 bg-[#F0FDF4] p-3 text-xs leading-relaxed text-[#166534];
   }
 }
 

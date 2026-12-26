@@ -43,6 +43,17 @@ export function Header({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileOpen]);
 
+  // Close mobile drawer automatically if viewport widens to desktop
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = () => {
+      if (mq.matches) setMobileOpen(false);
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, [mobileOpen]);
+
   const handleNav = (next: ViewRoute) => {
     setMobileOpen(false);
     onNavigate(next);
@@ -50,24 +61,30 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-[#E6E0D5] bg-[#FAF8F4]/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
-        {/* Left: Brand */}
+      <div className="tg-container flex h-16 items-center justify-between gap-3 xl:gap-8">
+        {/* Zone 1: Brand wordmark */}
         <button
           type="button"
           onClick={() => handleNav('home')}
           aria-label="Twiggy Genie home"
           className="flex min-w-0 shrink-0 items-center gap-2 whitespace-nowrap rounded-md text-left sm:gap-2.5"
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#C2410C] font-display text-base font-semibold text-white">
+          <span
+            aria-hidden="true"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#C2410C] font-display text-base font-semibold text-white"
+          >
             T
           </span>
-          <span className="truncate font-display text-base font-semibold tracking-tight text-[#1C1917] sm:text-lg">
+          <span className="font-display text-[15px] font-semibold tracking-tight text-[#1C1917] sm:text-lg">
             Twiggy Genie
           </span>
         </button>
 
-        {/* Center: Primary Navigation */}
-        <nav aria-label="Primary navigation" className="hidden items-center gap-5 lg:flex xl:gap-7">
+        {/* Zone 2: Primary Navigation (single-line text links) */}
+        <nav
+          aria-label="Primary navigation"
+          className="hidden min-w-0 items-center gap-5 lg:flex xl:gap-7"
+        >
           {navItems.map((item) => {
             const active =
               route === item.route || (item.route === 'discover' && route === 'restaurant');
@@ -77,7 +94,7 @@ export function Header({
                 type="button"
                 onClick={() => handleNav(item.route)}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex h-16 shrink-0 items-center whitespace-nowrap text-sm font-medium transition-colors ${
+                className={`relative flex h-16 shrink-0 items-center whitespace-nowrap text-sm font-medium transition-colors duration-150 ${
                   active ? 'text-[#1C1917]' : 'text-[#57534E] hover:text-[#1C1917]'
                 }`}
               >
@@ -93,7 +110,7 @@ export function Header({
           })}
         </nav>
 
-        {/* Right: Cart & Account */}
+        {/* Zone 3: Bag & Account action */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {user ? (
             <>
@@ -104,15 +121,17 @@ export function Header({
                   onOpenCart();
                 }}
                 aria-label={`Open bag with ${cartCount} item${cartCount === 1 ? '' : 's'}`}
-                className="flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-[#E6E0D5] bg-white px-2.5 py-1.5 text-sm font-medium text-[#1C1917] transition-colors hover:border-[#1C1917] sm:gap-2 sm:px-3"
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-[#E6E0D5] bg-white px-2.5 py-2 text-sm font-medium text-[#1C1917] transition-colors duration-150 hover:border-[#1C1917] sm:px-3"
               >
                 <ShoppingBag className="h-4 w-4 shrink-0 text-[#C2410C]" aria-hidden="true" />
-                <span className="tabular-nums">Bag ({cartCount})</span>
+                <span className="tabular-nums">
+                  <span className="hidden min-[360px]:inline">Bag </span>({cartCount})
+                </span>
               </button>
               <button
                 type="button"
                 onClick={onLogout}
-                className="hidden min-h-[40px] shrink-0 whitespace-nowrap px-2 text-sm font-medium text-[#57534E] transition-colors hover:text-[#1C1917] lg:inline-flex lg:items-center"
+                className="hidden min-h-[40px] shrink-0 items-center whitespace-nowrap px-2 text-sm font-medium text-[#57534E] transition-colors duration-150 hover:text-[#1C1917] lg:inline-flex"
               >
                 Sign out
               </button>
@@ -121,7 +140,7 @@ export function Header({
             <button
               type="button"
               onClick={() => handleNav('auth')}
-              className="tg-btn-dark shrink-0 whitespace-nowrap px-3.5 py-2 text-sm font-medium sm:px-4"
+              className="tg-btn-dark min-h-[40px] px-3.5 py-2 text-sm sm:px-4"
             >
               Sign in
             </button>
@@ -130,7 +149,7 @@ export function Header({
           <button
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#E6E0D5] bg-white text-[#1C1917] lg:hidden"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#E6E0D5] bg-white text-[#1C1917] transition-colors duration-150 hover:border-[#1C1917] lg:hidden"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav-drawer"
@@ -144,47 +163,55 @@ export function Header({
         </div>
       </div>
 
-      {/* Mobile & Tablet Overlay Drawer */}
+      {/* Mobile & Tablet Overlay Backdrop + Drawer (never shifts underlying layout) */}
       {mobileOpen && (
-        <nav
-          id="mobile-nav-drawer"
-          aria-label="Mobile navigation"
-          className="absolute inset-x-0 top-full z-40 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-[#E6E0D5] bg-[#FAF8F4] px-4 py-3 shadow-md lg:hidden"
-        >
-          <div className="mx-auto flex w-full max-w-7xl flex-col gap-1">
-            {navItems.map((item) => {
-              const active =
-                route === item.route || (item.route === 'discover' && route === 'restaurant');
-              return (
+        <>
+          <button
+            type="button"
+            aria-label="Close navigation menu"
+            onClick={() => setMobileOpen(false)}
+            className="fixed inset-x-0 bottom-0 top-16 z-30 bg-[#1C1917]/25 backdrop-blur-[1px] lg:hidden"
+          />
+          <nav
+            id="mobile-nav-drawer"
+            aria-label="Mobile navigation"
+            className="absolute inset-x-0 top-full z-40 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-b border-[#E6E0D5] bg-[#FAF8F4] py-3 shadow-md lg:hidden"
+          >
+            <div className="tg-container flex flex-col gap-1">
+              {navItems.map((item) => {
+                const active =
+                  route === item.route || (item.route === 'discover' && route === 'restaurant');
+                return (
+                  <button
+                    key={item.route}
+                    type="button"
+                    onClick={() => handleNav(item.route)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`flex min-h-[44px] w-full items-center rounded-md px-3 text-left text-sm font-medium transition-colors duration-150 ${
+                      active
+                        ? 'bg-[#FFF1EB] text-[#9A3412]'
+                        : 'text-[#1C1917] hover:bg-[#F2EFE9]'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+              {user && (
                 <button
-                  key={item.route}
                   type="button"
-                  onClick={() => handleNav(item.route)}
-                  aria-current={active ? 'page' : undefined}
-                  className={`flex min-h-[44px] items-center rounded-md px-3 text-left text-sm font-medium transition-colors ${
-                    active
-                      ? 'bg-[#FFF1EB] text-[#9A3412]'
-                      : 'text-[#1C1917] hover:bg-[#F2EFE9]'
-                  }`}
+                  onClick={() => {
+                    setMobileOpen(false);
+                    onLogout();
+                  }}
+                  className="mt-1 flex min-h-[44px] w-full items-center border-t border-[#E6E0D5] px-3 pt-2 text-left text-sm font-medium text-[#57534E] transition-colors duration-150 hover:text-[#1C1917]"
                 >
-                  {item.label}
+                  Sign out
                 </button>
-              );
-            })}
-            {user && (
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileOpen(false);
-                  onLogout();
-                }}
-                className="mt-1 flex min-h-[44px] items-center border-t border-[#E6E0D5] px-3 pt-2 text-left text-sm font-medium text-[#57534E] hover:text-[#1C1917]"
-              >
-                Sign out
-              </button>
-            )}
-          </div>
-        </nav>
+              )}
+            </div>
+          </nav>
+        </>
       )}
     </header>
   );

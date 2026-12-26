@@ -419,32 +419,32 @@ export function ChatView({
 
   if (!user || !token) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-20 text-center">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C2410C]">
-          Genie Ordering Assistant
-        </p>
-        <h1 className="mt-3 font-display text-3xl font-semibold text-[#1C1917]">
-          Sign in to start ordering with Genie
-        </h1>
-        <p className="mt-3 text-sm text-[#57534E]">
-          Your dietary preferences, allergen exclusions, cart, and confirmation codes are
-          strictly scoped to your authenticated session.
-        </p>
-        <button
-          type="button"
-          onClick={onRequireAuth}
-          className="mt-6 rounded-md bg-[#C2410C] px-6 py-3 text-sm font-semibold text-white hover:bg-[#9A3412]"
-        >
-          Sign in or Launch Eval Profile
-        </button>
+      <div className="tg-page">
+        <div className="tg-card mx-auto max-w-2xl px-6 py-14 text-center sm:px-10 sm:py-16">
+          <p className="tg-kicker">Genie Ordering Assistant</p>
+          <h1 className="tg-title mt-2">
+            Sign in to start ordering with Genie
+          </h1>
+          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#57534E]">
+            Your dietary preferences, allergen exclusions, cart, and confirmation codes are
+            strictly scoped to your authenticated session.
+          </p>
+          <button
+            type="button"
+            onClick={onRequireAuth}
+            className="tg-btn-primary mt-6 px-6 py-3"
+          >
+            Sign in or Launch Eval Profile
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-4rem)] w-full min-w-0 max-w-7xl flex-col px-4 sm:px-6 lg:px-8">
+    <div className="tg-container flex h-[calc(100dvh-4rem)] min-h-[500px] flex-col">
       {/* Top context strip */}
-      <div className="border-b border-[#E6E0D5] py-3.5 sm:py-4">
+      <div className="shrink-0 border-b border-[#E6E0D5] py-3 sm:py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h1 className="font-display text-2xl font-semibold text-[#1C1917]">Genie Chat</h1>
@@ -487,11 +487,12 @@ export function ChatView({
       {/* Messages scroll area */}
       <div
         ref={scrollAreaRef}
-        className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto py-5 sm:py-6"
+        className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain py-5 sm:py-6"
         role="log"
         aria-live="polite"
         aria-label="Genie conversation messages"
       >
+        <div className="mx-auto w-full min-w-0 max-w-4xl">
         {historyLoading && messages.length === 0 && (
           <div className="flex items-center justify-center gap-2 py-16 text-sm text-[#57534E]" role="status">
             <Loader2 className="h-4 w-4 animate-spin text-[#C2410C]" aria-hidden="true" />
@@ -499,7 +500,7 @@ export function ChatView({
           </div>
         )}
         {!historyLoading && messages.length === 0 && !streaming && (
-          <div className="mx-auto max-w-2xl py-6 sm:py-8">
+          <div className="w-full py-4 sm:py-8">
             <h2 className="font-display text-xl font-semibold text-[#1C1917] sm:text-2xl">
               What are you craving today?
             </h2>
@@ -531,8 +532,8 @@ export function ChatView({
               <div
                 className={`min-w-0 ${
                   msg.role === 'user'
-                    ? 'max-w-[90%] break-words rounded-md bg-[#1C1917] px-4 py-3 text-sm text-white sm:max-w-3xl'
-                    : 'w-full max-w-5xl space-y-3'
+                    ? 'max-w-[90%] break-words rounded-lg bg-[#1C1917] px-4 py-3 text-sm text-white sm:max-w-[75%]'
+                    : 'w-full space-y-3'
                 }`}
               >
                 {msg.role === 'user' ? (
@@ -648,8 +649,8 @@ export function ChatView({
 
           {/* Live AI processing indicator */}
           {streaming && (
-            <div className="w-full min-w-0 max-w-5xl space-y-3" role="status" aria-live="polite">
-              <div className="rounded-md border border-[#E6E0D5] bg-[#F2EFE9]/80 px-4 py-3 text-xs">
+            <div className="w-full min-w-0 space-y-3" role="status" aria-live="polite">
+              <div className="rounded-lg border border-[#E6E0D5] bg-[#F2EFE9]/80 px-4 py-3 text-xs">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2 font-medium text-[#1C1917]">
                     <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C2410C]" aria-hidden="true" />
@@ -676,7 +677,7 @@ export function ChatView({
                       return (
                         <li
                           key={t.id}
-                          className="flex items-center justify-between gap-2 text-[#57534E]"
+                          className="flex flex-col gap-0.5 text-[#57534E] sm:flex-row sm:items-center sm:justify-between sm:gap-3"
                         >
                           <span className="inline-flex min-w-0 items-center gap-1.5 font-mono text-[#1C1917]">
                             {isRunning ? (
@@ -688,7 +689,9 @@ export function ChatView({
                             )}
                             <span className="truncate">{t.tool_name}</span>
                           </span>
-                          <span className="truncate text-[11px]">{t.result_summary}</span>
+                          <span className="break-words pl-4 text-[11px] sm:pl-0 sm:text-right">
+                            {t.result_summary}
+                          </span>
                         </li>
                       );
                     })}
@@ -755,13 +758,15 @@ export function ChatView({
             </div>
           )}
         </div>
+        </div>
       </div>
 
       {/* Composer */}
       <form
         onSubmit={handleSubmit}
-        className="border-t border-[#E6E0D5] bg-[#FAF8F4] py-3 sm:py-4"
+        className="shrink-0 border-t border-[#E6E0D5] bg-[#FAF8F4] py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:py-4"
       >
+        <div className="mx-auto w-full min-w-0 max-w-4xl">
         {/* Voice live listening status */}
         {voiceListening && (
           <div
@@ -852,7 +857,7 @@ export function ChatView({
             }
             disabled={streaming}
             aria-describedby="voice-privacy-hint"
-            className="min-h-[40px] min-w-0 flex-1 bg-transparent px-2.5 py-2 text-sm text-[#1C1917] placeholder:text-[#78716C] focus:outline-none sm:px-3"
+            className="min-h-[44px] min-w-0 flex-1 bg-transparent px-2.5 py-2 text-base text-[#1C1917] placeholder:text-[#78716C] focus:outline-none sm:min-h-[40px] sm:px-3 sm:text-sm"
           />
           <button
             type="button"
@@ -906,6 +911,7 @@ export function ChatView({
             ? 'Review or edit transcript before sending. Orders require explicit confirmation.'
             : VOICE_PRIVACY_NOTE}
         </p>
+        </div>
       </form>
     </div>
   );

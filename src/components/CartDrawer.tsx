@@ -50,8 +50,8 @@ export function CartDrawer({
         onClick={onClose}
         className="fixed inset-0 bg-[#1C1917]/35 backdrop-blur-[1px]"
       />
-      <aside className="relative z-10 flex h-full w-full min-w-0 max-w-full flex-col overflow-x-hidden border-l border-[#E6E0D5] bg-[#FAF8F4] sm:max-w-lg">
-        <div className="flex items-center justify-between gap-3 border-b border-[#E6E0D5] px-4 py-4 sm:px-6 sm:py-5">
+      <aside className="relative z-10 flex h-full w-full min-w-0 max-w-full flex-col overflow-hidden border-l border-[#E6E0D5] bg-[#FAF8F4] shadow-xl sm:max-w-lg">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#E6E0D5] bg-white px-4 py-4 sm:px-6">
           <div className="min-w-0">
             <h2 id="cart-drawer-title" className="font-display text-xl font-semibold text-[#1C1917]">
               Your Bag
@@ -65,14 +65,14 @@ export function CartDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#E6E0D5] bg-white text-[#1C1917] hover:border-[#1C1917]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#E6E0D5] bg-white text-[#1C1917] transition-colors hover:border-[#1C1917]"
             aria-label="Close bag"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
+        <div className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
           {!hasItems ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <p className="font-display text-lg text-[#1C1917]">Your bag is empty</p>
@@ -219,19 +219,19 @@ export function CartDrawer({
                           type="button"
                           disabled={busy}
                           onClick={() => onUpdateQty(item.dish_id, item.quantity - 1)}
-                          className="flex h-8 w-8 items-center justify-center text-[#1C1917] hover:bg-[#F2EFE9] disabled:opacity-40"
+                          className="flex h-9 w-9 items-center justify-center text-[#1C1917] hover:bg-[#F2EFE9] disabled:opacity-40 sm:h-8 sm:w-8"
                           aria-label={`Decrease ${item.name}`}
                         >
                           <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
-                        <span className="w-7 text-center text-xs font-medium tabular-nums">
+                        <span className="w-7 text-center text-xs font-semibold tabular-nums">
                           {item.quantity}
                         </span>
                         <button
                           type="button"
                           disabled={busy}
                           onClick={() => onUpdateQty(item.dish_id, item.quantity + 1)}
-                          className="flex h-8 w-8 items-center justify-center text-[#1C1917] hover:bg-[#F2EFE9] disabled:opacity-40"
+                          className="flex h-9 w-9 items-center justify-center text-[#1C1917] hover:bg-[#F2EFE9] disabled:opacity-40 sm:h-8 sm:w-8"
                           aria-label={`Increase ${item.name}`}
                         >
                           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -256,7 +256,7 @@ export function CartDrawer({
         </div>
 
         {hasItems && cart && (
-          <div className="border-t border-[#E6E0D5] bg-white px-4 py-4 sm:px-6 sm:py-5">
+          <div className="shrink-0 border-t border-[#E6E0D5] bg-white px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-5">
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between text-[#57534E]">
                 <dt>Items subtotal</dt>
@@ -350,7 +350,7 @@ export function CartDrawer({
               type="button"
               disabled={busy || !cart.all_items_safe}
               onClick={onProceedToPreview}
-              className="mt-4 w-full rounded-md bg-[#C2410C] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#9A3412] disabled:cursor-not-allowed disabled:bg-[#E6E0D5] disabled:text-[#78716C]"
+              className="tg-btn-primary mt-4 w-full py-3"
             >
               {busy ? 'Validating…' : 'Review Order Preview'}
             </button>

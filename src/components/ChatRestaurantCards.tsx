@@ -65,9 +65,9 @@ export function ChatRestaurantCards({
           return (
             <div
               key={r.id}
-              className="flex min-w-0 flex-col justify-between rounded-md border border-[#E6E0D5] bg-white p-3.5 transition-colors hover:border-[#C2410C]/60"
+              className="tg-card-interactive flex h-full min-w-0 flex-col p-3.5"
             >
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h3 className="line-clamp-2 font-display text-[15px] font-semibold leading-snug text-[#1C1917]">
@@ -75,9 +75,9 @@ export function ChatRestaurantCards({
                     </h3>
                     <p className="mt-0.5 truncate text-xs text-[#57534E]">{r.cuisine}</p>
                   </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1">
+                  <div className="flex shrink-0 flex-col items-end gap-0.5 text-right">
                     <span
-                      className="inline-flex whitespace-nowrap items-center gap-0.5 rounded bg-[#FAF8F4] px-1.5 py-0.5 text-xs font-semibold text-[#1C1917] tabular-nums"
+                      className="inline-flex items-center gap-0.5 whitespace-nowrap text-xs font-semibold text-[#1C1917] tabular-nums"
                       aria-label={`Rated ${r.rating.toFixed(1)} out of 5`}
                     >
                       <Star className="h-3 w-3 fill-[#C2410C] text-[#C2410C]" aria-hidden="true" />
@@ -85,7 +85,7 @@ export function ChatRestaurantCards({
                     </span>
                     {typeof r.recommendation_score === 'number' && r.recommendation_score > 0 && (
                       <span
-                        className="inline-flex whitespace-nowrap items-center gap-0.5 rounded border border-[#C2410C]/20 bg-[#FFF1EB] px-1.5 py-0.5 text-[10px] font-semibold text-[#9A3412] tabular-nums"
+                        className="inline-flex items-center gap-0.5 whitespace-nowrap text-[11px] font-semibold text-[#9A3412] tabular-nums"
                         title="Personalized match score (hard constraints applied first)"
                       >
                         <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
@@ -217,15 +217,17 @@ export function ChatRestaurantCards({
               </div>
 
               {onSelectRestaurant && r.is_open && (
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => onSelectRestaurant(r)}
-                  className="mt-3 inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-3 py-2 text-xs font-semibold text-[#1C1917] transition-colors hover:border-[#C2410C] hover:text-[#C2410C] disabled:opacity-50"
-                >
-                  <UtensilsCrossed className="h-3.5 w-3.5" aria-hidden="true" />
-                  View menu
-                </button>
+                <div className="mt-auto pt-3">
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => onSelectRestaurant(r)}
+                    className="tg-btn-secondary w-full min-h-[38px] border-[#E6E0D5] bg-[#FAF8F4] px-3 py-1.5 text-xs hover:border-[#C2410C] hover:text-[#C2410C]"
+                  >
+                    <UtensilsCrossed className="h-3.5 w-3.5" aria-hidden="true" />
+                    View menu
+                  </button>
+                </div>
               )}
             </div>
           );

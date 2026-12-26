@@ -120,15 +120,15 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
 
   if (!isAdmin || accessDenied) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-20 text-center">
-        <Lock className="mx-auto h-8 w-8 text-[#B91C1C]" aria-hidden="true" />
-        <h1 className="mt-4 font-display text-3xl font-semibold text-[#1C1917]">
-          Administrator access required
-        </h1>
-        <p className="mt-2 text-sm text-[#57534E]">
-          Analytics and AI evaluation controls are protected by server-side authorization and
-          restricted to accounts listed in <span className="font-mono text-xs">ADMIN_EMAILS</span>.
-        </p>
+      <div className="tg-page">
+        <div className="tg-card mx-auto max-w-2xl px-6 py-16 text-center">
+          <Lock className="mx-auto h-8 w-8 text-[#B91C1C]" aria-hidden="true" />
+          <h1 className="tg-title mt-4">Administrator access required</h1>
+          <p className="mx-auto mt-2 max-w-md text-sm text-[#57534E]">
+            Analytics and AI evaluation controls are protected by server-side authorization and
+            restricted to accounts listed in <span className="font-mono text-xs">ADMIN_EMAILS</span>.
+          </p>
+        </div>
       </div>
     );
   }
@@ -144,15 +144,11 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
     : [];
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E6E0D5] pb-6">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C2410C]">
-            Admin Console · Zero PII
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-semibold text-[#1C1917] sm:text-4xl">
-            Analytics &amp; AI Evaluation
-          </h1>
+    <div className="tg-page">
+      <div className="tg-page-header flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <p className="tg-kicker">Admin Console · Zero PII</p>
+          <h1 className="tg-title">Analytics &amp; AI Evaluation</h1>
           <p className="mt-1.5 text-sm text-[#57534E]">
             Live aggregated database metrics and deterministic evaluation benchmarks across 12
             safety and quality categories.
@@ -162,7 +158,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
         <div
           role="tablist"
           aria-label="Admin console sections"
-          className="inline-flex rounded-md border border-[#E6E0D5] bg-white p-1"
+          className="inline-flex shrink-0 rounded-md border border-[#E6E0D5] bg-white p-1"
         >
           <button
             role="tab"
@@ -282,7 +278,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
               {/* KPI Strip */}
               <section
                 aria-label="Key order and revenue metrics"
-                className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5"
+                className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-5"
               >
                 <div className="tg-card min-w-0 p-4">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-[#78716C]">
@@ -328,7 +324,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                   </p>
                   <p className="mt-1 text-xs text-[#57534E]">Non-cancelled</p>
                 </div>
-                <div className="tg-card min-w-0 p-4 col-span-2 sm:col-span-1">
+                <div className="tg-card p-4 sm:col-span-2 lg:col-span-1">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-[#78716C]">
                     Completed revenue
                   </p>
@@ -448,8 +444,8 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                       {analytics.popular_dishes.length === 0 ? (
                         <p className="mt-4 text-xs text-[#78716C]">No dish orders yet.</p>
                       ) : (
-                        <div className="mt-4 max-w-full overflow-x-auto">
-                          <table className="w-full border-collapse text-left text-xs">
+                        <div className="mt-4 w-full max-w-full min-w-0 overflow-x-auto">
+                          <table className="w-full min-w-[420px] border-collapse text-left text-xs">
                             <thead className="border-b border-[#E6E0D5] text-[#78716C]">
                               <tr>
                                 <th className="py-2 pr-3 font-medium">Dish</th>
@@ -488,8 +484,8 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                       {analytics.popular_restaurants.length === 0 ? (
                         <p className="mt-4 text-xs text-[#78716C]">No restaurant orders yet.</p>
                       ) : (
-                        <div className="mt-4 max-w-full overflow-x-auto">
-                          <table className="w-full border-collapse text-left text-xs">
+                        <div className="mt-4 w-full max-w-full min-w-0 overflow-x-auto">
+                          <table className="w-full min-w-[420px] border-collapse text-left text-xs">
                             <thead className="border-b border-[#E6E0D5] text-[#78716C]">
                               <tr>
                                 <th className="py-2 pr-3 font-medium">Restaurant</th>
@@ -598,7 +594,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
               {/* Summary Metrics */}
               <section
                 aria-label="Evaluation summary metrics"
-                className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6"
+                className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6"
               >
                 <div className="tg-card min-w-0 p-4">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-[#78716C]">
@@ -729,8 +725,8 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                     </button>
                   )}
                 </div>
-                <div className="max-w-full overflow-x-auto">
-                  <table className="w-full border-collapse text-left text-xs">
+                <div className="w-full max-w-full min-w-0 overflow-x-auto">
+                  <table className="w-full min-w-[540px] border-collapse text-left text-xs">
                     <thead className="bg-[#FAF8F4] text-[#78716C]">
                       <tr>
                         <th className="border-b border-[#E6E0D5] px-4 py-2.5 font-medium">Case</th>

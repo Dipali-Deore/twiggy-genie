@@ -119,7 +119,7 @@ export function OrderPreviewCard({
   }
 
   return (
-    <div className="w-full min-w-0 max-w-full rounded-md border border-[#E6E0D5] bg-white p-4 sm:p-5">
+    <div className="tg-card w-full p-4 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E6E0D5] pb-3.5">
         <div className="min-w-0">
           <p className="text-xs font-medium uppercase tracking-wider text-[#C2410C]">
@@ -303,16 +303,16 @@ export function OrderPreviewCard({
       </div>
 
       {preview.allergen_verification_warning && (
-        <div className="mt-3 flex items-start gap-2 rounded-md border border-[#B45309]/35 bg-[#FFFBEB] p-3 text-xs text-[#92400E]">
-          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{preview.allergen_verification_warning}</span>
+        <div className="tg-notice-warn mt-3 flex items-start gap-2">
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 break-words">{preview.allergen_verification_warning}</span>
         </div>
       )}
 
       {preview.cross_contact_warning && (
-        <div className="mt-2.5 flex items-start gap-2 rounded-md border border-[#C2410C]/35 bg-[#FFF1EB] p-3 text-xs text-[#9A3412]">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{preview.cross_contact_warning}</span>
+        <div className="tg-notice-accent mt-2.5 flex items-start gap-2">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 break-words">{preview.cross_contact_warning}</span>
         </div>
       )}
 
@@ -380,9 +380,9 @@ export function OrderPreviewCard({
           type="button"
           disabled={busy}
           onClick={onRequestNewPreview}
-          className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-md border border-[#1C1917] bg-white py-3 text-sm font-semibold text-[#1C1917] transition-colors hover:bg-[#1C1917] hover:text-white disabled:opacity-50"
+          className="tg-btn-secondary mt-4 w-full py-3"
         >
-          <RefreshCw className="h-4 w-4" />
+          <RefreshCw className="h-4 w-4" aria-hidden="true" />
           Generate new preview
         </button>
       ) : (
@@ -397,7 +397,7 @@ export function OrderPreviewCard({
           onClick={() =>
             onConfirmPlaceOrder(preview.confirmation_id, highValueAck, notes, budgetAck)
           }
-          className="mt-4 w-full rounded-md bg-[#C2410C] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#9A3412] disabled:cursor-not-allowed disabled:bg-[#E6E0D5] disabled:text-[#78716C]"
+          className="tg-btn-primary mt-4 w-full py-3"
         >
           {busy
             ? 'Placing order…'

@@ -59,15 +59,11 @@ export function DashboardView({
       : null;
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E6E0D5] pb-6">
+    <div className="tg-page">
+      <div className="tg-page-header flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C2410C]">
-            Dashboard
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-semibold text-[#1C1917] sm:text-4xl">
-            Welcome, {user.name}
-          </h1>
+          <p className="tg-kicker">Dashboard</p>
+          <h1 className="tg-title">Welcome, {user.name}</h1>
           <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-sm text-[#57534E]">
             <ShieldCheck className="h-4 w-4 shrink-0 text-[#15803D]" aria-hidden="true" />
             <span>
@@ -78,56 +74,55 @@ export function DashboardView({
             </span>
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => onNavigate('chat')}
-          className="tg-btn-primary"
-        >
+        <button type="button" onClick={() => onNavigate('chat')} className="tg-btn-primary">
           <MessageSquare className="h-4 w-4" aria-hidden="true" />
           Open Genie Chat
         </button>
       </div>
 
       {/* Metrics */}
-      <section aria-label="Order and spending summary" className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="tg-card min-w-0 p-5">
+      <section
+        aria-label="Order and spending summary"
+        className="mt-6 grid grid-cols-1 gap-4 sm:mt-8 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        <div className="tg-card flex h-full flex-col justify-between p-5">
           <p className="text-xs font-medium uppercase tracking-wider text-[#78716C]">
             Active orders
           </p>
-          <p className="mt-2 font-display text-3xl font-semibold tabular-nums text-[#1C1917]">
+          <p className="mt-2 font-display text-2xl font-semibold tabular-nums text-[#1C1917] sm:text-3xl">
             {activeOrders.length}
           </p>
           <p className="mt-1 text-xs text-[#57534E] tabular-nums">
             {completedOrders.length} delivered · {cancelledOrders.length} cancelled
           </p>
         </div>
-        <div className="tg-card min-w-0 p-5">
+        <div className="tg-card flex h-full flex-col justify-between p-5">
           <p className="text-xs font-medium uppercase tracking-wider text-[#78716C]">
             Total spend
           </p>
-          <p className="mt-2 break-words font-display text-3xl font-semibold tabular-nums text-[#1C1917]">
+          <p className="mt-2 break-words font-display text-2xl font-semibold tabular-nums text-[#1C1917] sm:text-3xl">
             {formatINR(totalSpent)}
           </p>
           <p className="mt-1 text-xs text-[#57534E] tabular-nums">
             Across {validOrders.length} non-cancelled order{validOrders.length === 1 ? '' : 's'}
           </p>
         </div>
-        <div className="tg-card min-w-0 p-5">
+        <div className="tg-card flex h-full flex-col justify-between p-5">
           <p className="text-xs font-medium uppercase tracking-wider text-[#78716C]">
             Average order value
           </p>
-          <p className="mt-2 break-words font-display text-3xl font-semibold tabular-nums text-[#1C1917]">
+          <p className="mt-2 break-words font-display text-2xl font-semibold tabular-nums text-[#1C1917] sm:text-3xl">
             {validOrders.length > 0 ? formatINR(avgOrderValue) : '—'}
           </p>
           <p className="mt-1 text-xs text-[#57534E]">
             Incl. fees, packaging &amp; GST
           </p>
         </div>
-        <div className="tg-card min-w-0 p-5">
+        <div className="tg-card flex h-full flex-col justify-between p-5">
           <p className="text-xs font-medium uppercase tracking-wider text-[#78716C]">
             Saved budget target
           </p>
-          <p className="mt-2 break-words font-display text-3xl font-semibold tabular-nums text-[#1C1917]">
+          <p className="mt-2 break-words font-display text-2xl font-semibold tabular-nums text-[#1C1917] sm:text-3xl">
             {savedBudget ? formatINR(savedBudget) : '—'}
           </p>
           <p className="mt-1 text-xs text-[#57534E]">
@@ -176,11 +171,11 @@ export function DashboardView({
       )}
 
       {/* Quick Actions */}
-      <section aria-label="Quick actions" className="mt-8 grid gap-3 sm:grid-cols-3">
+      <section aria-label="Quick actions" className="mt-6 grid grid-cols-1 gap-4 md:mt-8 md:grid-cols-3">
         <button
           type="button"
           onClick={() => onNavigate('discover')}
-          className="tg-card flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[#C2410C]"
+          className="tg-card-interactive flex h-full items-center justify-between gap-3 p-4 text-left"
         >
           <div className="flex items-center gap-3">
             <Compass className="h-5 w-5 shrink-0 text-[#C2410C]" aria-hidden="true" />
@@ -194,7 +189,7 @@ export function DashboardView({
         <button
           type="button"
           onClick={() => onNavigate('orders')}
-          className="tg-card flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[#C2410C]"
+          className="tg-card-interactive flex h-full items-center justify-between gap-3 p-4 text-left"
         >
           <div className="flex items-center gap-3">
             <Package className="h-5 w-5 shrink-0 text-[#C2410C]" aria-hidden="true" />
@@ -208,7 +203,7 @@ export function DashboardView({
         <button
           type="button"
           onClick={() => onNavigate('profile')}
-          className="tg-card flex items-center justify-between gap-3 p-4 text-left transition-colors hover:border-[#C2410C]"
+          className="tg-card-interactive flex h-full items-center justify-between gap-3 p-4 text-left"
         >
           <div className="flex items-center gap-3">
             <UserCog className="h-5 w-5 shrink-0 text-[#C2410C]" aria-hidden="true" />
@@ -222,8 +217,8 @@ export function DashboardView({
       </section>
 
       {/* Recent orders & quick prompts */}
-      <div className="mt-8 grid gap-8 lg:grid-cols-2">
-        <section aria-labelledby="recent-orders-heading" className="min-w-0">
+      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
+        <section aria-labelledby="recent-orders-heading" className="min-w-0 lg:col-span-7">
           <div className="flex items-center justify-between">
             <h2
               id="recent-orders-heading"
@@ -300,7 +295,7 @@ export function DashboardView({
           )}
         </section>
 
-        <section aria-labelledby="quick-prompts-heading" className="min-w-0">
+        <section aria-labelledby="quick-prompts-heading" className="min-w-0 lg:col-span-5">
           <h2
             id="quick-prompts-heading"
             className="font-display text-xl font-semibold text-[#1C1917]"
@@ -441,44 +436,34 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
   };
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-4xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#C2410C]">
-        Preferences &amp; Guardrails
-      </p>
-      <h1 className="mt-2 font-display text-3xl font-semibold text-[#1C1917]">Profile</h1>
-      <p className="mt-1.5 text-sm leading-relaxed text-[#57534E]">
-        Changes apply immediately to search results, menu restrictions, cart validation, Genie
-        Chat, and remote <span className="font-mono text-xs">/mcp</span> calls. Dataset labels are
-        not independently restaurant-confirmed — always confirm allergies directly with the
-        restaurant.
-      </p>
+    <div className="tg-page">
+      <div className="tg-page-header">
+        <p className="tg-kicker">Preferences &amp; Guardrails</p>
+        <h1 className="tg-title">Profile</h1>
+        <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-[#57534E]">
+          Changes apply immediately to search results, menu restrictions, cart validation, Genie
+          Chat, and remote <span className="font-mono text-xs">/mcp</span> calls. Dataset labels are
+          not independently restaurant-confirmed — always confirm allergies directly with the
+          restaurant.
+        </p>
+      </div>
 
       {saveError && (
-        <div
-          role="alert"
-          className="mt-5 flex items-start gap-2 rounded-md border border-[#B91C1C]/35 bg-[#FEF2F2] p-4 text-xs leading-relaxed text-[#991B1B]"
-        >
+        <div role="alert" className="tg-notice-danger mt-5 flex items-start gap-2 p-4">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#B91C1C]" aria-hidden="true" />
           <span>{saveError}</span>
         </div>
       )}
 
       {saveSuccess && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="mt-5 flex items-start gap-2 rounded-md border border-[#15803D]/30 bg-[#F0FDF4] p-4 text-xs leading-relaxed text-[#166534]"
-        >
+        <div role="status" aria-live="polite" className="tg-notice-safe mt-5 flex items-start gap-2 p-4">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#15803D]" aria-hidden="true" />
           <span>{saveSuccess}</span>
         </div>
       )}
 
       {(cartWarnings.length > 0 || invalidatedCount > 0) && (
-        <div
-          role="alert"
-          className="mt-5 rounded-md border border-[#B91C1C]/35 bg-[#FEF2F2] p-4 text-xs leading-relaxed text-[#991B1B]"
-        >
+        <div role="alert" className="tg-notice-danger mt-5 p-4">
           <p className="font-semibold">
             {cartWarnings.length > 0
               ? 'Your bag has been revalidated against your updated preferences'
@@ -500,11 +485,12 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
         </div>
       )}
 
-      <form
-        onSubmit={handleSave}
-        noValidate
-        className="tg-card mt-6 min-w-0 space-y-5 p-4 sm:p-6"
-      >
+      <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
+        <form
+          onSubmit={handleSave}
+          noValidate
+          className="tg-card space-y-5 p-4 sm:p-6 lg:col-span-8"
+        >
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="profile-name" className="block text-xs font-medium text-[#57534E]">
@@ -658,14 +644,64 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
           </div>
         </fieldset>
 
-        <button
-          type="submit"
-          disabled={saving}
-          className="tg-btn-primary w-full py-3"
-        >
+        <button type="submit" disabled={saving} className="tg-btn-primary w-full py-3">
           {saving ? 'Saving preferences…' : 'Save preferences'}
         </button>
       </form>
+
+        <aside className="tg-card p-5 lg:sticky lg:top-24 lg:col-span-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#78716C]">
+            Active Safety Profile
+          </p>
+          <h2 className="mt-1.5 font-display text-xl font-semibold text-[#1C1917]">
+            {user.name}
+          </h2>
+          <dl className="mt-4 space-y-3 border-t border-[#E6E0D5] pt-4 text-xs">
+            <div className="flex justify-between gap-3">
+              <dt className="text-[#78716C]">City</dt>
+              <dd className="text-right font-medium text-[#1C1917]">{user.profile.city}</dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-[#78716C]">Diet</dt>
+              <dd className="text-right font-medium uppercase text-[#1C1917]">
+                {user.profile.diet}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-[#78716C]">Budget cap</dt>
+              <dd className="text-right font-medium tabular-nums text-[#1C1917]">
+                {user.profile.budget ? formatINR(user.profile.budget) : 'No cap'}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-3">
+              <dt className="text-[#78716C]">Spice preference</dt>
+              <dd className="text-right font-medium tabular-nums text-[#1C1917]">
+                {user.profile.spice_preference !== null
+                  ? `${user.profile.spice_preference}/5`
+                  : 'No preference'}
+              </dd>
+            </div>
+            <div className="border-t border-[#E6E0D5] pt-3">
+              <dt className="text-[#78716C]">Excluded allergens</dt>
+              <dd className="mt-1 font-medium leading-relaxed text-[#1C1917]">
+                {user.profile.allergens.length > 0
+                  ? user.profile.allergens.map(formatAllergenLabel).join(', ')
+                  : 'None selected'}
+              </dd>
+            </div>
+            <div className="border-t border-[#E6E0D5] pt-3">
+              <dt className="text-[#78716C]">Default delivery address</dt>
+              <dd className="mt-1 break-words font-medium leading-relaxed text-[#1C1917]">
+                {user.profile.default_address}
+              </dd>
+            </div>
+          </dl>
+          <p className="tg-notice-warn mt-4">
+            Updating your preferences immediately revalidates your active bag and clears outdated
+            order previews.
+          </p>
+        </aside>
+      </div>
     </div>
   );
 }

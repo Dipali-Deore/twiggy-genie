@@ -38,7 +38,7 @@ function renderInline(input: string, keyPrefix: string): ReactNode[] {
       nodes.push(
         <code
           key={key}
-          className="break-words rounded bg-[#F2EFE9] px-1.5 py-0.5 font-mono text-[12px] text-[#1C1917]"
+          className="break-all rounded bg-[#F2EFE9] px-1.5 py-0.5 font-mono text-[12px] text-[#1C1917]"
         >
           {token.slice(1, -1)}
         </code>
@@ -137,7 +137,7 @@ export function ChatMarkdown({ text }: ChatMarkdownProps) {
       blocks.push(
         <pre
           key={`code-${i}`}
-          className="max-w-full min-w-0 overflow-x-auto rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-3 py-2.5 font-mono text-xs leading-relaxed text-[#1C1917]"
+          className="w-full max-w-full min-w-0 overflow-x-auto rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-3 py-2.5 font-mono text-xs leading-relaxed text-[#1C1917]"
         >
           <code>{codeLines.join('\n')}</code>
         </pre>
@@ -182,8 +182,8 @@ export function ChatMarkdown({ text }: ChatMarkdownProps) {
         i++;
       }
       blocks.push(
-        <div key={`tbl-${i}`} className="max-w-full min-w-0 overflow-x-auto rounded-md border border-[#E6E0D5]">
-          <table className="w-full border-collapse text-left text-xs">
+        <div key={`tbl-${i}`} className="w-full max-w-full min-w-0 overflow-x-auto rounded-md border border-[#E6E0D5]">
+          <table className="w-full min-w-[360px] border-collapse text-left text-xs">
             <thead className="bg-[#FAF8F4] text-[#57534E]">
               <tr>
                 {header.map((cell, ci) => (
@@ -220,7 +220,7 @@ export function ChatMarkdown({ text }: ChatMarkdownProps) {
       blocks.push(
         <blockquote
           key={`bq-${i}`}
-          className="border-l-2 border-[#C2410C]/60 bg-[#FAF8F4] px-3.5 py-2 text-[13px] text-[#57534E]"
+          className="rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-3.5 py-2.5 text-[13px] text-[#57534E]"
         >
           {quoteLines.map((ql, qi) => (
             <Fragment key={qi}>
@@ -305,5 +305,5 @@ export function ChatMarkdown({ text }: ChatMarkdownProps) {
     );
   }
 
-  return <div className="min-w-0 max-w-full space-y-2.5 break-words">{blocks}</div>;
+  return <div className="w-full min-w-0 max-w-full space-y-2.5 break-words">{blocks}</div>;
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, AlertCircle, Loader2, X } from 'lucide-react';
 import { CartDrawer } from './components/CartDrawer';
+import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { ApiError, apiFetch } from './lib/api';
 import type {
@@ -207,14 +208,29 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [pendingReplaceCart]);
 
-  // Lock background scroll cleanly while cart drawer or modal is open.
-  // Root html uses scrollbar-gutter: stable, so hiding body overflow never shifts layout horizontally.
+  // Lock background scroll cleanly while cart drawer, mobile menu, or modal is open.
+  // Measure scrollbar width before and after hiding overflow so classic scrollbars never cause a horizontal jump.
   useEffect(() => {
     if (!cartOpen && !pendingReplaceCart) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
+    const prevBodyPaddingRight = body.style.paddingRight;
+    const beforeClientWidth = html.clientWidth;
+
+    html.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
+
+    const collapsedWidth = html.clientWidth - beforeClientWidth;
+    if (collapsedWidth > 0) {
+      body.style.paddingRight = `${collapsedWidth}px`;
+    }
+
     return () => {
-      document.body.style.overflow = prevOverflow;
+      html.style.overflow = prevHtmlOverflow;
+      body.style.overflow = prevBodyOverflow;
+      body.style.paddingRight = prevBodyPaddingRight;
     };
   }, [cartOpen, pendingReplaceCart]);
 
@@ -541,6 +557,8 @@ export default function App() {
         )}
       </main>
 
+      {route !== 'chat' && <Footer user={user} onNavigate={navigate} />}
+
       <CartDrawer
         open={cartOpen}
         cart={cart}
@@ -559,7 +577,7 @@ export default function App() {
           aria-modal="true"
           aria-labelledby="replace-cart-title"
         >
-          <div className="w-full max-w-md rounded-md border border-[#E6E0D5] bg-white p-6 shadow-md">
+          <div className="tg-card w-full max-w-md p-6 shadow-md">
             <h2 id="replace-cart-title" className="font-display text-xl font-semibold text-[#1C1917]">
               Replace your existing bag?
             </h2>
@@ -569,11 +587,11 @@ export default function App() {
               Adding <strong className="text-[#1C1917]">{pendingReplaceCart.dishName}</strong> will
               clear those items. Nothing has been changed yet.
             </p>
-            <div className="mt-5 flex items-center justify-end gap-3">
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end sm:gap-3">
               <button
                 type="button"
                 onClick={() => setPendingReplaceCart(null)}
-                className="rounded-md border border-[#E6E0D5] bg-white px-4 py-2 text-xs font-semibold text-[#1C1917] hover:border-[#1C1917]"
+                className="tg-btn-secondary w-full text-xs sm:w-auto"
               >
                 Keep existing bag
               </button>
@@ -581,9 +599,9 @@ export default function App() {
                 type="button"
                 disabled={cartBusy}
                 onClick={() => void handleConfirmReplaceCart()}
-                className="rounded-md bg-[#C2410C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#9A3412] disabled:opacity-50"
+                className="tg-btn-primary w-full text-xs sm:w-auto"
               >
-                Replace bag & add
+                Replace bag &amp; add
               </button>
             </div>
           </div>
