@@ -68,7 +68,7 @@ export function ConfirmOrderView({
     return (
       <div className="tg-page">
         <div className="tg-card mx-auto max-w-2xl px-6 py-16 text-center">
-          <h1 className="font-display text-2xl font-semibold text-[#1C1917]">
+          <h1 className="tg-title mt-0">
             No active order preview
           </h1>
           <p className="mt-2 text-sm text-[#57534E]">
@@ -290,7 +290,7 @@ export function OrdersView({
         <div className="mt-5 flex flex-wrap items-baseline justify-between gap-4 border-b border-[#E6E0D5] pb-5">
           <div className="min-w-0">
             <p className="font-mono text-sm font-medium text-[#C2410C]">{liveOrder.id}</p>
-            <h1 className="mt-1 font-display text-3xl font-semibold text-[#1C1917] sm:text-4xl">
+            <h1 className="tg-title mt-1">
               {liveOrder.restaurant_name}
             </h1>
             <p className="mt-1.5 text-[15px] text-[#57534E]">

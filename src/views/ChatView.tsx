@@ -447,7 +447,7 @@ export function ChatView({
       <div className="shrink-0 border-b border-[#E6E0D5] py-3.5 sm:py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="font-display text-[1.75rem] font-semibold leading-tight text-[#1C1917] sm:text-3xl lg:text-[2.25rem]">Genie Chat</h1>
+            <h1 className="tg-title mt-0">Genie Chat</h1>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[15px] text-[#57534E]">
               <ShieldCheck className="h-4 w-4 shrink-0 text-[#15803D]" />
               <span>{user.profile.city} · {user.profile.diet.toUpperCase()}</span>
@@ -663,7 +663,7 @@ export function ChatView({
                     <button
                       type="button"
                       onClick={handleStopStreaming}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[#E6E0D5] bg-white px-3 py-1.5 text-sm font-medium text-[#57534E] hover:border-[#B91C1C] hover:text-[#B91C1C]"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded border border-[#E6E0D5] bg-white px-3.5 py-2 text-sm font-medium text-[#57534E] hover:border-[#B91C1C] hover:text-[#B91C1C]"
                     >
                       <Square className="h-3 w-3 fill-current" />
                       Stop
@@ -749,7 +749,7 @@ export function ChatView({
                 <button
                   type="button"
                   onClick={() => void sendMessage(lastPrompt)}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded border border-[#B91C1C]/30 bg-white px-3.5 py-2 text-sm font-medium text-[#991B1B] hover:border-[#B91C1C]"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded border border-[#B91C1C]/30 bg-white px-3.5 py-2 text-sm font-medium text-[#991B1B] hover:border-[#B91C1C]"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   Retry
@@ -785,7 +785,7 @@ export function ChatView({
             <button
               type="button"
               onClick={handleStopVoice}
-              className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded border border-[#C2410C]/35 bg-white px-3.5 py-1.5 text-sm font-semibold text-[#9A3412] hover:border-[#9A3412]"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded border border-[#C2410C]/35 bg-white px-3.5 py-2 text-sm font-semibold text-[#9A3412] hover:border-[#9A3412]"
             >
               <Square className="h-3 w-3 fill-current" aria-hidden="true" />
               Stop listening

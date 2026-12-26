@@ -242,7 +242,7 @@ export function ChatRestaurantCards({
         <button
           type="button"
           onClick={() => setExpanded((prev) => !prev)}
-          className="inline-flex min-h-[42px] items-center gap-1.5 text-[15px] font-medium text-[#C2410C] hover:text-[#9A3412]"
+          className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-[#C2410C] hover:text-[#9A3412]"
         >
           {expanded ? (
             <>
