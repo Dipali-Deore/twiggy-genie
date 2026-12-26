@@ -83,7 +83,7 @@ export function DashboardView({
       {/* Metrics */}
       <section
         aria-label="Order and spending summary"
-        className="mt-6 grid grid-cols-1 gap-4 sm:mt-8 sm:grid-cols-2 lg:grid-cols-4"
+        className="mt-6 grid grid-cols-1 gap-4 sm:mt-8 sm:grid-cols-2 lg:grid-cols-4 xl:gap-5 2xl:gap-6"
       >
         <div className="tg-card flex h-full flex-col justify-between p-5 sm:p-6">
           <p className="text-[13px] font-medium uppercase tracking-wider text-[#78716C]">
@@ -171,7 +171,7 @@ export function DashboardView({
       )}
 
       {/* Quick Actions */}
-      <section aria-label="Quick actions" className="mt-6 grid grid-cols-1 gap-4 md:mt-8 md:grid-cols-3">
+      <section aria-label="Quick actions" className="mt-6 grid grid-cols-1 gap-4 md:mt-8 md:grid-cols-3 xl:gap-5 2xl:gap-6">
         <button
           type="button"
           onClick={() => onNavigate('discover')}
@@ -440,7 +440,7 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
       <div className="tg-page-header">
         <p className="tg-kicker">Preferences &amp; Guardrails</p>
         <h1 className="tg-title">Profile</h1>
-        <p className="mt-1.5 max-w-3xl text-[15px] leading-relaxed text-[#57534E]">
+        <p className="mt-1.5 max-w-5xl text-[15px] leading-relaxed text-[#57534E]">
           Changes apply immediately to search results, menu restrictions, cart validation, Genie
           Chat, and remote <span className="font-mono text-sm">/mcp</span> calls. Dataset labels are
           not independently restaurant-confirmed — always confirm allergies directly with the

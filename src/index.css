@@ -76,14 +76,14 @@
 }
 
 @layer components {
-  /* Single canonical container used across Header, Main views, and Footer */
+  /* Single canonical full-screen container (~96% desktop width: 1380px @ 1440px, 1800px content @ 1920px) */
   .tg-container {
-    @apply mx-auto w-full min-w-0 max-w-[1680px] px-4 sm:px-6 lg:px-8 xl:px-14;
+    @apply mx-auto w-full min-w-0 max-w-[1880px] px-4 sm:px-5 md:px-6 lg:px-7 xl:px-[30px] 2xl:px-10;
   }
 
   /* Consistent vertical page rhythm for every non-chat screen */
   .tg-page {
-    @apply mx-auto w-full min-w-0 max-w-[1680px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10 xl:px-14;
+    @apply mx-auto w-full min-w-0 max-w-[1880px] px-4 py-6 sm:px-5 sm:py-8 md:px-6 lg:px-7 lg:py-10 xl:px-[30px] 2xl:px-10;
   }
 
   /* Shared hairline page header block */

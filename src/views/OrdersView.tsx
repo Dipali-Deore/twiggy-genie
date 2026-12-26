@@ -67,7 +67,7 @@ export function ConfirmOrderView({
   if (!preview) {
     return (
       <div className="tg-page">
-        <div className="tg-card mx-auto max-w-xl px-6 py-16 text-center">
+        <div className="tg-card mx-auto max-w-2xl px-6 py-16 text-center">
           <h1 className="font-display text-2xl font-semibold text-[#1C1917]">
             No active order preview
           </h1>
@@ -98,7 +98,7 @@ export function ConfirmOrderView({
         </p>
       </div>
 
-      <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
+      <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8 xl:gap-10">
         <div className="min-w-0 lg:col-span-7">
           <OrderPreviewCard
             preview={preview}
@@ -431,7 +431,7 @@ export function OrdersView({
         </div>
 
         {/* Receipt */}
-        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12 xl:gap-8">
           <div className="tg-card p-5 sm:p-6 lg:col-span-7">
             <h2 className="font-display text-xl font-semibold text-[#1C1917]">Items</h2>
             <ul className="mt-3 divide-y divide-[#E6E0D5] text-[15px]">

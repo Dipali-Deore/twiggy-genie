@@ -47,7 +47,11 @@ export function ChatRestaurantCards({
         </span>
       </div>
 
-      <div className="grid w-full min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div
+        className={`grid w-full min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:gap-5 ${
+          visible.length > 3 ? '2xl:grid-cols-4' : ''
+        }`}
+      >
         {visible.map((r) => {
           const bandLabel = '₹'.repeat(Math.max(1, Math.min(4, r.price_band || 1)));
           const priceRange =

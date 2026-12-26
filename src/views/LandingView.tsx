@@ -38,18 +38,18 @@ export function LandingView({
   return (
     <div className="w-full min-w-0 bg-[#FAF8F4]">
       {/* Section 1: Editorial Split Hero */}
-      <section className="tg-container pb-12 pt-8 sm:pb-16 sm:pt-12 lg:pb-20 lg:pt-14">
-        <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12 lg:gap-12 xl:gap-16">
+      <section className="tg-container pb-10 pt-6 sm:pb-14 sm:pt-10 lg:pb-16 lg:pt-10 xl:pb-20 xl:pt-12">
+        <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12 lg:gap-10 xl:gap-14 2xl:gap-16">
           <div className="flex min-w-0 flex-col justify-center lg:col-span-5">
             <p className="tg-kicker">
               {stats
                 ? `${stats.restaurants} Restaurants · ${stats.dishes.toLocaleString('en-IN')} Dishes · ${stats.cities.length} Cities`
                 : 'Six Indian Cities · Checked Menus'}
             </p>
-            <h1 className="mt-3 font-display text-[clamp(2rem,3.4vw,3.5rem)] font-semibold leading-[1.08] text-[#1C1917]">
+            <h1 className="mt-3 font-display text-[clamp(2.15rem,3.6vw,4rem)] font-semibold leading-[1.06] text-[#1C1917]">
               Your cravings, your preferences, your perfect meal — powered by AI.
             </h1>
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-[#57534E] sm:text-[17px]">
+            <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#57534E] sm:text-[17px] xl:text-lg">
               Tell Twiggy Genie your budget, spice level, delivery window, and dietary
               rules. Every menu item is validated against allergen exclusions, live
               restaurant hours, and explicit order confirmation.
@@ -95,7 +95,7 @@ export function LandingView({
               src={HERO_IMAGE}
               alt="Editorial Indian dinner table spread with saffron biryani, crispy dosa, paneer tikka, and mint chutney"
               fallbackLabel="Twiggy Genie Indian Kitchen Spread"
-              aspectClass="aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[440px] xl:min-h-[500px]"
+              aspectClass="aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[480px] xl:min-h-[540px] 2xl:min-h-[600px]"
               className="rounded-lg border border-[#E6E0D5]"
               priority
             />
@@ -125,7 +125,7 @@ export function LandingView({
             </button>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 xl:gap-6">
+          <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 xl:gap-6 2xl:gap-7">
             {FEATURED_CUISINES.map((c) => (
               <button
                 key={c.name}
@@ -159,7 +159,7 @@ export function LandingView({
       {/* Section 3: How Guardrails Work */}
       <section className="border-t border-[#E6E0D5] bg-[#FAF8F4] py-12 sm:py-16 lg:py-20">
         <div className="tg-container">
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3 xl:gap-7">
             <div className="tg-card flex h-full flex-col p-6">
               <UtensilsCrossed className="h-6 w-6 shrink-0 text-[#C2410C]" aria-hidden="true" />
               <h3 className="mt-4 font-display text-xl font-semibold text-[#1C1917]">

@@ -109,20 +109,20 @@ export function AuthView({ onAuthenticated, onNotify }: AuthViewProps) {
 
   return (
     <div className="tg-page">
-      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10 xl:gap-14">
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10 xl:gap-12 2xl:gap-16">
         {/* Left editorial context panel (desktop) */}
-        <aside className="hidden lg:col-span-5 lg:block">
+        <aside className="hidden lg:col-span-6 lg:block">
           <div className="tg-card overflow-hidden">
             <SafeFoodImage
               src={HERO_IMAGE}
               alt="Twiggy Genie dining spread"
               fallbackLabel="Twiggy Genie"
-              aspectClass="aspect-[16/10]"
+              aspectClass="aspect-[16/10] lg:aspect-[16/10] xl:min-h-[400px]"
               className="border-b border-[#E6E0D5]"
             />
-            <div className="p-6">
+            <div className="p-6 xl:p-7">
               <p className="tg-kicker">Account &amp; Safety Profile</p>
-              <h2 className="mt-2 font-display text-2xl font-semibold text-[#1C1917]">
+              <h2 className="mt-2 font-display text-2xl font-semibold text-[#1C1917] xl:text-[1.75rem]">
                 Personalized dining rules enforced everywhere
               </h2>
               <ul className="mt-4 space-y-3 text-[15px] text-[#57534E]">
@@ -140,7 +140,7 @@ export function AuthView({ onAuthenticated, onNotify }: AuthViewProps) {
         </aside>
 
         {/* Right authentication card */}
-        <div className="min-w-0 lg:col-span-7">
+        <div className="min-w-0 lg:col-span-6">
           <div>
             <p className="tg-kicker lg:hidden">Account &amp; Safety Profile</p>
             <h1 className="tg-title mt-1.5 lg:mt-0">

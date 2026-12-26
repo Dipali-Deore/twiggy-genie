@@ -492,7 +492,7 @@ export function ChatView({
         aria-live="polite"
         aria-label="Genie conversation messages"
       >
-        <div className="mx-auto w-full min-w-0 max-w-6xl 2xl:max-w-7xl">
+        <div className="w-full min-w-0">
         {historyLoading && messages.length === 0 && (
           <div className="flex items-center justify-center gap-2 py-16 text-sm text-[#57534E]" role="status">
             <Loader2 className="h-4 w-4 animate-spin text-[#C2410C]" aria-hidden="true" />
@@ -508,7 +508,7 @@ export function ChatView({
               Every request runs through our authenticated MCP commerce tools before recommending
               or adding dishes.
             </p>
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {SUGGESTED_PROMPTS.map((prompt) => (
                 <button
                   key={prompt}
@@ -532,7 +532,7 @@ export function ChatView({
               <div
                 className={`min-w-0 ${
                   msg.role === 'user'
-                    ? 'max-w-[90%] break-words rounded-lg bg-[#1C1917] px-4 py-3 text-[15px] text-white sm:max-w-[75%] lg:max-w-[68%]'
+                    ? 'max-w-[90%] break-words rounded-lg bg-[#1C1917] px-4 py-3 text-[15px] text-white sm:max-w-[75%] lg:max-w-[60%] xl:max-w-[54%]'
                     : 'w-full space-y-3'
                 }`}
               >
@@ -766,7 +766,7 @@ export function ChatView({
         onSubmit={handleSubmit}
         className="shrink-0 border-t border-[#E6E0D5] bg-[#FAF8F4] py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:py-4"
       >
-        <div className="mx-auto w-full min-w-0 max-w-6xl 2xl:max-w-7xl">
+        <div className="w-full min-w-0">
         {/* Voice live listening status */}
         {voiceListening && (
           <div

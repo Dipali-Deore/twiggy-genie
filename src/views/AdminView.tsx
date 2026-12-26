@@ -278,7 +278,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
               {/* KPI Strip */}
               <section
                 aria-label="Key order and revenue metrics"
-                className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-5"
+                className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-5 xl:gap-5"
               >
                 <div className="tg-card min-w-0 p-5">
                   <p className="text-[13px] font-medium uppercase tracking-wider text-[#78716C]">
@@ -594,7 +594,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
               {/* Summary Metrics */}
               <section
                 aria-label="Evaluation summary metrics"
-                className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6"
+                className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6 xl:gap-5"
               >
                 <div className="tg-card min-w-0 p-5">
                   <p className="text-[13px] font-medium uppercase tracking-wider text-[#78716C]">

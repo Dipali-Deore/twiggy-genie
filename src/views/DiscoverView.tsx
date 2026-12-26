@@ -361,7 +361,7 @@ export function DiscoverView({
                   </span>
                 </p>
 
-                <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[#57534E]">
+                <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-[#57534E]">
                   {restaurant.description_untrusted}
                 </p>
 
@@ -476,7 +476,7 @@ export function DiscoverView({
             )}
 
             {/* Menu Grid */}
-            <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 xl:gap-5 2xl:grid-cols-4">
               {dishes.map((dish) => {
                 const blocked = !dish.safe_to_order;
                 return (
@@ -835,7 +835,7 @@ export function DiscoverView({
           </div>
 
           {loadingRecs ? (
-            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:gap-5 2xl:gap-6" aria-hidden="true">
               {[0, 1, 2].map((i) => (
                 <div
                   key={i}
@@ -844,7 +844,7 @@ export function DiscoverView({
               ))}
             </div>
           ) : (
-            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:gap-5 2xl:gap-6">
               {recommendations.map((rec) => {
                 const dish = rec.top_recommended_dish;
                 if (!dish) return null;
@@ -950,7 +950,7 @@ export function DiscoverView({
           </div>
         ) : loadingList ? (
           <div
-            className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:gap-6"
+            className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:gap-6 2xl:gap-7"
             role="status"
             aria-live="polite"
           >
@@ -985,7 +985,7 @@ export function DiscoverView({
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:gap-6">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl:gap-6 2xl:gap-7">
             {restaurants.map((r) => {
               const allergenInfo = formatCardAllergenStatus(r, user);
               return (
