@@ -425,7 +425,7 @@ export function ChatView({
           <h1 className="tg-title mt-2">
             Sign in to start ordering with Genie
           </h1>
-          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-[#57534E]">
+          <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-[#57534E]">
             Your dietary preferences, allergen exclusions, cart, and confirmation codes are
             strictly scoped to your authenticated session.
           </p>
@@ -442,14 +442,14 @@ export function ChatView({
   }
 
   return (
-    <div className="tg-container flex h-[calc(100dvh-4rem)] min-h-[500px] flex-col">
+    <div className="tg-container flex h-[calc(100dvh-4.5rem)] min-h-[520px] flex-col lg:h-[calc(100dvh-4.75rem)]">
       {/* Top context strip */}
-      <div className="shrink-0 border-b border-[#E6E0D5] py-3 sm:py-4">
+      <div className="shrink-0 border-b border-[#E6E0D5] py-3.5 sm:py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="font-display text-2xl font-semibold text-[#1C1917]">Genie Chat</h1>
-            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-[#57534E]">
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#15803D]" />
+            <h1 className="font-display text-2xl font-semibold text-[#1C1917] sm:text-[1.75rem]">Genie Chat</h1>
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-[#57534E]">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[#15803D]" />
               <span>{user.profile.city} · {user.profile.diet.toUpperCase()}</span>
               {user.profile.allergens.length > 0 ? (
                 <span>
@@ -464,14 +464,14 @@ export function ChatView({
             type="button"
             onClick={handleReset}
             disabled={streaming || messages.length === 0}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#E6E0D5] bg-white px-3 py-1.5 text-xs font-medium text-[#57534E] hover:border-[#1C1917] hover:text-[#1C1917] disabled:opacity-40"
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-md border border-[#E6E0D5] bg-white px-3.5 py-2 text-sm font-medium text-[#57534E] hover:border-[#1C1917] hover:text-[#1C1917] disabled:opacity-40"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <RotateCcw className="h-4 w-4" />
             New chat
           </button>
         </div>
         {user.profile.allergens.length > 0 && (
-          <p className="mt-2.5 rounded-md border border-[#B45309]/35 bg-[#FFFBEB] px-3 py-2 text-[11px] leading-relaxed text-[#92400E] sm:text-xs">
+          <p className="mt-2.5 rounded-md border border-[#B45309]/35 bg-[#FFFBEB] px-3.5 py-2.5 text-[13px] leading-relaxed text-[#92400E]">
             Dataset declarations only — not restaurant-confirmed. Absence of a listed allergen does
             not verify absence of{' '}
             {user.profile.allergens.map(formatAllergenLabel).join(', ')} or rule out kitchen
@@ -492,7 +492,7 @@ export function ChatView({
         aria-live="polite"
         aria-label="Genie conversation messages"
       >
-        <div className="mx-auto w-full min-w-0 max-w-4xl">
+        <div className="mx-auto w-full min-w-0 max-w-6xl 2xl:max-w-7xl">
         {historyLoading && messages.length === 0 && (
           <div className="flex items-center justify-center gap-2 py-16 text-sm text-[#57534E]" role="status">
             <Loader2 className="h-4 w-4 animate-spin text-[#C2410C]" aria-hidden="true" />
@@ -501,20 +501,20 @@ export function ChatView({
         )}
         {!historyLoading && messages.length === 0 && !streaming && (
           <div className="w-full py-4 sm:py-8">
-            <h2 className="font-display text-xl font-semibold text-[#1C1917] sm:text-2xl">
+            <h2 className="font-display text-2xl font-semibold text-[#1C1917] sm:text-3xl">
               What are you craving today?
             </h2>
-            <p className="mt-1.5 text-sm text-[#57534E]">
+            <p className="mt-2 text-[15px] text-[#57534E]">
               Every request runs through our authenticated MCP commerce tools before recommending
               or adding dishes.
             </p>
-            <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
+            <div className="mt-6 grid gap-3 sm:grid-cols-2">
               {SUGGESTED_PROMPTS.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
                   onClick={() => void sendMessage(prompt)}
-                  className="rounded-md border border-[#E6E0D5] bg-white px-4 py-3 text-left text-xs leading-relaxed text-[#1C1917] transition-colors hover:border-[#C2410C]"
+                  className="rounded-md border border-[#E6E0D5] bg-white px-4 py-3.5 text-left text-sm leading-relaxed text-[#1C1917] transition-colors hover:border-[#C2410C]"
                 >
                   {prompt}
                 </button>
@@ -532,7 +532,7 @@ export function ChatView({
               <div
                 className={`min-w-0 ${
                   msg.role === 'user'
-                    ? 'max-w-[90%] break-words rounded-lg bg-[#1C1917] px-4 py-3 text-sm text-white sm:max-w-[75%]'
+                    ? 'max-w-[90%] break-words rounded-lg bg-[#1C1917] px-4 py-3 text-[15px] text-white sm:max-w-[75%] lg:max-w-[68%]'
                     : 'w-full space-y-3'
                 }`}
               >
@@ -553,36 +553,36 @@ export function ChatView({
                               [msg.id]: !prev[msg.id],
                             }))
                           }
-                          className="flex min-h-[38px] w-full items-center justify-between px-3.5 py-2 text-xs font-medium text-[#57534E] transition-colors hover:text-[#1C1917]"
+                          className="flex min-h-[42px] w-full items-center justify-between px-4 py-2 text-sm font-medium text-[#57534E] transition-colors hover:text-[#1C1917]"
                         >
-                          <span className="inline-flex items-center gap-1.5">
-                            <Terminal className="h-3.5 w-3.5 text-[#C2410C]" aria-hidden="true" />
+                          <span className="inline-flex items-center gap-2">
+                            <Terminal className="h-4 w-4 text-[#C2410C]" aria-hidden="true" />
                             {msg.tool_trace.length} MCP tool call
                             {msg.tool_trace.length > 1 ? 's' : ''}
                           </span>
                           {expandedTraces[msg.id] ? (
-                            <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                            <ChevronDown className="h-4 w-4" aria-hidden="true" />
                           ) : (
-                            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                            <ChevronRight className="h-4 w-4" aria-hidden="true" />
                           )}
                         </button>
                         {expandedTraces[msg.id] && (
                           <div
                             id={`trace-${msg.id}`}
-                            className="divide-y divide-[#E6E0D5] border-t border-[#E6E0D5] px-3.5 py-1 text-xs"
+                            className="divide-y divide-[#E6E0D5] border-t border-[#E6E0D5] px-4 py-1 text-[13px]"
                           >
                             {msg.tool_trace.map((t) => (
-                              <div key={t.id} className="py-2">
+                              <div key={t.id} className="py-2.5">
                                 <div className="flex items-center justify-between gap-2">
                                   <span className="inline-flex items-center gap-1.5 font-mono font-medium text-[#1C1917]">
                                     {t.ok ? (
-                                      <CheckCircle2 className="h-3.5 w-3.5 text-[#15803D]" />
+                                      <CheckCircle2 className="h-4 w-4 text-[#15803D]" />
                                     ) : (
-                                      <AlertCircle className="h-3.5 w-3.5 text-[#B91C1C]" />
+                                      <AlertCircle className="h-4 w-4 text-[#B91C1C]" />
                                     )}
                                     {t.tool_name}
                                   </span>
-                                  <span className="font-mono text-[11px] text-[#78716C] tabular-nums">
+                                  <span className="font-mono text-xs text-[#78716C] tabular-nums">
                                     {t.duration_ms}ms
                                   </span>
                                 </div>
@@ -605,7 +605,7 @@ export function ChatView({
                         {msg.constraint_conflicts.map((cf, idx) => (
                           <div
                             key={`${cf.type}-${idx}`}
-                            className={`rounded-md border px-3 py-2 text-xs ${
+                            className={`rounded-md border px-3.5 py-2.5 text-sm ${
                               cf.severity === 'blocking'
                                 ? 'border-[#B91C1C]/35 bg-[#FEF2F2] text-[#991B1B]'
                                 : cf.severity === 'warning'
@@ -650,28 +650,28 @@ export function ChatView({
           {/* Live AI processing indicator */}
           {streaming && (
             <div className="w-full min-w-0 space-y-3" role="status" aria-live="polite">
-              <div className="rounded-lg border border-[#E6E0D5] bg-[#F2EFE9]/80 px-4 py-3 text-xs">
+              <div className="rounded-lg border border-[#E6E0D5] bg-[#F2EFE9]/80 px-4 py-3.5 text-sm">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2 font-medium text-[#1C1917]">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#C2410C]" aria-hidden="true" />
+                    <Loader2 className="h-4 w-4 animate-spin text-[#C2410C]" aria-hidden="true" />
                     <span>{activePhaseLabel}</span>
                   </div>
                   <div className="flex items-center gap-2.5">
-                    <span className="font-mono text-[11px] text-[#78716C] tabular-nums">
+                    <span className="font-mono text-xs text-[#78716C] tabular-nums">
                       {(elapsedMs / 1000).toFixed(1)}s
                     </span>
                     <button
                       type="button"
                       onClick={handleStopStreaming}
-                      className="inline-flex items-center gap-1 rounded border border-[#E6E0D5] bg-white px-2 py-0.5 text-[11px] font-medium text-[#57534E] hover:border-[#B91C1C] hover:text-[#B91C1C]"
+                      className="inline-flex items-center gap-1.5 rounded border border-[#E6E0D5] bg-white px-2.5 py-1 text-xs font-medium text-[#57534E] hover:border-[#B91C1C] hover:text-[#B91C1C]"
                     >
-                      <Square className="h-2.5 w-2.5 fill-current" />
+                      <Square className="h-3 w-3 fill-current" />
                       Stop
                     </button>
                   </div>
                 </div>
                 {liveTrace.length > 0 && (
-                  <ul className="mt-2.5 space-y-1.5 border-t border-[#E6E0D5] pt-2">
+                  <ul className="mt-2.5 space-y-1.5 border-t border-[#E6E0D5] pt-2.5">
                     {liveTrace.map((t) => {
                       const isRunning = t.result_summary === 'Running…';
                       return (
@@ -679,17 +679,17 @@ export function ChatView({
                           key={t.id}
                           className="flex flex-col gap-0.5 text-[#57534E] sm:flex-row sm:items-center sm:justify-between sm:gap-3"
                         >
-                          <span className="inline-flex min-w-0 items-center gap-1.5 font-mono text-[#1C1917]">
+                          <span className="inline-flex min-w-0 items-center gap-1.5 font-mono text-[13px] text-[#1C1917]">
                             {isRunning ? (
-                              <Loader2 className="h-3 w-3 shrink-0 animate-spin text-[#C2410C]" />
+                              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#C2410C]" />
                             ) : t.ok ? (
-                              <CheckCircle2 className="h-3 w-3 shrink-0 text-[#15803D]" />
+                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#15803D]" />
                             ) : (
-                              <AlertCircle className="h-3 w-3 shrink-0 text-[#B91C1C]" />
+                              <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#B91C1C]" />
                             )}
                             <span className="truncate">{t.tool_name}</span>
                           </span>
-                          <span className="break-words pl-4 text-[11px] sm:pl-0 sm:text-right">
+                          <span className="break-words pl-5 text-xs sm:pl-0 sm:text-right">
                             {t.result_summary}
                           </span>
                         </li>
@@ -703,7 +703,7 @@ export function ChatView({
                   {liveConflicts.map((cf, idx) => (
                     <div
                       key={`${cf.type}-${idx}`}
-                      className={`rounded-md border px-3 py-2 text-xs ${
+                      className={`rounded-md border px-3.5 py-2.5 text-sm ${
                         cf.severity === 'blocking'
                           ? 'border-[#B91C1C]/35 bg-[#FEF2F2] text-[#991B1B]'
                           : cf.severity === 'warning'
@@ -739,7 +739,7 @@ export function ChatView({
           {errorMsg && (
             <div
               role="alert"
-              className="flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-md border border-[#B91C1C]/35 bg-[#FEF2F2] px-4 py-3 text-xs text-[#991B1B]"
+              className="flex w-full flex-wrap items-center justify-between gap-3 rounded-md border border-[#B91C1C]/35 bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]"
             >
               <span className="inline-flex items-center gap-2">
                 <AlertCircle className="h-4 w-4 shrink-0 text-[#B91C1C]" aria-hidden="true" />
@@ -749,9 +749,9 @@ export function ChatView({
                 <button
                   type="button"
                   onClick={() => void sendMessage(lastPrompt)}
-                  className="inline-flex min-h-[32px] items-center gap-1 rounded border border-[#B91C1C]/30 bg-white px-2.5 py-1 text-xs font-medium text-[#991B1B] hover:border-[#B91C1C]"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[#B91C1C]/30 bg-white px-3 py-1.5 text-sm font-medium text-[#991B1B] hover:border-[#B91C1C]"
                 >
-                  <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   Retry
                 </button>
               )}
@@ -766,16 +766,16 @@ export function ChatView({
         onSubmit={handleSubmit}
         className="shrink-0 border-t border-[#E6E0D5] bg-[#FAF8F4] py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:py-4"
       >
-        <div className="mx-auto w-full min-w-0 max-w-4xl">
+        <div className="mx-auto w-full min-w-0 max-w-6xl 2xl:max-w-7xl">
         {/* Voice live listening status */}
         {voiceListening && (
           <div
             role="status"
             aria-live="polite"
-            className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#C2410C]/40 bg-[#FFF1EB] px-3 py-2 text-xs text-[#9A3412]"
+            className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#C2410C]/40 bg-[#FFF1EB] px-3.5 py-2.5 text-sm text-[#9A3412]"
           >
             <span className="inline-flex min-w-0 items-center gap-2">
-              <Mic className="h-3.5 w-3.5 shrink-0 text-[#C2410C]" aria-hidden="true" />
+              <Mic className="h-4 w-4 shrink-0 text-[#C2410C]" aria-hidden="true" />
               <span className="truncate font-medium">
                 {voiceInterim
                   ? `Listening: “${voiceInterim}”`
@@ -785,9 +785,9 @@ export function ChatView({
             <button
               type="button"
               onClick={handleStopVoice}
-              className="inline-flex min-h-[28px] shrink-0 items-center gap-1 rounded border border-[#C2410C]/35 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#9A3412] hover:border-[#9A3412]"
+              className="inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded border border-[#C2410C]/35 bg-white px-3 py-1 text-xs font-semibold text-[#9A3412] hover:border-[#9A3412]"
             >
-              <Square className="h-2.5 w-2.5 fill-current" aria-hidden="true" />
+              <Square className="h-3 w-3 fill-current" aria-hidden="true" />
               Stop listening
             </button>
           </div>
@@ -798,7 +798,7 @@ export function ChatView({
           <div
             role={voiceNotice.tone === 'error' ? 'alert' : 'status'}
             aria-live={voiceNotice.tone === 'error' ? 'assertive' : 'polite'}
-            className={`mb-2 flex items-start justify-between gap-2 rounded-md border px-3 py-2 text-xs leading-relaxed ${
+            className={`mb-2 flex items-start justify-between gap-2 rounded-md border px-3.5 py-2.5 text-sm leading-relaxed ${
               voiceNotice.tone === 'error'
                 ? 'border-[#B91C1C]/35 bg-[#FEF2F2] text-[#991B1B]'
                 : voiceNotice.tone === 'review'
@@ -807,12 +807,12 @@ export function ChatView({
             }`}
           >
             <span>{voiceNotice.message}</span>
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-2">
               {voiceNotice.tone === 'review' && input.trim() && (
                 <button
                   type="button"
                   onClick={handleClearVoiceDraft}
-                  className="text-[11px] font-semibold underline underline-offset-2 hover:text-[#1C1917]"
+                  className="text-xs font-semibold underline underline-offset-2 hover:text-[#1C1917]"
                 >
                   Clear
                 </button>
@@ -823,7 +823,7 @@ export function ChatView({
                 aria-label="Dismiss voice notice"
                 className="rounded p-0.5 opacity-75 hover:opacity-100"
               >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -831,13 +831,13 @@ export function ChatView({
 
         {/* Persistent gentle text-input fallback notice when browser lacks SpeechRecognition */}
         {!voiceSupported && !voiceNotice && (
-          <p className="mb-2 text-[11px] text-[#78716C]">{VOICE_FALLBACK_NOTICE}</p>
+          <p className="mb-2 text-xs text-[#78716C]">{VOICE_FALLBACK_NOTICE}</p>
         )}
 
         <label htmlFor="genie-chat-input" className="sr-only">
           Ask Genie what you would like to eat
         </label>
-        <div className="flex w-full min-w-0 items-center gap-1.5 rounded-md border border-[#E6E0D5] bg-white p-1.5 focus-within:border-[#1C1917] sm:gap-2">
+        <div className="flex w-full min-w-0 items-center gap-2 rounded-md border border-[#E6E0D5] bg-white p-1.5 focus-within:border-[#1C1917]">
           <input
             ref={inputRef}
             id="genie-chat-input"
@@ -857,7 +857,7 @@ export function ChatView({
             }
             disabled={streaming}
             aria-describedby="voice-privacy-hint"
-            className="min-h-[44px] min-w-0 flex-1 bg-transparent px-2.5 py-2 text-base text-[#1C1917] placeholder:text-[#78716C] focus:outline-none sm:min-h-[40px] sm:px-3 sm:text-sm"
+            className="min-h-[46px] min-w-0 flex-1 bg-transparent px-3 py-2 text-base text-[#1C1917] placeholder:text-[#78716C] focus:outline-none sm:text-[15px]"
           />
           <button
             type="button"
@@ -878,7 +878,7 @@ export function ChatView({
                 ? 'Stop listening'
                 : 'Speak your order request (review before sending)'
             }
-            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border transition-colors ${
+            className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border transition-colors ${
               voiceListening
                 ? 'border-[#C2410C] bg-[#C2410C] text-white hover:bg-[#9A3412]'
                 : voiceSupported
@@ -888,25 +888,25 @@ export function ChatView({
           >
             {voiceSupported ? (
               voiceListening ? (
-                <MicOff className="h-4 w-4" aria-hidden="true" />
+                <MicOff className="h-[18px] w-[18px]" aria-hidden="true" />
               ) : (
-                <Mic className="h-4 w-4" aria-hidden="true" />
+                <Mic className="h-[18px] w-[18px]" aria-hidden="true" />
               )
             ) : (
-              <MicOff className="h-4 w-4" aria-hidden="true" />
+              <MicOff className="h-[18px] w-[18px]" aria-hidden="true" />
             )}
           </button>
           <button
             type="submit"
             disabled={streaming || !input.trim()}
             aria-label="Send message to Genie"
-            className="tg-btn-primary shrink-0 px-3.5 py-2 text-sm sm:px-4"
+            className="tg-btn-primary shrink-0 px-4 py-2.5 sm:px-5"
           >
             <Send className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">Send</span>
           </button>
         </div>
-        <p id="voice-privacy-hint" className="mt-1.5 text-[11px] text-[#78716C]">
+        <p id="voice-privacy-hint" className="mt-1.5 text-xs text-[#78716C] sm:text-[13px]">
           {voiceUsedForDraft
             ? 'Review or edit transcript before sending. Orders require explicit confirmation.'
             : VOICE_PRIVACY_NOTE}

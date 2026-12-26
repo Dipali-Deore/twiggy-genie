@@ -91,10 +91,10 @@ export function OrderPreviewCard({
           <div className="flex items-start gap-2.5">
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#15803D]" />
             <div>
-              <p className="text-sm font-semibold text-[#1C1917]">
+              <p className="text-[15px] font-semibold text-[#1C1917]">
                 Order confirmed · <span className="font-mono">{placedOrderId}</span>
               </p>
-              <p className="mt-1 text-xs text-[#57534E]">
+              <p className="mt-1 text-sm text-[#57534E]">
                 {preview.restaurant.name} · Total {formatINR(preview.pricing.total)} · ETA{' '}
                 {preview.pricing.eta_minutes} min
               </p>
@@ -104,13 +104,13 @@ export function OrderPreviewCard({
             <button
               type="button"
               onClick={() => onOpenOrder(placedOrderId)}
-              className="shrink-0 rounded-md bg-[#1C1917] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#C2410C]"
+              className="shrink-0 rounded-md bg-[#1C1917] px-4 py-2 text-sm font-medium text-white hover:bg-[#C2410C]"
             >
               Track order
             </button>
           )}
         </div>
-        <div className="mt-3 flex items-start gap-2 rounded-md border border-[#B45309]/35 bg-[#FFFBEB] p-3 text-xs leading-relaxed text-[#92400E]">
+        <div className="mt-3 flex items-start gap-2 rounded-md border border-[#B45309]/35 bg-[#FFFBEB] p-3.5 text-sm leading-relaxed text-[#92400E]">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{formatAllergenDisclaimer(preview.allergens_checked)}</span>
         </div>
@@ -120,29 +120,29 @@ export function OrderPreviewCard({
 
   return (
     <div className="tg-card w-full p-4 sm:p-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E6E0D5] pb-3.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E6E0D5] pb-4">
         <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-wider text-[#C2410C]">
+          <p className="text-[13px] font-semibold uppercase tracking-wider text-[#C2410C]">
             Order Preview · Explicit Confirmation Required
           </p>
-          <h3 className="mt-1 break-words font-display text-xl font-semibold text-[#1C1917]">
+          <h3 className="mt-1 break-words font-display text-2xl font-semibold text-[#1C1917]">
             {preview.restaurant.name}
           </h3>
-          <p className="mt-0.5 text-xs text-[#57534E]">
+          <p className="mt-0.5 text-sm text-[#57534E]">
             {preview.restaurant.city} · {preview.restaurant.cuisine} ·{' '}
             <span className="font-mono">{preview.restaurant.id}</span>
           </p>
         </div>
         <div className="min-w-0 sm:text-right">
-          <p className="break-all font-mono text-xs font-medium text-[#1C1917]">
+          <p className="break-all font-mono text-sm font-medium text-[#1C1917]">
             {preview.confirmation_id}
           </p>
           <p
-            className={`mt-0.5 flex items-center gap-1 text-[11px] tabular-nums sm:justify-end ${
+            className={`mt-0.5 flex items-center gap-1.5 text-[13px] tabular-nums sm:justify-end ${
               isExpired ? 'font-medium text-[#B91C1C]' : 'text-[#78716C]'
             }`}
           >
-            <Clock className="h-3 w-3 shrink-0" />
+            <Clock className="h-3.5 w-3.5 shrink-0" />
             {isExpired
               ? 'Preview expired — generate a new preview'
               : `Single-use · expires in ${formatRemaining(msLeft)}`}
@@ -151,7 +151,7 @@ export function OrderPreviewCard({
       </div>
 
       {/* Items */}
-      <ul className="divide-y divide-[#E6E0D5] py-2 text-sm">
+      <ul className="divide-y divide-[#E6E0D5] py-2 text-[15px]">
         {preview.items.map((item) => {
           const itemUnverified =
             item.allergen_status === 'unverified_none_listed' ||
@@ -159,20 +159,20 @@ export function OrderPreviewCard({
             item.allergen_status === 'unknown_untracked' ||
             item.allergens.length === 0;
           return (
-            <li key={item.dish_id} className="py-2.5">
+            <li key={item.dish_id} className="py-3">
               <div className="flex items-baseline justify-between gap-3">
                 <div className="min-w-0 flex-1 break-words">
-                  <span className="font-medium tabular-nums text-[#1C1917]">
+                  <span className="font-semibold tabular-nums text-[#1C1917]">
                     {item.quantity}×
                   </span>{' '}
-                  <span className="text-[#1C1917]">{item.name}</span>
-                  <span className="ml-2 font-mono text-[11px] text-[#78716C]">{item.dish_id}</span>
+                  <span className="font-medium text-[#1C1917]">{item.name}</span>
+                  <span className="ml-2 font-mono text-xs text-[#78716C]">{item.dish_id}</span>
                 </div>
-                <span className="shrink-0 tabular-nums font-medium text-[#1C1917]">
+                <span className="shrink-0 tabular-nums font-semibold text-[#1C1917]">
                   {formatINR(item.line_total)}
                 </span>
               </div>
-              <p className="mt-0.5 text-[11px] text-[#78716C]">
+              <p className="mt-1 text-[13px] text-[#78716C]">
                 {formatINR(item.unit_price)} each
                 {(() => {
                   const excludesEgg = preview.allergens_checked.some(
@@ -203,7 +203,7 @@ export function OrderPreviewCard({
       </ul>
 
       {/* Pricing */}
-      <dl className="space-y-1.5 border-t border-[#E6E0D5] pt-3 text-xs text-[#57534E]">
+      <dl className="space-y-2 border-t border-[#E6E0D5] pt-4 text-[15px] text-[#57534E]">
         <div className="flex justify-between">
           <dt>Items subtotal</dt>
           <dd className="tabular-nums">{formatINR(preview.pricing.subtotal)}</dd>
@@ -228,13 +228,13 @@ export function OrderPreviewCard({
           <dt>GST ({Math.round((preview.pricing.gst_rate ?? 0.05) * 100)}%)</dt>
           <dd className="tabular-nums">{formatINR(preview.pricing.taxes)}</dd>
         </div>
-        <div className="flex justify-between border-t border-[#E6E0D5] pt-2 text-base font-semibold text-[#1C1917]">
+        <div className="flex justify-between border-t border-[#E6E0D5] pt-2.5 text-lg font-semibold text-[#1C1917]">
           <dt>Final payable total</dt>
           <dd className="tabular-nums">{formatINR(preview.pricing.total)}</dd>
         </div>
         {typeof preview.user_budget === 'number' && (
           <div
-            className={`flex items-baseline justify-between gap-2 pt-1 text-[11px] font-medium ${
+            className={`flex items-baseline justify-between gap-2 pt-1 text-[13px] font-medium ${
               preview.within_budget === false ? 'text-[#B91C1C]' : 'text-[#15803D]'
             }`}
           >
@@ -252,11 +252,11 @@ export function OrderPreviewCard({
       {preview.within_budget === false &&
         Array.isArray(preview.cheaper_alternatives) &&
         preview.cheaper_alternatives.length > 0 && (
-          <div className="mt-3 rounded-md border border-[#E6E0D5] bg-[#FAF8F4] p-3 text-xs">
+          <div className="mt-3.5 rounded-md border border-[#E6E0D5] bg-[#FAF8F4] p-3.5 text-sm">
             <p className="font-semibold text-[#1C1917]">
               Cheaper options (est. final total incl. fees &amp; GST)
             </p>
-            <ul className="mt-1.5 space-y-1 text-[11px] text-[#57534E]">
+            <ul className="mt-2 space-y-1.5 text-[13px] text-[#57534E]">
               {preview.cheaper_alternatives.slice(0, 3).map((alt) => (
                 <li key={`${alt.restaurant_id}-${alt.dish_id}`} className="flex items-baseline justify-between gap-2">
                   <span className="truncate">
@@ -274,22 +274,22 @@ export function OrderPreviewCard({
         )}
 
       {/* Address & Allergen status */}
-      <div className="mt-4 space-y-2 border-t border-[#E6E0D5] pt-3 text-xs text-[#57534E]">
+      <div className="mt-4 space-y-2 border-t border-[#E6E0D5] pt-4 text-sm text-[#57534E]">
         <p className="flex items-start gap-2">
-          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C2410C]" />
+          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#C2410C]" />
           <span className="min-w-0 break-words">
             Delivering to <span className="font-medium text-[#1C1917]">{preview.delivery_address}</span>
           </span>
         </p>
         <p className="flex items-start gap-2">
-          <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#57534E]" />
+          <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#57534E]" />
           <span>
             Estimated delivery in <strong className="text-[#1C1917] tabular-nums">{preview.pricing.eta_minutes} min</strong>
             {' '}({preview.pricing.prep_minutes} min prep + {preview.pricing.travel_minutes} min travel)
           </span>
         </p>
         <p className="flex items-start gap-2 text-[#57534E]">
-          <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B45309]" />
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]" />
           <span>
             Diet check: <strong className="uppercase text-[#1C1917]">{preview.diet_checked}</strong>
             {hasAllergenExclusions
@@ -317,7 +317,7 @@ export function OrderPreviewCard({
       )}
 
       {preview.requires_budget_confirm && preview.budget_warning && (
-        <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-md border border-[#C2410C]/40 bg-[#FFF1EB] p-3 text-xs text-[#9A3412]">
+        <label className="mt-3.5 flex cursor-pointer items-start gap-2.5 rounded-md border border-[#C2410C]/40 bg-[#FFF1EB] p-3.5 text-sm text-[#9A3412]">
           <input
             type="checkbox"
             checked={budgetAck}
@@ -332,13 +332,13 @@ export function OrderPreviewCard({
       )}
 
       {!preview.requires_budget_confirm && preview.budget_warning && (
-        <div className="mt-3 rounded-md border border-[#C2410C]/30 bg-[#FFF1EB] p-3 text-xs text-[#9A3412]">
+        <div className="mt-3.5 rounded-md border border-[#C2410C]/30 bg-[#FFF1EB] p-3.5 text-sm text-[#9A3412]">
           {preview.budget_warning}
         </div>
       )}
 
       {preview.requires_high_value_confirm && (
-        <label className="mt-3 flex cursor-pointer items-start gap-2.5 rounded-md border border-[#C2410C] bg-[#FFF1EB] p-3 text-xs text-[#9A3412]">
+        <label className="mt-3.5 flex cursor-pointer items-start gap-2.5 rounded-md border border-[#C2410C] bg-[#FFF1EB] p-3.5 text-sm text-[#9A3412]">
           <input
             type="checkbox"
             checked={highValueAck}
@@ -346,8 +346,8 @@ export function OrderPreviewCard({
             className="mt-0.5 h-4 w-4 accent-[#C2410C]"
           />
           <span>
-            <span className="flex items-center gap-1 font-semibold">
-              <AlertTriangle className="h-3.5 w-3.5" />
+            <span className="flex items-center gap-1.5 font-semibold">
+              <AlertTriangle className="h-4 w-4" />
               Extra confirmation required (&gt; ₹2,000)
             </span>
             <span className="mt-0.5 block">
@@ -361,7 +361,7 @@ export function OrderPreviewCard({
       <div className="mt-4">
         <label
           htmlFor={`order-notes-${preview.confirmation_id}`}
-          className="block text-xs font-medium text-[#57534E]"
+          className="block text-sm font-medium text-[#57534E]"
         >
           Kitchen / delivery note (optional)
         </label>

@@ -577,21 +577,21 @@ export default function App() {
           aria-modal="true"
           aria-labelledby="replace-cart-title"
         >
-          <div className="tg-card w-full max-w-md p-6 shadow-md">
-            <h2 id="replace-cart-title" className="font-display text-xl font-semibold text-[#1C1917]">
+          <div className="tg-card w-full max-w-lg p-6 sm:p-7 shadow-md">
+            <h2 id="replace-cart-title" className="font-display text-2xl font-semibold text-[#1C1917]">
               Replace your existing bag?
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#57534E]">
+            <p className="mt-2.5 text-[15px] leading-relaxed text-[#57534E]">
               Your bag currently contains items from{' '}
               <strong className="text-[#1C1917]">{pendingReplaceCart.currentRestaurant}</strong>.
               Adding <strong className="text-[#1C1917]">{pendingReplaceCart.dishName}</strong> will
               clear those items. Nothing has been changed yet.
             </p>
-            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end sm:gap-3">
+            <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-end sm:gap-3">
               <button
                 type="button"
                 onClick={() => setPendingReplaceCart(null)}
-                className="tg-btn-secondary w-full text-xs sm:w-auto"
+                className="tg-btn-secondary w-full text-sm sm:w-auto"
               >
                 Keep existing bag
               </button>
@@ -599,7 +599,7 @@ export default function App() {
                 type="button"
                 disabled={cartBusy}
                 onClick={() => void handleConfirmReplaceCart()}
-                className="tg-btn-primary w-full text-xs sm:w-auto"
+                className="tg-btn-primary w-full text-sm sm:w-auto"
               >
                 Replace bag &amp; add
               </button>
@@ -612,13 +612,13 @@ export default function App() {
         <div
           role={toast.type === 'error' ? 'alert' : 'status'}
           aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
-          className="fixed bottom-4 left-4 right-4 z-50 mx-auto flex max-w-sm items-start justify-between gap-3 rounded-md border border-[#44403C] bg-[#1C1917] px-4 py-3 text-sm text-white shadow-md sm:bottom-5 sm:left-auto sm:right-5 sm:mx-0"
+          className="fixed bottom-4 left-4 right-4 z-50 mx-auto flex max-w-md items-start justify-between gap-3 rounded-md border border-[#44403C] bg-[#1C1917] px-4 py-3.5 text-[15px] text-white shadow-md sm:bottom-5 sm:left-auto sm:right-5 sm:mx-0"
         >
-          <div className="flex items-start gap-2">
+          <div className="flex items-start gap-2.5">
             {toast.type === 'error' ? (
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#FCA5A5]" aria-hidden="true" />
+              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-[#FCA5A5]" aria-hidden="true" />
             ) : (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#86EFAC]" aria-hidden="true" />
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#86EFAC]" aria-hidden="true" />
             )}
             <p className={toast.type === 'error' ? 'text-[#FECACA]' : 'text-white'}>
               {toast.msg}
