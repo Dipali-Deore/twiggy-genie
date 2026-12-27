@@ -30,6 +30,9 @@ interface DiscoverViewProps {
   token: string | null;
   user: User | null;
   initialCuisine?: string;
+  initialCity?: string;
+  initialSearch?: string;
+  navSeq?: number;
   selectedRestaurantId: string | null;
   onSelectRestaurant: (id: string | null) => void;
   onAddToCart: (dishId: string, restaurantId: string, dishName: string) => Promise<void>;
@@ -74,6 +77,9 @@ export function DiscoverView({
   token,
   user,
   initialCuisine = 'All',
+  initialCity,
+  initialSearch = '',
+  navSeq = 0,
   selectedRestaurantId,
   onSelectRestaurant,
   onAddToCart,
@@ -86,8 +92,8 @@ export function DiscoverView({
   const [recommendations, setRecommendations] = useState<ChatRestaurantCard[]>([]);
   const [loadingRecs, setLoadingRecs] = useState(true);
 
-  const [search, setSearch] = useState('');
-  const [city, setCity] = useState(user?.profile.city ?? 'All');
+  const [search, setSearch] = useState(initialSearch);
+  const [city, setCity] = useState(initialCity ?? user?.profile.city ?? 'All');
   const [cuisine, setCuisine] = useState(initialCuisine);
   const [openOnly, setOpenOnly] = useState(false);
   const [maxEta, setMaxEta] = useState('');
@@ -114,6 +120,13 @@ export function DiscoverView({
   useEffect(() => {
     setCuisine(initialCuisine);
   }, [initialCuisine]);
+
+  useEffect(() => {
+    if (navSeq === 0) return;
+    setSearch(initialSearch);
+    setCity(initialCity ?? user?.profile.city ?? 'All');
+    setCuisine(initialCuisine);
+  }, [navSeq, initialSearch, initialCity, initialCuisine, user?.profile.city]);
 
   useEffect(() => {
     if (selectedRestaurantId) return;

@@ -9,6 +9,7 @@ interface HeaderProps {
   cartCount: number;
   onOpenCart: () => void;
   onLogout: () => void;
+  variant?: 'orange' | 'light';
 }
 
 export function Header({
@@ -18,8 +19,10 @@ export function Header({
   cartCount,
   onOpenCart,
   onLogout,
+  variant = 'light',
 }: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const isOrange = variant === 'orange';
 
   const navItems: Array<{ label: string; route: ViewRoute }> = [
     { label: 'Discover', route: 'discover' },
@@ -60,8 +63,14 @@ export function Header({
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-[#E6E0D5] bg-[#FAF8F4]/95 shadow-[0_1px_3px_rgba(28,25,23,0.03)] backdrop-blur-md">
-      <div className="tg-container flex h-[76px] items-center justify-between gap-3 lg:h-[82px] xl:gap-8">
+    <header
+      className={`sticky top-0 z-40 w-full transition-colors duration-150 ${
+        isOrange
+          ? 'bg-[#F45B11] text-white'
+          : 'border-b border-[#E6E0D5] bg-[#FAF8F4]/95 shadow-[0_1px_3px_rgba(28,25,23,0.03)] backdrop-blur-md'
+      }`}
+    >
+      <div className="tg-container flex h-[76px] items-center justify-between gap-4 lg:h-[82px] xl:gap-8">
         {/* Zone 1: Brand wordmark */}
         <button
           type="button"
@@ -71,11 +80,19 @@ export function Header({
         >
           <span
             aria-hidden="true"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#C2410C] font-display text-xl font-semibold text-white shadow-[0_2px_6px_rgba(194,65,12,0.22)] transition-colors duration-150 group-hover:bg-[#9A3412]"
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl font-display text-2xl font-bold shadow-[0_2px_8px_rgba(28,25,23,0.16)] transition-colors duration-150 ${
+              isOrange
+                ? 'bg-white text-[#F45B11] group-hover:bg-[#FFF4EE]'
+                : 'bg-[#F45B11] text-white group-hover:bg-[#D9480A]'
+            }`}
           >
             T
           </span>
-          <span className="font-display text-xl font-semibold tracking-tight text-[#1C1917] sm:text-[1.5rem]">
+          <span
+            className={`font-sans text-xl font-extrabold tracking-tight sm:text-[1.45rem] ${
+              isOrange ? 'text-white' : 'text-[#1C1917]'
+            }`}
+          >
             Twiggy Genie
           </span>
         </button>
@@ -83,7 +100,7 @@ export function Header({
         {/* Zone 2: Primary Navigation (single-line text links) */}
         <nav
           aria-label="Primary navigation"
-          className="hidden min-w-0 items-center gap-6 lg:flex xl:gap-8"
+          className="hidden min-w-0 items-center gap-6 lg:flex xl:gap-9"
         >
           {navItems.map((item) => {
             const active =
@@ -95,7 +112,11 @@ export function Header({
                 onClick={() => handleNav(item.route)}
                 aria-current={active ? 'page' : undefined}
                 className={`relative flex h-[82px] shrink-0 items-center whitespace-nowrap text-base transition-colors duration-150 ${
-                  active
+                  isOrange
+                    ? active
+                      ? 'font-bold text-white'
+                      : 'font-semibold text-white/90 hover:text-white'
+                    : active
                     ? 'font-bold text-[#1C1917]'
                     : 'font-semibold text-[#44403C] hover:text-[#1C1917]'
                 }`}
@@ -104,7 +125,9 @@ export function Header({
                 {active && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-0 bottom-0 h-[3px] rounded-t-sm bg-[#C2410C]"
+                    className={`absolute inset-x-0 bottom-0 h-[3px] rounded-t-sm ${
+                      isOrange ? 'bg-white' : 'bg-[#F45B11]'
+                    }`}
                   />
                 )}
               </button>
@@ -123,13 +146,18 @@ export function Header({
                   onOpenCart();
                 }}
                 aria-label={`Open bag with ${cartCount} item${cartCount === 1 ? '' : 's'}`}
-                className={`inline-flex min-h-[46px] shrink-0 items-center gap-2 whitespace-nowrap rounded-md border px-3.5 py-2 text-base font-semibold transition-colors duration-150 sm:min-h-[48px] sm:px-4 ${
-                  cartCount > 0
+                className={`inline-flex min-h-[46px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-3.5 py-2 text-base font-semibold transition-colors duration-150 sm:min-h-[48px] sm:px-4 ${
+                  isOrange
+                    ? 'border-white/60 bg-white/15 text-white hover:bg-white hover:text-[#F45B11]'
+                    : cartCount > 0
                     ? 'border-[#C2410C]/45 bg-[#FFF1EB] text-[#9A3412] hover:border-[#C2410C]'
                     : 'border-[#D6CFC2] bg-white text-[#1C1917] hover:border-[#1C1917]'
                 }`}
               >
-                <ShoppingBag className="h-[18px] w-[18px] shrink-0 text-[#C2410C]" aria-hidden="true" />
+                <ShoppingBag
+                  className={`h-[18px] w-[18px] shrink-0 ${isOrange ? 'text-current' : 'text-[#F45B11]'}`}
+                  aria-hidden="true"
+                />
                 <span className="tabular-nums font-semibold">
                   <span className="hidden min-[380px]:inline font-medium">Bag </span>({cartCount})
                 </span>
@@ -137,7 +165,11 @@ export function Header({
               <button
                 type="button"
                 onClick={onLogout}
-                className="hidden min-h-[48px] shrink-0 items-center whitespace-nowrap px-3 text-base font-semibold text-[#44403C] transition-colors duration-150 hover:text-[#1C1917] lg:inline-flex"
+                className={`hidden min-h-[48px] shrink-0 items-center whitespace-nowrap px-3 text-base font-semibold transition-colors duration-150 lg:inline-flex ${
+                  isOrange
+                    ? 'text-white/90 hover:text-white'
+                    : 'text-[#44403C] hover:text-[#1C1917]'
+                }`}
               >
                 Sign out
               </button>
@@ -146,7 +178,11 @@ export function Header({
             <button
               type="button"
               onClick={() => handleNav('auth')}
-              className="tg-btn-dark min-h-[46px] px-4 py-2 text-base sm:min-h-[48px] sm:px-5"
+              className={
+                isOrange
+                  ? 'inline-flex min-h-[48px] shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-white/75 bg-[#1C1917] px-5 py-2 text-base font-bold text-white shadow-[0_2px_8px_rgba(28,25,23,0.18)] transition-colors duration-150 hover:bg-white hover:text-[#1C1917]'
+                  : 'tg-btn-dark min-h-[46px] px-5 py-2 text-base sm:min-h-[48px]'
+              }
             >
               Sign in
             </button>
@@ -155,7 +191,11 @@ export function Header({
           <button
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-[#E6E0D5] bg-white text-[#1C1917] transition-colors duration-150 hover:border-[#1C1917] lg:hidden"
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors duration-150 lg:hidden ${
+              isOrange
+                ? 'border-white/50 bg-white/15 text-white hover:bg-white/25'
+                : 'border-[#E6E0D5] bg-white text-[#1C1917] hover:border-[#1C1917]'
+            }`}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav-drawer"
@@ -181,7 +221,7 @@ export function Header({
           <nav
             id="mobile-nav-drawer"
             aria-label="Mobile navigation"
-            className="absolute inset-x-0 top-full z-40 max-h-[calc(100dvh-4.75rem)] overflow-y-auto overscroll-contain border-b border-[#E6E0D5] bg-[#FAF8F4] py-3 shadow-md lg:hidden"
+            className="absolute inset-x-0 top-full z-40 max-h-[calc(100dvh-4.75rem)] overflow-y-auto overscroll-contain border-b border-[#E6E0D5] bg-[#FAF8F4] py-3 text-[#1C1917] shadow-md lg:hidden"
           >
             <div className="tg-container flex flex-col gap-1">
               {navItems.map((item) => {

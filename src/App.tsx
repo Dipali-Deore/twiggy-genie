@@ -61,6 +61,9 @@ export default function App() {
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [selectedRestaurantId, setSelectedRestaurantId] = useState<string | null>(null);
   const [discoverCuisine, setDiscoverCuisine] = useState<string>('All');
+  const [discoverCity, setDiscoverCity] = useState<string>('All');
+  const [discoverSearch, setDiscoverSearch] = useState<string>('');
+  const [discoverNavSeq, setDiscoverNavSeq] = useState<number>(0);
   const [orderPreview, setOrderPreview] = useState<OrderPreviewPayload | null>(null);
   const [orderBusy, setOrderBusy] = useState(false);
   const [pendingChatPrompt, setPendingChatPrompt] = useState<string | null>(null);
@@ -409,6 +412,9 @@ export default function App() {
   const navigate = (next: ViewRoute) => {
     if (next === 'discover') {
       setSelectedRestaurantId(null);
+      setDiscoverSearch('');
+      setDiscoverCity('All');
+      setDiscoverNavSeq((n) => n + 1);
     }
     if (next === 'orders') {
       setSelectedOrderId(null);
@@ -450,6 +456,7 @@ export default function App() {
         cartCount={cart?.item_count ?? 0}
         onOpenCart={() => setCartOpen(true)}
         onLogout={() => void handleLogout()}
+        variant={route === 'home' ? 'orange' : 'light'}
       />
 
       <main id="main-content" className="w-full min-w-0 flex-1">
@@ -457,9 +464,21 @@ export default function App() {
           <LandingView
             stats={stats}
             token={token}
+            user={user}
             onNavigate={navigate}
             onSelectCuisine={(c) => {
               setDiscoverCuisine(c);
+              setDiscoverCity('All');
+              setDiscoverSearch('');
+              setDiscoverNavSeq((n) => n + 1);
+              setSelectedRestaurantId(null);
+              setRoute('discover');
+            }}
+            onSearch={(nextCity, nextQuery) => {
+              setDiscoverCity(nextCity || 'All');
+              setDiscoverSearch(nextQuery);
+              setDiscoverCuisine('All');
+              setDiscoverNavSeq((n) => n + 1);
               setSelectedRestaurantId(null);
               setRoute('discover');
             }}
@@ -490,6 +509,9 @@ export default function App() {
             token={token}
             user={user}
             initialCuisine={discoverCuisine}
+            initialCity={discoverCity}
+            initialSearch={discoverSearch}
+            navSeq={discoverNavSeq}
             selectedRestaurantId={selectedRestaurantId}
             onSelectRestaurant={(id) => {
               setSelectedRestaurantId(id);

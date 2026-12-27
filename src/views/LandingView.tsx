@@ -1,22 +1,29 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   ArrowRight,
   Clock,
+  MapPin,
   MessageSquare,
+  Search,
   ShieldCheck,
   Sparkles,
   Star,
   UtensilsCrossed,
 } from 'lucide-react';
+import heroSideLeft from '../assets/images/hero_side_left_ingredients_1798378592196.jpg';
+import heroSideRight from '../assets/images/hero_side_right_dishes_1798378592469.jpg';
 import { SafeFoodImage } from '../components/SafeFoodImage';
-import { HERO_IMAGE, apiFetch, formatINR, getCuisineImage } from '../lib/api';
-import type { ChatRestaurantCard, DatasetStats, RestaurantSummary, ViewRoute } from '../types';
+import { SelectMenu } from '../components/SelectMenu';
+import { ALL_CITIES, apiFetch, formatINR, getCuisineImage } from '../lib/api';
+import type { ChatRestaurantCard, DatasetStats, RestaurantSummary, User, ViewRoute } from '../types';
 
 interface LandingViewProps {
   stats: DatasetStats | null;
   token: string | null;
+  user: User | null;
   onNavigate: (route: ViewRoute) => void;
   onSelectCuisine: (cuisine: string) => void;
+  onSearch: (city: string, query: string) => void;
   onSelectRestaurant: (id: string) => void;
   onQuickPrompt: (prompt: string) => void;
 }
@@ -68,13 +75,22 @@ function formatPriceRange(
 export function LandingView({
   stats,
   token,
+  user,
   onNavigate,
   onSelectCuisine,
+  onSearch,
   onSelectRestaurant,
   onQuickPrompt,
 }: LandingViewProps) {
   const [popularRestaurants, setPopularRestaurants] = useState<RestaurantSummary[]>([]);
   const [featuredDishes, setFeaturedDishes] = useState<ChatRestaurantCard[]>([]);
+  const [heroCity, setHeroCity] = useState<string>(user?.profile.city ?? 'All');
+  const [heroQuery, setHeroQuery] = useState<string>('');
+
+  const handleHeroSearch = (e: FormEvent) => {
+    e.preventDefault();
+    onSearch(heroCity, heroQuery.trim());
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -114,93 +130,179 @@ export function LandingView({
 
   return (
     <div className="w-full min-w-0 bg-[#FAF8F4]">
-      {/* Section 1: Editorial Split Hero */}
-      <section className="tg-container pb-10 pt-5 sm:pb-12 sm:pt-7 lg:pb-10 lg:pt-5 xl:pb-14 xl:pt-8">
-        <div className="grid grid-cols-1 items-stretch gap-7 lg:grid-cols-12 lg:gap-9 xl:gap-12 2xl:gap-16">
-          <div className="flex min-w-0 flex-col justify-center lg:col-span-6">
-            <p className="tg-kicker">
-              {stats
-                ? `${stats.restaurants} Restaurants · ${stats.dishes.toLocaleString('en-IN')} Dishes · ${stats.cities.length} Cities`
-                : 'Six Indian Cities · Checked Menus'}
-            </p>
-            <h1 className="mt-2 font-display text-[2.2rem] font-semibold leading-[1.06] text-[#1C1917] sm:text-[2.6rem] lg:text-[2.5rem] xl:text-[2.95rem] 2xl:text-[3.2rem]">
-              Your cravings, your preferences, your perfect meal — powered by AI.
+      {/* Section 1: Full-Bleed Vibrant Orange Hero */}
+      <section className="relative w-full overflow-x-clip bg-[#F45B11] pb-12 pt-8 text-white sm:pb-14 sm:pt-12 lg:pb-14 lg:pt-12">
+        {/* Seamless framing food imagery (desktop only) */}
+        <img
+          src={heroSideLeft}
+          alt=""
+          aria-hidden="true"
+          referrerPolicy="no-referrer"
+          className="pointer-events-none absolute left-0 top-0 hidden h-full max-h-[540px] w-[260px] select-none object-cover object-left opacity-95 [mask-image:linear-gradient(to_right,black_58%,transparent_100%),linear-gradient(to_bottom,transparent_0%,black_10%,black_80%,transparent_100%)] [mask-composite:intersect] lg:block xl:w-[320px] 2xl:w-[380px]"
+        />
+        <img
+          src={heroSideRight}
+          alt=""
+          aria-hidden="true"
+          referrerPolicy="no-referrer"
+          className="pointer-events-none absolute right-0 top-0 hidden h-full max-h-[540px] w-[260px] select-none object-cover object-right opacity-95 [mask-image:linear-gradient(to_left,black_58%,transparent_100%),linear-gradient(to_bottom,transparent_0%,black_10%,black_80%,transparent_100%)] [mask-composite:intersect] lg:block xl:w-[320px] 2xl:w-[380px]"
+        />
+
+        <div className="tg-container relative z-10">
+          {/* Centered bold headline */}
+          <div className="mx-auto max-w-4xl text-center">
+            <h1 className="font-sans text-[2.2rem] font-extrabold leading-[1.12] tracking-tight text-white sm:text-[2.85rem] lg:text-[3.1rem] xl:text-[3.35rem]">
+              Order food safely. Discover best restaurants. Ask Genie!
             </h1>
-            <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#44403C] sm:text-[1.05rem]">
-              Tell Twiggy Genie your budget, spice level, delivery window, and dietary
-              rules. Every menu item is validated against allergen exclusions, live
-              restaurant hours, and explicit order confirmation.
+            <p className="mx-auto mt-3.5 max-w-3xl text-balance text-base font-medium leading-relaxed text-white/95 sm:text-[1.0625rem]">
+              {stats
+                ? `${stats.restaurants} verified kitchens · ${stats.dishes.toLocaleString('en-IN')} dishes across ${stats.cities.length} Indian cities`
+                : 'Verified kitchens across 6 Indian cities with allergen checks'}
             </p>
-
-            <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-              <button
-                type="button"
-                onClick={() => onNavigate('chat')}
-                className="tg-btn-primary min-h-[50px] w-full px-6 py-2.5 sm:w-auto"
-              >
-                <MessageSquare className="h-[18px] w-[18px]" aria-hidden="true" />
-                Order with Genie
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('discover')}
-                className="tg-btn-secondary min-h-[50px] w-full border-[#1C1917] px-6 py-2.5 sm:w-auto"
-              >
-                Browse Menus
-                <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="mt-5 grid grid-cols-3 gap-4 border-t border-[#E6E0D5] pt-3.5 sm:gap-6">
-              <div className="min-w-0">
-                <p className="font-display text-3xl font-semibold tabular-nums text-[#1C1917] sm:text-[1.95rem]">
-                  {stats?.restaurants ?? 120}
-                </p>
-                <p className="mt-0.5 text-[0.9rem] font-medium text-[#57534E]">Verified kitchens</p>
-              </div>
-              <div className="min-w-0">
-                <p className="font-display text-3xl font-semibold tabular-nums text-[#1C1917] sm:text-[1.95rem]">
-                  {stats ? stats.dishes.toLocaleString('en-IN') : '3,000+'}
-                </p>
-                <p className="mt-0.5 text-[0.9rem] font-medium text-[#57534E]">Menu dishes</p>
-              </div>
-              <div className="min-w-0">
-                <p className="font-display text-3xl font-semibold tabular-nums text-[#1C1917] sm:text-[1.95rem]">
-                  {stats?.cities.length ?? 6}
-                </p>
-                <p className="mt-0.5 text-[0.9rem] font-medium text-[#57534E]">Indian cities</p>
-              </div>
-            </div>
-
-            <div className="mt-4 rounded-lg border border-[#E6E0D5] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(28,25,23,0.03)]">
-              <p className="text-[0.9rem] font-semibold text-[#57534E]">Try an example request:</p>
-              <button
-                type="button"
-                onClick={() =>
-                  onQuickPrompt(
-                    'Order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I am vegetarian.'
-                  )
-                }
-                className="mt-0.5 block text-left text-[0.95rem] font-medium leading-snug text-[#1C1917] transition-colors duration-150 hover:text-[#C2410C]"
-              >
-                “Order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I am vegetarian.”
-                <span className="ml-1.5 inline-flex items-center gap-0.5 font-semibold text-[#C2410C]">
-                  Ask Genie
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </span>
-              </button>
-            </div>
           </div>
 
-          <div className="min-w-0 lg:col-span-6">
-            <SafeFoodImage
-              src={HERO_IMAGE}
-              alt="Editorial Indian dinner table spread with saffron biryani, crispy dosa, paneer tikka, and mint chutney"
-              fallbackLabel="Twiggy Genie Indian Kitchen Spread"
-              aspectClass="aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[440px] xl:min-h-[480px] 2xl:min-h-[540px]"
-              className="rounded-xl border border-[#E6E0D5] shadow-[0_8px_24px_rgba(28,25,23,0.06)]"
-              priority
-            />
+          {/* Large interactive city dropdown + search bar */}
+          <form
+            onSubmit={handleHeroSearch}
+            className="mx-auto mt-7 flex max-w-4xl flex-col gap-3 sm:flex-row sm:items-stretch sm:gap-4"
+          >
+            <div className="relative z-30 w-full sm:w-[270px] sm:shrink-0">
+              <MapPin
+                aria-hidden="true"
+                className="pointer-events-none absolute left-4 top-1/2 z-10 h-5 w-5 -translate-y-1/2 text-[#F45B11]"
+              />
+              <SelectMenu
+                id="hero-city"
+                ariaLabel="Choose delivery city"
+                value={heroCity}
+                onChange={setHeroCity}
+                searchable
+                searchPlaceholder="Search city…"
+                buttonClassName="min-h-[60px] rounded-2xl border-0 bg-white pl-12 pr-4 text-base font-semibold text-[#1C1917] shadow-[0_8px_24px_rgba(28,25,23,0.16)] hover:border-0"
+                options={[
+                  { value: 'All', label: 'All cities' },
+                  ...ALL_CITIES.map((c) => ({ value: c, label: c })),
+                ]}
+              />
+            </div>
+
+            <div className="relative flex min-w-0 flex-1 items-center rounded-2xl bg-white shadow-[0_8px_24px_rgba(28,25,23,0.16)]">
+              <label htmlFor="hero-search" className="sr-only">
+                Search for restaurant, dish, or cuisine
+              </label>
+              <input
+                id="hero-search"
+                type="text"
+                value={heroQuery}
+                onChange={(e) => setHeroQuery(e.target.value)}
+                placeholder="Search restaurant, dish or cuisine"
+                className="min-h-[60px] w-full min-w-0 rounded-2xl bg-transparent pl-5 pr-14 text-base font-medium text-[#1C1917] placeholder:text-[#5E5852] focus:outline-none focus:ring-2 focus:ring-[#1C1917]/25"
+              />
+              <button
+                type="submit"
+                aria-label="Search restaurants and dishes"
+                className="absolute right-2 flex h-11 w-11 items-center justify-center rounded-xl text-[#44403C] transition-colors duration-150 hover:bg-[#FFF1EB] hover:text-[#F45B11]"
+              >
+                <Search className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+          </form>
+
+          {/* Three bold white feature cards */}
+          <div className="mx-auto mt-10 grid max-w-6xl grid-cols-1 gap-5 md:grid-cols-3 lg:gap-6">
+            <button
+              type="button"
+              onClick={() => onNavigate('discover')}
+              className="group relative flex min-h-[210px] flex-col overflow-hidden rounded-3xl bg-white p-6 text-left shadow-[0_12px_30px_rgba(28,25,23,0.14)] transition-transform duration-150 hover:-translate-y-0.5 sm:min-h-[230px]"
+            >
+              <div className="relative z-10 max-w-[68%]">
+                <h2 className="font-sans text-[1.4rem] font-extrabold leading-tight tracking-tight text-[#1C1917] sm:text-[1.5rem]">
+                  Food Delivery
+                </h2>
+                <p className="mt-1 text-[0.95rem] font-semibold text-[#5E5852]">
+                  From {stats?.restaurants ?? 120} kitchens
+                </p>
+                <p className="mt-3 text-[0.9rem] font-bold text-[#F45B11]">
+                  Live ETAs &amp; menus
+                </p>
+              </div>
+              <span
+                aria-hidden="true"
+                className="relative z-10 mt-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#F45B11] text-white transition-transform duration-150 group-hover:translate-x-0.5"
+              >
+                <ArrowRight className="h-5 w-5" />
+              </span>
+              <img
+                src={getCuisineImage('Biryani')}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 right-0 h-32 w-32 rounded-tl-2xl border-l-4 border-t-4 border-white object-cover shadow-md sm:h-36 sm:w-36"
+              />
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                onQuickPrompt(
+                  'Order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I am vegetarian.'
+                )
+              }
+              className="group relative flex min-h-[210px] flex-col overflow-hidden rounded-3xl bg-white p-6 text-left shadow-[0_12px_30px_rgba(28,25,23,0.14)] transition-transform duration-150 hover:-translate-y-0.5 sm:min-h-[230px]"
+            >
+              <div className="relative z-10 max-w-[68%]">
+                <h2 className="font-sans text-[1.4rem] font-extrabold leading-tight tracking-tight text-[#1C1917] sm:text-[1.5rem]">
+                  Genie AI Chat
+                </h2>
+                <p className="mt-1 text-[0.95rem] font-semibold text-[#5E5852]">
+                  Order in plain English
+                </p>
+                <p className="mt-3 text-[0.9rem] font-bold text-[#F45B11]">
+                  Budget, spice &amp; time
+                </p>
+              </div>
+              <span
+                aria-hidden="true"
+                className="relative z-10 mt-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#F45B11] text-white transition-transform duration-150 group-hover:translate-x-0.5"
+              >
+                <ArrowRight className="h-5 w-5" />
+              </span>
+              <img
+                src={getCuisineImage('South Indian')}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 right-0 h-32 w-32 rounded-tl-2xl border-l-4 border-t-4 border-white object-cover shadow-md sm:h-36 sm:w-36"
+              />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onNavigate(user ? 'profile' : 'auth')}
+              className="group relative flex min-h-[210px] flex-col overflow-hidden rounded-3xl bg-white p-6 text-left shadow-[0_12px_30px_rgba(28,25,23,0.14)] transition-transform duration-150 hover:-translate-y-0.5 sm:min-h-[230px]"
+            >
+              <div className="relative z-10 max-w-[68%]">
+                <h2 className="font-sans text-[1.4rem] font-extrabold leading-tight tracking-tight text-[#1C1917] sm:text-[1.5rem]">
+                  Safe Dining
+                </h2>
+                <p className="mt-1 text-[0.95rem] font-semibold text-[#5E5852]">
+                  Allergen &amp; diet checks
+                </p>
+                <p className="mt-3 text-[0.9rem] font-bold text-[#F45B11]">
+                  Set your profile rules
+                </p>
+              </div>
+              <span
+                aria-hidden="true"
+                className="relative z-10 mt-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#F45B11] text-white transition-transform duration-150 group-hover:translate-x-0.5"
+              >
+                <ArrowRight className="h-5 w-5" />
+              </span>
+              <img
+                src={getCuisineImage('Healthy')}
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 right-0 h-32 w-32 rounded-tl-2xl border-l-4 border-t-4 border-white object-cover shadow-md sm:h-36 sm:w-36"
+              />
+            </button>
           </div>
         </div>
       </section>
@@ -400,9 +502,12 @@ export function LandingView({
       {/* Section 5: How Guardrails Work */}
       <section className="border-t border-[#E6E0D5] bg-[#FAF8F4] py-12 sm:py-16 lg:py-20">
         <div className="tg-container">
-          <div className="max-w-2xl">
+          <div className="max-w-3xl">
             <p className="tg-kicker">Safety-First Architecture</p>
             <h2 className="tg-section-title">How Twiggy Genie keeps every order checked</h2>
+            <p className="mt-2.5 text-base leading-relaxed text-[#44403C]">
+              Your cravings, your preferences, your perfect meal — powered by AI.
+            </p>
           </div>
           <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3 xl:gap-7">
             <div className="tg-card flex h-full flex-col p-6">
