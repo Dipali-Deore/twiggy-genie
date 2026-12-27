@@ -125,7 +125,7 @@ export function AuthView({ onAuthenticated, onNotify }: AuthViewProps) {
               <h2 className="mt-2 font-display text-2xl font-semibold text-[#1C1917] xl:text-[1.75rem]">
                 Personalized dining rules enforced everywhere
               </h2>
-              <ul className="mt-4 space-y-3 text-[15px] text-[#57534E]">
+              <ul className="mt-4 space-y-3 text-base text-[#44403C]">
                 <li className="flex items-start gap-2.5">
                   <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#15803D]" aria-hidden="true" />
                   <span>Dietary &amp; allergen rules applied across Discover, Cart, Chat, and MCP.</span>
@@ -150,7 +150,7 @@ export function AuthView({ onAuthenticated, onNotify }: AuthViewProps) {
                 ? 'Create your account'
                 : 'Launch evaluation profile'}
             </h1>
-            <p className="mt-2 text-[15px] text-[#57534E]">
+            <p className="mt-2 text-base text-[#44403C]">
               Session tokens are saved in this browser tab&apos;s session storage for isolated cart,
               order, and MCP access.
             </p>
@@ -175,10 +175,10 @@ export function AuthView({ onAuthenticated, onNotify }: AuthViewProps) {
                 type="button"
                 aria-selected={mode === tab.key}
                 onClick={() => handleSwitchMode(tab.key)}
-                className={`min-h-[46px] flex-1 whitespace-nowrap border-b-2 px-2 pb-2.5 text-[15px] font-medium transition-colors duration-150 ${
+                className={`min-h-[48px] flex-1 whitespace-nowrap border-b-2 px-2 pb-2.5 text-base font-semibold transition-colors duration-150 ${
                   mode === tab.key
                     ? 'border-[#C2410C] text-[#1C1917]'
-                    : 'border-transparent text-[#78716C] hover:text-[#1C1917]'
+                    : 'border-transparent text-[#57534E] hover:text-[#1C1917]'
                 }`}
               >
                 {tab.label}
@@ -229,12 +229,12 @@ export function AuthView({ onAuthenticated, onNotify }: AuthViewProps) {
                 <button type="submit" disabled={busy} className="tg-btn-dark w-full py-3">
                   {busy ? 'Signing in…' : 'Sign in'}
                 </button>
-                <p className="text-center text-sm text-[#78716C]">
+                <p className="text-center text-[15px] text-[#57534E]">
                   Testing right away? Switch to{' '}
                   <button
                     type="button"
                     onClick={() => handleSwitchMode('eval')}
-                    className="font-medium text-[#C2410C] underline underline-offset-2"
+                    className="text-base font-semibold text-[#C2410C] underline underline-offset-2"
                   >
                     Eval profile
                   </button>
@@ -249,17 +249,17 @@ export function AuthView({ onAuthenticated, onNotify }: AuthViewProps) {
                 className="space-y-5"
               >
                 {mode === 'eval' && (
-                  <p className="rounded-md bg-[#F2EFE9] px-4 py-3 text-[15px] leading-relaxed text-[#57534E]">
-                    Calls the live <span className="font-mono text-sm">POST /api/eval/token</span> endpoint
+                  <p className="rounded-md bg-[#F2EFE9] px-4 py-3.5 text-base leading-relaxed text-[#44403C]">
+                    Calls the live <span className="font-mono text-[15px]">POST /api/eval/token</span> endpoint
                     to create an isolated user, store these dietary rules, and issue a real Bearer
-                    JWT usable on <span className="font-mono text-sm">/mcp</span>.
+                    JWT usable on <span className="font-mono text-[15px]">/mcp</span>.
                   </p>
                 )}
 
                 {mode === 'signup' && (
                   <>
                     <div>
-                      <label htmlFor="auth-signup-name" className="block text-sm font-medium text-[#57534E]">
+                      <label htmlFor="auth-signup-name" className="tg-label">
                         Full name
                       </label>
                       <input
@@ -270,12 +270,12 @@ export function AuthView({ onAuthenticated, onNotify }: AuthViewProps) {
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Aarav Sharma"
-                        className="tg-input mt-1 bg-[#FAF8F4]"
+                        className="tg-input mt-1.5 bg-[#FAF8F4]"
                       />
                     </div>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div>
-                        <label htmlFor="auth-signup-email" className="block text-sm font-medium text-[#57534E]">
+                        <label htmlFor="auth-signup-email" className="tg-label">
                           Email
                         </label>
                         <input
@@ -290,7 +290,7 @@ export function AuthView({ onAuthenticated, onNotify }: AuthViewProps) {
                         />
                       </div>
                       <div>
-                        <label htmlFor="auth-signup-password" className="block text-sm font-medium text-[#57534E]">
+                        <label htmlFor="auth-signup-password" className="tg-label">
                           Password
                         </label>
                         <input
@@ -302,7 +302,7 @@ export function AuthView({ onAuthenticated, onNotify }: AuthViewProps) {
                           value={password}
                           onChange={(e) => setPassword(e.target.value)}
                           placeholder="Min 8 characters"
-                          className="tg-input mt-1 bg-[#FAF8F4]"
+                          className="tg-input mt-1.5 bg-[#FAF8F4]"
                         />
                       </div>
                     </div>
@@ -311,7 +311,7 @@ export function AuthView({ onAuthenticated, onNotify }: AuthViewProps) {
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <div>
-                    <label htmlFor="auth-pref-city" className="block text-sm font-medium text-[#57534E]">
+                    <label htmlFor="auth-pref-city" className="tg-label">
                       City
                     </label>
                     <select
@@ -328,7 +328,7 @@ export function AuthView({ onAuthenticated, onNotify }: AuthViewProps) {
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="auth-pref-diet" className="block text-sm font-medium text-[#57534E]">
+                    <label htmlFor="auth-pref-diet" className="tg-label">
                       Diet
                     </label>
                     <select
@@ -344,7 +344,7 @@ export function AuthView({ onAuthenticated, onNotify }: AuthViewProps) {
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="auth-pref-budget" className="block text-sm font-medium text-[#57534E]">
+                    <label htmlFor="auth-pref-budget" className="tg-label">
                       Budget (₹)
                     </label>
                     <input
@@ -360,17 +360,17 @@ export function AuthView({ onAuthenticated, onNotify }: AuthViewProps) {
                 </div>
 
                 <fieldset>
-                  <legend className="block text-sm font-medium text-[#57534E]">
+                  <legend className="tg-label">
                     Allergens to exclude automatically
                   </legend>
                   <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
                     {ALL_ALLERGENS.map((a) => (
                       <label
                         key={a}
-                        className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md border px-3.5 py-2 text-sm font-medium transition-colors duration-150 ${
+                        className={`flex min-h-[48px] cursor-pointer items-center gap-2 rounded-md border px-3.5 py-2 text-[15px] font-semibold transition-colors duration-150 ${
                           allergens.includes(a)
                             ? 'border-[#C2410C] bg-[#FFF1EB] text-[#9A3412]'
-                            : 'border-[#E6E0D5] bg-[#FAF8F4] text-[#57534E] hover:border-[#1C1917]/40'
+                            : 'border-[#D6CFC2] bg-[#FAF8F4] text-[#44403C] hover:border-[#1C1917]/40'
                         }`}
                       >
                         <input

@@ -129,9 +129,9 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
             <Lock className="h-7 w-7" />
           </span>
           <h1 className="tg-title mt-4">Administrator access required</h1>
-          <p className="mx-auto mt-2 max-w-md text-[15px] text-[#57534E]">
+          <p className="mx-auto mt-2 max-w-md text-base text-[#44403C]">
             Analytics and AI evaluation controls are protected by server-side authorization and
-            restricted to accounts listed in <span className="font-mono text-sm">ADMIN_EMAILS</span>.
+            restricted to accounts listed in <span className="font-mono text-[15px]">ADMIN_EMAILS</span>.
           </p>
         </div>
       </div>
@@ -154,7 +154,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
         <div className="min-w-0">
           <p className="tg-kicker">Admin Console · Zero PII</p>
           <h1 className="tg-title">Analytics &amp; AI Evaluation</h1>
-          <p className="mt-1.5 text-[15px] text-[#57534E]">
+          <p className="mt-1.5 text-base text-[#44403C]">
             Live aggregated database metrics and deterministic evaluation benchmarks across 12
             safety and quality categories.
           </p>
@@ -170,10 +170,10 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
             type="button"
             aria-selected={tab === 'analytics'}
             onClick={() => setTab('analytics')}
-            className={`inline-flex min-h-[44px] items-center gap-2 rounded px-4 py-2 text-[15px] font-semibold transition-colors ${
+            className={`inline-flex min-h-[46px] items-center gap-2 rounded px-4 py-2 text-base font-semibold transition-colors ${
               tab === 'analytics'
                 ? 'bg-[#1C1917] text-white'
-                : 'text-[#57534E] hover:text-[#1C1917]'
+                : 'text-[#44403C] hover:text-[#1C1917]'
             }`}
           >
             <BarChart3 className="h-4 w-4" aria-hidden="true" />
@@ -184,10 +184,10 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
             type="button"
             aria-selected={tab === 'evaluation'}
             onClick={() => setTab('evaluation')}
-            className={`inline-flex min-h-[44px] items-center gap-2 rounded px-4 py-2 text-[15px] font-semibold transition-colors ${
+            className={`inline-flex min-h-[46px] items-center gap-2 rounded px-4 py-2 text-base font-semibold transition-colors ${
               tab === 'evaluation'
                 ? 'bg-[#1C1917] text-white'
-                : 'text-[#57534E] hover:text-[#1C1917]'
+                : 'text-[#44403C] hover:text-[#1C1917]'
             }`}
           >
             <FlaskConical className="h-4 w-4" aria-hidden="true" />
@@ -215,7 +215,7 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                 <option value="90">Last 90 days</option>
                 <option value="all">All time</option>
               </select>
-              <label className="ml-1 inline-flex min-h-[46px] cursor-pointer items-center gap-2 rounded-md border border-[#E6E0D5] bg-white px-4 py-2 text-[15px] text-[#1C1917]">
+              <label className="ml-1 inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-md border border-[#D6CFC2] bg-white px-4 py-2 text-base text-[#1C1917]">
                 <input
                   type="checkbox"
                   checked={excludeEval}
@@ -450,8 +450,8 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                         <p className="mt-4 text-sm text-[#78716C]">No dish orders yet.</p>
                       ) : (
                         <div className="mt-4 w-full max-w-full min-w-0 overflow-x-auto">
-                          <table className="w-full min-w-[460px] border-collapse text-left text-sm">
-                            <thead className="border-b border-[#E6E0D5] bg-[#FAF8F4] text-[#57534E]">
+                          <table className="w-full min-w-[460px] border-collapse text-left text-[15px]">
+                            <thead className="border-b border-[#E6E0D5] bg-[#FAF8F4] text-[#44403C]">
                               <tr>
                                 <th className="px-3 py-2.5 font-semibold">Dish</th>
                                 <th className="px-2 py-2.5 text-right font-semibold">Units</th>
@@ -490,8 +490,8 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                         <p className="mt-4 text-sm text-[#78716C]">No restaurant orders yet.</p>
                       ) : (
                         <div className="mt-4 w-full max-w-full min-w-0 overflow-x-auto">
-                          <table className="w-full min-w-[460px] border-collapse text-left text-sm">
-                            <thead className="border-b border-[#E6E0D5] bg-[#FAF8F4] text-[#57534E]">
+                          <table className="w-full min-w-[460px] border-collapse text-left text-[15px]">
+                            <thead className="border-b border-[#E6E0D5] bg-[#FAF8F4] text-[#44403C]">
                               <tr>
                                 <th className="px-3 py-2.5 font-semibold">Restaurant</th>
                                 <th className="px-2 py-2.5 text-right font-semibold">Orders</th>
@@ -724,15 +724,15 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                     <button
                       type="button"
                       onClick={() => setSelectedCategory('all')}
-                      className="text-sm font-semibold text-[#C2410C] hover:text-[#9A3412]"
+                      className="text-base font-semibold text-[#C2410C] hover:text-[#9A3412]"
                     >
                       Show all categories
                     </button>
                   )}
                 </div>
                 <div className="w-full max-w-full min-w-0 overflow-x-auto">
-                  <table className="w-full min-w-[620px] border-collapse text-left text-sm">
-                    <thead className="bg-[#FAF8F4] text-[#78716C]">
+                  <table className="w-full min-w-[620px] border-collapse text-left text-[15px]">
+                    <thead className="bg-[#FAF8F4] text-[#44403C]">
                       <tr>
                         <th className="border-b border-[#E6E0D5] px-4 py-3 font-medium">Case</th>
                         <th className="border-b border-[#E6E0D5] px-4 py-3 font-medium">Result</th>

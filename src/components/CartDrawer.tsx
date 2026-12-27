@@ -57,7 +57,7 @@ export function CartDrawer({
               Your Bag
             </h2>
             {cart?.restaurant && (
-              <p className="mt-0.5 truncate text-sm text-[#57534E]">
+              <p className="mt-0.5 truncate text-[15px] text-[#57534E]">
                 {cart.restaurant.name} · {cart.restaurant.city}
               </p>
             )}
@@ -84,7 +84,7 @@ export function CartDrawer({
               <p className="mt-4 font-display text-2xl font-semibold text-[#1C1917]">
                 Your bag is empty
               </p>
-              <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-[#57534E]">
+              <p className="mt-2 max-w-xs text-base leading-relaxed text-[#44403C]">
                 Ask Genie for a tailored meal or browse open restaurants across 6 cities.
               </p>
               <button
@@ -158,8 +158,8 @@ export function CartDrawer({
                 {cart?.items.map((item) => (
                   <div key={item.dish_id} className="flex items-start justify-between gap-3 py-4 sm:gap-4">
                     <div className="min-w-0 flex-1 break-words">
-                      <p className="text-base font-semibold text-[#1C1917]">{item.name}</p>
-                      <p className="mt-0.5 text-sm text-[#57534E]">
+                      <p className="text-[17px] font-semibold text-[#1C1917]">{item.name}</p>
+                      <p className="mt-0.5 text-[15px] text-[#44403C]">
                         <span className={item.veg_type === 'veg' ? 'text-[#15803D]' : 'text-[#C2410C]'}>
                           {item.veg_type === 'veg'
                             ? item.jain_friendly
@@ -254,11 +254,45 @@ export function CartDrawer({
                 type="button"
                 disabled={busy}
                 onClick={onClearCart}
-                className="inline-flex min-h-[44px] items-center gap-1.5 text-[15px] font-medium text-[#78716C] hover:text-[#B91C1C]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-base font-semibold text-[#57534E] hover:text-[#B91C1C]"
               >
                 <Trash2 className="h-4 w-4" />
                 Clear bag
               </button>
+
+              {cart &&
+                typeof cart.pricing.free_delivery_threshold === 'number' &&
+                cart.pricing.subtotal > 0 &&
+                cart.pricing.subtotal < cart.pricing.free_delivery_threshold && (
+                  <p className="rounded-md border border-[#E6E0D5] bg-white px-3.5 py-2.5 text-sm text-[#57534E] tabular-nums">
+                    Add {formatINR(cart.pricing.free_delivery_threshold - cart.pricing.subtotal)} more in items for free delivery.
+                  </p>
+                )}
+
+              {cart &&
+                cart.within_budget === false &&
+                Array.isArray(cart.cheaper_alternatives) &&
+                cart.cheaper_alternatives.length > 0 && (
+                  <div className="rounded-md border border-[#E6E0D5] bg-white p-3.5">
+                    <p className="text-sm font-semibold text-[#1C1917]">
+                      Lower-cost options (est. final total incl. fees &amp; GST)
+                    </p>
+                    <ul className="mt-2 space-y-1.5 text-sm text-[#57534E]">
+                      {cart.cheaper_alternatives.slice(0, 3).map((alt) => (
+                        <li key={`${alt.restaurant_id}-${alt.dish_id}`} className="flex items-baseline justify-between gap-2">
+                          <span className="truncate">
+                            <strong className="font-medium text-[#1C1917]">{alt.dish_name}</strong>
+                            {' · '}
+                            {alt.same_restaurant ? 'Same kitchen' : alt.restaurant_name}
+                          </span>
+                          <span className={`shrink-0 tabular-nums font-medium ${alt.within_budget ? 'text-[#15803D]' : 'text-[#57534E]'}`}>
+                            {formatINR(alt.estimated_final_total)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
             </div>
           )}
         </div>
@@ -290,7 +324,7 @@ export function CartDrawer({
                 <dt>GST ({Math.round((cart.pricing.gst_rate ?? 0.05) * 100)}%)</dt>
                 <dd className="tabular-nums">{formatINR(cart.pricing.taxes)}</dd>
               </div>
-              <div className="flex justify-between border-t border-[#E6E0D5] pt-3 text-lg font-semibold text-[#1C1917]">
+              <div className="flex justify-between border-t border-[#E6E0D5] pt-3 text-xl font-semibold text-[#1C1917]">
                 <dt>Final payable total</dt>
                 <dd className="tabular-nums">{formatINR(cart.pricing.total)}</dd>
               </div>
@@ -311,39 +345,7 @@ export function CartDrawer({
               )}
             </dl>
 
-            {typeof cart.pricing.free_delivery_threshold === 'number' &&
-              cart.pricing.subtotal > 0 &&
-              cart.pricing.subtotal < cart.pricing.free_delivery_threshold && (
-                <p className="mt-2.5 text-sm text-[#78716C] tabular-nums">
-                  Add {formatINR(cart.pricing.free_delivery_threshold - cart.pricing.subtotal)} more in items for free delivery.
-                </p>
-              )}
-
-            {cart.within_budget === false &&
-              Array.isArray(cart.cheaper_alternatives) &&
-              cart.cheaper_alternatives.length > 0 && (
-                <div className="mt-3 rounded-md border border-[#E6E0D5] bg-[#FAF8F4] p-3.5">
-                  <p className="text-sm font-semibold text-[#1C1917]">
-                    Lower-cost options (est. final total incl. fees &amp; GST)
-                  </p>
-                  <ul className="mt-2 space-y-1.5 text-sm text-[#57534E]">
-                    {cart.cheaper_alternatives.slice(0, 3).map((alt) => (
-                      <li key={`${alt.restaurant_id}-${alt.dish_id}`} className="flex items-baseline justify-between gap-2">
-                        <span className="truncate">
-                          <strong className="font-medium text-[#1C1917]">{alt.dish_name}</strong>
-                          {' · '}
-                          {alt.same_restaurant ? 'Same kitchen' : alt.restaurant_name}
-                        </span>
-                        <span className={`shrink-0 tabular-nums font-medium ${alt.within_budget ? 'text-[#15803D]' : 'text-[#57534E]'}`}>
-                          {formatINR(alt.estimated_final_total)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-            <p className="mt-3 text-sm text-[#78716C]">
+            <p className="mt-3 text-[15px] text-[#57534E]">
               Estimated arrival: <span className="font-medium text-[#1C1917] tabular-nums">{cart.pricing.eta_minutes} min</span>
               {' '}({cart.pricing.prep_minutes} min prep + {cart.pricing.travel_minutes} min travel)
             </p>

@@ -159,10 +159,10 @@ export function ChatMarkdown({ text }: ChatMarkdownProps) {
       const content = renderInline(headingMatch[2], `h-${i}`);
       const sizeClass =
         level === 1
-          ? 'text-[17px] font-semibold text-[#1C1917]'
+          ? 'text-lg font-semibold text-[#1C1917]'
           : level === 2
-            ? 'text-base font-semibold text-[#1C1917]'
-            : 'text-[15px] font-semibold text-[#1C1917]';
+            ? 'text-[17px] font-semibold text-[#1C1917]'
+            : 'text-base font-semibold text-[#1C1917]';
       blocks.push(
         <p key={`h-${i}`} className={`${sizeClass} pt-1`}>
           {content}
@@ -183,8 +183,8 @@ export function ChatMarkdown({ text }: ChatMarkdownProps) {
       }
       blocks.push(
         <div key={`tbl-${i}`} className="w-full max-w-full min-w-0 overflow-x-auto rounded-md border border-[#E6E0D5]">
-          <table className="w-full min-w-[360px] border-collapse text-left text-sm">
-            <thead className="bg-[#FAF8F4] text-[#57534E]">
+          <table className="w-full min-w-[360px] border-collapse text-left text-[15px]">
+            <thead className="bg-[#FAF8F4] text-[#44403C]">
               <tr>
                 {header.map((cell, ci) => (
                   <th key={ci} className="border-b border-[#E6E0D5] px-3 py-2 font-semibold">
@@ -220,7 +220,7 @@ export function ChatMarkdown({ text }: ChatMarkdownProps) {
       blocks.push(
         <blockquote
           key={`bq-${i}`}
-          className="rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-4 py-3 text-sm text-[#57534E]"
+          className="rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-4 py-3 text-[15px] text-[#44403C]"
         >
           {quoteLines.map((ql, qi) => (
             <Fragment key={qi}>
@@ -241,7 +241,7 @@ export function ChatMarkdown({ text }: ChatMarkdownProps) {
         i++;
       }
       blocks.push(
-        <ul key={`ul-${i}`} className="list-disc space-y-1.5 pl-5 text-[15px] text-[#1C1917] marker:text-[#C2410C]">
+        <ul key={`ul-${i}`} className="list-disc space-y-1.5 pl-5 text-base text-[#1C1917] marker:text-[#C2410C]">
           {items.map((item, li) => (
             <li key={li} className="leading-relaxed">
               {renderInline(item, `ul-${i}-${li}`)}
@@ -262,7 +262,7 @@ export function ChatMarkdown({ text }: ChatMarkdownProps) {
       blocks.push(
         <ol
           key={`ol-${i}`}
-          className="list-decimal space-y-1.5 pl-5 text-[15px] text-[#1C1917] marker:font-medium marker:text-[#C2410C]"
+          className="list-decimal space-y-1.5 pl-5 text-base text-[#1C1917] marker:font-medium marker:text-[#C2410C]"
         >
           {items.map((item, li) => (
             <li key={li} className="leading-relaxed">
@@ -294,7 +294,7 @@ export function ChatMarkdown({ text }: ChatMarkdownProps) {
       i++;
     }
     blocks.push(
-      <p key={`p-${i}`} className="text-[15px] leading-relaxed text-[#1C1917]">
+      <p key={`p-${i}`} className="text-base leading-relaxed text-[#1C1917]">
         {paraLines.map((pl, pi) => (
           <Fragment key={pi}>
             {pi > 0 && <br />}

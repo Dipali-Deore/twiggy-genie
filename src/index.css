@@ -10,8 +10,8 @@
   --color-ivory: #FFFFFF;
   --color-hairline: #E6E0D5;
   --color-ink: #1C1917;
-  --color-stone: #57534E;
-  --color-muted: #78716C;
+  --color-stone: #44403C;
+  --color-muted: #5E5852;
   --color-accent: #C2410C;
   --color-accent-hover: #9A3412;
   --color-accent-soft: #FFF1EB;
@@ -76,14 +76,14 @@
 }
 
 @layer components {
-  /* Full-width fluid container with balanced responsive gutters across every desktop & ultrawide viewport */
+  /* Balanced wide container: fills 1280px–1440px cleanly while keeping 1920px ultrawide proportioned */
   .tg-container {
-    @apply mx-auto w-full min-w-0 px-4 sm:px-6 lg:px-8 xl:px-10 2xl:px-12;
+    @apply mx-auto w-full max-w-[1600px] min-w-0 px-4 sm:px-6 lg:px-8 xl:px-10;
   }
 
   /* Consistent vertical page rhythm for every non-chat screen */
   .tg-page {
-    @apply mx-auto w-full min-w-0 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10 xl:px-10 2xl:px-12;
+    @apply mx-auto w-full max-w-[1600px] min-w-0 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10 xl:px-10;
   }
 
   /* Shared hairline page header block */
@@ -93,42 +93,42 @@
 
   /* Consistent editorial kicker above page titles */
   .tg-kicker {
-    @apply text-sm font-semibold uppercase tracking-[0.1em] text-[#C2410C];
+    @apply text-[15px] font-bold uppercase tracking-[0.09em] text-[#C2410C];
   }
 
-  /* Consistent KPI & section meta label (>=14px readable floor) */
+  /* Consistent KPI & section meta label (15px crisp readability) */
   .tg-kpi-label {
-    @apply text-sm font-medium text-[#78716C];
+    @apply text-[15px] font-semibold text-[#57534E];
   }
 
-  /* Consistent readable caption / helper text (>=14px floor) */
+  /* Consistent readable caption / helper text (15px floor) */
   .tg-caption {
-    @apply text-sm leading-relaxed text-[#78716C];
+    @apply text-[15px] leading-relaxed text-[#57534E];
   }
 
-  /* Consistent page title scale (30-40px across mobile -> desktop) */
+  /* Consistent page title scale (32-40px across mobile -> desktop) */
   .tg-title {
-    @apply mt-1.5 font-display text-3xl font-semibold leading-[1.12] text-[#1C1917] sm:text-4xl lg:text-[2.5rem];
+    @apply mt-1.5 font-display text-[2rem] font-semibold leading-[1.12] text-[#1C1917] sm:text-4xl lg:text-[2.5rem];
   }
 
-  /* Consistent section heading (24-30px) */
+  /* Consistent section heading (26-30px) */
   .tg-section-title {
-    @apply mt-1.5 font-display text-2xl font-semibold leading-[1.18] text-[#1C1917] sm:text-[1.875rem];
+    @apply mt-1.5 font-display text-[1.625rem] font-semibold leading-[1.18] text-[#1C1917] sm:text-[1.875rem];
   }
 
-  /* Consistent card title (18-22px) */
+  /* Consistent card title (20-22px) */
   .tg-card-title {
-    @apply font-display text-lg font-semibold leading-snug text-[#1C1917] sm:text-[1.25rem];
+    @apply font-display text-xl font-semibold leading-snug text-[#1C1917] sm:text-[1.375rem];
   }
 
-  /* Consistent KPI numeric value (26-34px) */
+  /* Consistent KPI numeric value (32-38px) */
   .tg-kpi-value {
-    @apply mt-2 font-display text-[1.875rem] font-semibold leading-none tracking-tight tabular-nums text-[#1C1917] sm:text-[2.125rem];
+    @apply mt-2 font-display text-[2rem] font-semibold leading-none tracking-tight tabular-nums text-[#1C1917] sm:text-[2.375rem];
   }
 
-  /* Consistent form field label (>=14px) */
+  /* Consistent form field label (15px semibold) */
   .tg-label {
-    @apply block text-sm font-semibold text-[#44403C];
+    @apply block text-[15px] font-semibold text-[#292524];
   }
 
   /* Single-elevation card surface with subtle warm shadow */
@@ -143,45 +143,45 @@
 
   /* Subtle reusable status indicators (real states only) */
   .tg-status-safe {
-    @apply inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-[#15803D]/25 bg-[#F0FDF4] px-2 py-0.5 text-sm font-semibold text-[#15803D];
+    @apply inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-[#15803D]/25 bg-[#F0FDF4] px-2.5 py-0.5 text-sm font-semibold text-[#15803D];
   }
 
   .tg-status-warn {
-    @apply inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-[#B45309]/25 bg-[#FFFBEB] px-2 py-0.5 text-sm font-semibold text-[#92400E];
+    @apply inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-[#B45309]/25 bg-[#FFFBEB] px-2.5 py-0.5 text-sm font-semibold text-[#92400E];
   }
 
   .tg-status-danger {
-    @apply inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-[#B91C1C]/25 bg-[#FEF2F2] px-2 py-0.5 text-sm font-semibold text-[#B91C1C];
+    @apply inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-[#B91C1C]/25 bg-[#FEF2F2] px-2.5 py-0.5 text-sm font-semibold text-[#B91C1C];
   }
 
   .tg-status-accent {
-    @apply inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-[#C2410C]/25 bg-[#FFF1EB] px-2 py-0.5 text-sm font-semibold text-[#9A3412];
+    @apply inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-[#C2410C]/25 bg-[#FFF1EB] px-2.5 py-0.5 text-sm font-semibold text-[#9A3412];
   }
 
   .tg-status-neutral {
-    @apply inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-2 py-0.5 text-sm font-medium text-[#57534E];
+    @apply inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-2.5 py-0.5 text-sm font-semibold text-[#44403C];
   }
 
-  /* Unified button primitives (single-line labels, >=46px target, readable 16px typography) */
+  /* Unified button primitives (single-line labels, >=48px target, readable 16px typography) */
   .tg-btn-primary {
-    @apply inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#C2410C] px-5 py-2.5 text-base font-semibold text-white shadow-[0_1px_2px_rgba(194,65,12,0.2)] transition-colors duration-150 hover:bg-[#9A3412] disabled:cursor-not-allowed disabled:bg-[#E6E0D5] disabled:text-[#78716C] disabled:shadow-none;
+    @apply inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#C2410C] px-5 py-2.5 text-base font-semibold text-white shadow-[0_1px_2px_rgba(194,65,12,0.2)] transition-colors duration-150 hover:bg-[#9A3412] disabled:cursor-not-allowed disabled:bg-[#E6E0D5] disabled:text-[#5E5852] disabled:shadow-none;
   }
 
   .tg-btn-dark {
-    @apply inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#1C1917] px-5 py-2.5 text-base font-semibold text-white transition-colors duration-150 hover:bg-[#C2410C] disabled:cursor-not-allowed disabled:bg-[#E6E0D5] disabled:text-[#78716C];
+    @apply inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#1C1917] px-5 py-2.5 text-base font-semibold text-white transition-colors duration-150 hover:bg-[#C2410C] disabled:cursor-not-allowed disabled:bg-[#E6E0D5] disabled:text-[#5E5852];
   }
 
   .tg-btn-secondary {
-    @apply inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#E6E0D5] bg-white px-5 py-2.5 text-base font-medium text-[#1C1917] shadow-[0_1px_2px_rgba(28,25,23,0.03)] transition-colors duration-150 hover:border-[#1C1917] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#E6E0D5] bg-white px-5 py-2.5 text-base font-semibold text-[#1C1917] shadow-[0_1px_2px_rgba(28,25,23,0.03)] transition-colors duration-150 hover:border-[#1C1917] disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .tg-btn-ghost {
-    @apply inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-base font-medium text-[#57534E] transition-colors duration-150 hover:text-[#1C1917] disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 py-2 text-base font-semibold text-[#44403C] transition-colors duration-150 hover:text-[#1C1917] disabled:cursor-not-allowed disabled:opacity-40;
   }
 
   /* Unified form input & select (16px everywhere for comfortable reading & zero iOS Safari zoom) */
   .tg-input {
-    @apply min-h-[46px] w-full min-w-0 rounded-md border border-[#E6E0D5] bg-white px-3.5 py-2.5 text-base text-[#1C1917] placeholder:text-[#78716C] transition-colors duration-150 hover:border-[#D6CFC2] focus:border-[#C2410C] focus:outline-none;
+    @apply min-h-[48px] w-full min-w-0 rounded-md border border-[#D6CFC2] bg-white px-3.5 py-2.5 text-base text-[#1C1917] placeholder:text-[#5E5852] transition-colors duration-150 hover:border-[#A8A29E] focus:border-[#C2410C] focus:outline-none;
   }
 
   /* Unified subtle notice banners (no thick left borders) */

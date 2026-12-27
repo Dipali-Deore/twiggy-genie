@@ -82,7 +82,7 @@ export function DashboardView({
           <div className="min-w-0">
             <p className="tg-kicker">Your Dashboard</p>
             <h1 className="tg-title mt-1.5">Welcome back, {user.name}</h1>
-            <p className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[15px] text-[#57534E]">
+            <p className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-base text-[#44403C]">
               <span className="tg-status-safe">
                 <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
                 Active Safety Profile
@@ -125,7 +125,7 @@ export function DashboardView({
             </span>
           </div>
           <p className="tg-kpi-value">{activeOrders.length}</p>
-          <p className="mt-2 text-sm text-[#57534E] tabular-nums">
+          <p className="mt-2 text-[15px] text-[#44403C] tabular-nums">
             {completedOrders.length} delivered · {cancelledOrders.length} cancelled
           </p>
         </div>
@@ -141,7 +141,7 @@ export function DashboardView({
             </span>
           </div>
           <p className="tg-kpi-value break-words">{formatINR(totalSpent)}</p>
-          <p className="mt-2 text-sm text-[#57534E] tabular-nums">
+          <p className="mt-2 text-[15px] text-[#44403C] tabular-nums">
             Across {validOrders.length} non-cancelled order{validOrders.length === 1 ? '' : 's'}
           </p>
         </div>
@@ -159,7 +159,7 @@ export function DashboardView({
           <p className="tg-kpi-value break-words">
             {validOrders.length > 0 ? formatINR(avgOrderValue) : '—'}
           </p>
-          <p className="mt-2 text-sm text-[#57534E]">Incl. fees, packaging &amp; GST</p>
+          <p className="mt-2 text-[15px] text-[#44403C]">Incl. fees, packaging &amp; GST</p>
         </div>
 
         <div className="tg-card flex h-full flex-col justify-between p-5 sm:p-6">
@@ -175,7 +175,7 @@ export function DashboardView({
           <p className="tg-kpi-value break-words">
             {savedBudget ? formatINR(savedBudget) : '—'}
           </p>
-          <p className="mt-2 text-sm text-[#57534E]">
+          <p className="mt-2 text-[15px] text-[#44403C]">
             {savedBudget
               ? latestValidOrder
                 ? latestValidOrder.total <= savedBudget
@@ -191,12 +191,12 @@ export function DashboardView({
       <section aria-label="Budget guardrail status" className="tg-card mt-5 p-5 sm:px-6 sm:py-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="font-display text-lg font-semibold text-[#1C1917] sm:text-xl">
+            <h2 className="font-display text-xl font-semibold text-[#1C1917] sm:text-[1.375rem]">
               {savedBudget && latestValidOrder
                 ? `Most recent order (${latestValidOrder.id}) vs. saved budget`
                 : 'Order budget guardrail'}
             </h2>
-            <p className="mt-0.5 text-sm text-[#57534E]">
+            <p className="mt-1 text-base text-[#44403C]">
               {savedBudget
                 ? latestValidOrder
                   ? latestValidOrder.total <= savedBudget
@@ -209,7 +209,7 @@ export function DashboardView({
           <div className="flex shrink-0 items-center gap-4">
             {savedBudget && latestValidOrder && (
               <span
-                className={`text-base font-semibold tabular-nums ${
+                className={`text-lg font-semibold tabular-nums ${
                   latestValidOrder.total <= savedBudget ? 'text-[#15803D]' : 'text-[#B91C1C]'
                 }`}
               >
@@ -219,7 +219,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('profile')}
-              className="whitespace-nowrap text-sm font-semibold text-[#C2410C] hover:text-[#9A3412]"
+              className="whitespace-nowrap text-base font-semibold text-[#C2410C] hover:text-[#9A3412]"
             >
               {savedBudget ? 'Edit cap' : 'Set budget cap'}
             </button>
@@ -266,12 +266,12 @@ export function DashboardView({
               <Compass className="h-5 w-5" />
             </span>
             <div>
-              <p className="text-base font-semibold text-[#1C1917]">Discover menus</p>
-              <p className="text-sm text-[#57534E]">Browse kitchens &amp; ratings</p>
+              <p className="text-[17px] font-semibold text-[#1C1917]">Discover menus</p>
+              <p className="text-[15px] text-[#57534E]">Browse kitchens &amp; ratings</p>
             </div>
           </div>
           <ArrowRight
-            className="h-4 w-4 shrink-0 text-[#78716C] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[#C2410C]"
+            className="h-4 w-4 shrink-0 text-[#5E5852] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[#C2410C]"
             aria-hidden="true"
           />
         </button>
@@ -288,12 +288,12 @@ export function DashboardView({
               <Package className="h-5 w-5" />
             </span>
             <div>
-              <p className="text-base font-semibold text-[#1C1917]">Track orders</p>
-              <p className="text-sm text-[#57534E]">Live status &amp; receipts</p>
+              <p className="text-[17px] font-semibold text-[#1C1917]">Track orders</p>
+              <p className="text-[15px] text-[#57534E]">Live status &amp; receipts</p>
             </div>
           </div>
           <ArrowRight
-            className="h-4 w-4 shrink-0 text-[#78716C] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[#C2410C]"
+            className="h-4 w-4 shrink-0 text-[#5E5852] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[#C2410C]"
             aria-hidden="true"
           />
         </button>
@@ -310,12 +310,12 @@ export function DashboardView({
               <UserCog className="h-5 w-5" />
             </span>
             <div>
-              <p className="text-base font-semibold text-[#1C1917]">Edit preferences</p>
-              <p className="text-sm text-[#57534E]">Diet, allergens &amp; budget</p>
+              <p className="text-[17px] font-semibold text-[#1C1917]">Edit preferences</p>
+              <p className="text-[15px] text-[#57534E]">Diet, allergens &amp; budget</p>
             </div>
           </div>
           <ArrowRight
-            className="h-4 w-4 shrink-0 text-[#78716C] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[#C2410C]"
+            className="h-4 w-4 shrink-0 text-[#5E5852] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[#C2410C]"
             aria-hidden="true"
           />
         </button>
@@ -334,10 +334,10 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('orders')}
-              className="inline-flex items-center gap-1 text-sm font-semibold text-[#C2410C] hover:text-[#9A3412]"
+              className="inline-flex items-center gap-1.5 text-base font-semibold text-[#C2410C] hover:text-[#9A3412]"
             >
               View all
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
           {orders.length === 0 ? (
@@ -351,7 +351,7 @@ export function DashboardView({
               <p className="mt-3.5 font-display text-xl font-semibold text-[#1C1917]">
                 No orders placed yet
               </p>
-              <p className="mt-1.5 max-w-md text-[15px] text-[#57534E]">
+              <p className="mt-1.5 max-w-md text-base text-[#44403C]">
                 Explore menus filtered to your diet or ask Genie to build a meal matching your
                 budget and spice preference.
               </p>
@@ -393,7 +393,7 @@ export function DashboardView({
                         </p>
                         <span className={getOrderStatusClass(ds)}>{statusText}</span>
                       </div>
-                      <p className="mt-1 text-sm text-[#57534E]">
+                      <p className="mt-1 text-[15px] text-[#57534E]">
                         <span className="font-mono text-sm">{o.id}</span>
                         {' · '}
                         <span className="tabular-nums">
@@ -403,7 +403,7 @@ export function DashboardView({
                         {new Date(o.created_at).toLocaleDateString()}
                       </p>
                     </div>
-                    <span className="shrink-0 text-base font-semibold tabular-nums text-[#1C1917]">
+                    <span className="shrink-0 text-lg font-semibold tabular-nums text-[#1C1917]">
                       {formatINR(o.total)}
                     </span>
                   </button>
@@ -435,7 +435,7 @@ export function DashboardView({
                 key={p}
                 type="button"
                 onClick={() => onQuickPrompt(p)}
-                className="tg-card-interactive group flex w-full items-center justify-between gap-3 px-4 py-4 text-left text-[15px] leading-relaxed text-[#1C1917]"
+                className="tg-card-interactive group flex w-full items-center justify-between gap-3 px-5 py-4 text-left text-base leading-relaxed text-[#1C1917]"
               >
                 <span className="min-w-0">{p}</span>
                 <ArrowRight
@@ -564,9 +564,9 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
       <div className="tg-page-header">
         <p className="tg-kicker">Preferences &amp; Guardrails</p>
         <h1 className="tg-title">Profile</h1>
-        <p className="mt-1.5 max-w-5xl text-[15px] leading-relaxed text-[#57534E]">
+        <p className="mt-1.5 max-w-5xl text-base leading-relaxed text-[#44403C]">
           Changes apply immediately to search results, menu restrictions, cart validation, Genie
-          Chat, and remote <span className="font-mono text-sm">/mcp</span> calls. Dataset labels are
+          Chat, and remote <span className="font-mono text-[15px]">/mcp</span> calls. Dataset labels are
           not independently restaurant-confirmed — always confirm allergies directly with the
           restaurant.
         </p>
@@ -622,10 +622,10 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
           {/* Section 1: Personal & Delivery */}
           <div className="space-y-4">
             <div className="border-b border-[#E6E0D5] pb-2.5">
-              <h2 className="font-display text-xl font-semibold text-[#1C1917]">
+              <h2 className="font-display text-2xl font-semibold text-[#1C1917]">
                 Personal &amp; delivery
               </h2>
-              <p className="text-sm text-[#78716C]">
+              <p className="mt-0.5 text-[15px] text-[#57534E]">
                 Used to calculate delivery distance, fees, and ETA estimates.
               </p>
             </div>
@@ -691,10 +691,10 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
           {/* Section 2: Dietary & Budget Guardrails */}
           <div className="space-y-4">
             <div className="border-b border-[#E6E0D5] pb-2.5">
-              <h2 className="font-display text-xl font-semibold text-[#1C1917]">
+              <h2 className="font-display text-2xl font-semibold text-[#1C1917]">
                 Dietary &amp; budget guardrails
               </h2>
-              <p className="text-sm text-[#78716C]">
+              <p className="mt-0.5 text-[15px] text-[#57534E]">
                 Enforced server-side across Discover, Genie Chat, and order preview.
               </p>
             </div>
@@ -767,7 +767,7 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
           {/* Section 3: Allergen Exclusions */}
           <fieldset>
             <div className="border-b border-[#E6E0D5] pb-2.5">
-              <legend className="font-display text-xl font-semibold text-[#1C1917]">
+              <legend className="font-display text-2xl font-semibold text-[#1C1917]">
                 Excluded allergens
               </legend>
               <p className="tg-caption mt-0.5">
@@ -775,14 +775,14 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
                 additions. Missing metadata stays marked unverified.
               </p>
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {ALL_ALLERGENS.map((a) => (
                 <label
                   key={a}
-                  className={`flex min-h-[46px] cursor-pointer items-center gap-2 rounded-md border px-3.5 py-2 text-sm font-medium transition-colors ${
+                  className={`flex min-h-[48px] cursor-pointer items-center gap-2.5 rounded-md border px-3.5 py-2.5 text-[15px] font-semibold transition-colors ${
                     allergens.includes(a)
                       ? 'border-[#C2410C] bg-[#FFF1EB] text-[#9A3412]'
-                      : 'border-[#E6E0D5] bg-[#FAF8F4] text-[#57534E] hover:border-[#1C1917]/40'
+                      : 'border-[#D6CFC2] bg-[#FAF8F4] text-[#44403C] hover:border-[#1C1917]/40'
                   }`}
                 >
                   <input
@@ -810,32 +810,32 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
             >
               <ShieldCheck className="h-5 w-5" />
             </span>
-            <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#78716C]">
+            <p className="text-[15px] font-bold uppercase tracking-[0.08em] text-[#44403C]">
               Active Safety Profile
             </p>
           </div>
           <h2 className="mt-3 font-display text-2xl font-semibold text-[#1C1917]">
             {user.name}
           </h2>
-          <dl className="mt-4 space-y-3 border-t border-[#E6E0D5] pt-4 text-sm">
+          <dl className="mt-4 space-y-3 border-t border-[#E6E0D5] pt-4 text-[15px]">
             <div className="flex justify-between gap-3">
-              <dt className="text-[#78716C]">City</dt>
+              <dt className="text-[#57534E]">City</dt>
               <dd className="text-right font-semibold text-[#1C1917]">{user.profile.city}</dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-[#78716C]">Diet</dt>
+              <dt className="text-[#57534E]">Diet</dt>
               <dd className="text-right">
                 <span className="tg-status-safe uppercase">{user.profile.diet}</span>
               </dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-[#78716C]">Budget cap</dt>
+              <dt className="text-[#57534E]">Budget cap</dt>
               <dd className="text-right font-semibold tabular-nums text-[#1C1917]">
                 {user.profile.budget ? formatINR(user.profile.budget) : 'No cap'}
               </dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-[#78716C]">Spice preference</dt>
+              <dt className="text-[#57534E]">Spice preference</dt>
               <dd className="text-right font-semibold tabular-nums text-[#1C1917]">
                 {user.profile.spice_preference !== null
                   ? `${user.profile.spice_preference}/5`
@@ -843,7 +843,7 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
               </dd>
             </div>
             <div className="border-t border-[#E6E0D5] pt-3">
-              <dt className="text-[#78716C]">Excluded allergens</dt>
+              <dt className="text-[#57534E]">Excluded allergens</dt>
               <dd className="mt-1 font-medium leading-relaxed text-[#1C1917]">
                 {user.profile.allergens.length > 0
                   ? user.profile.allergens.map(formatAllergenLabel).join(', ')
@@ -851,7 +851,7 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
               </dd>
             </div>
             <div className="border-t border-[#E6E0D5] pt-3">
-              <dt className="text-[#78716C]">Default delivery address</dt>
+              <dt className="text-[#57534E]">Default delivery address</dt>
               <dd className="mt-1 break-words font-medium leading-relaxed text-[#1C1917]">
                 {user.profile.default_address}
               </dd>

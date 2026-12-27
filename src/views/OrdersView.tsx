@@ -71,7 +71,7 @@ export function ConfirmOrderView({
           <h1 className="tg-title mt-0">
             No active order preview
           </h1>
-          <p className="mt-2 text-sm text-[#57534E]">
+          <p className="mt-2 text-base text-[#44403C]">
             Add dishes to your bag and click Review Order Preview to generate a single-use
             confirmation code.
           </p>
@@ -93,7 +93,7 @@ export function ConfirmOrderView({
       <div className="tg-page-header mt-2">
         <p className="tg-kicker">Checkout Review</p>
         <h1 className="tg-title">Confirm your order</h1>
-        <p className="mt-1.5 text-[15px] text-[#57534E]">
+        <p className="mt-1.5 text-base text-[#44403C]">
           Nothing is charged or sent to the kitchen until you explicitly confirm below.
         </p>
       </div>
@@ -117,7 +117,7 @@ export function ConfirmOrderView({
             <h2 className="font-display text-xl font-semibold text-[#1C1917]">
               Delivery details
             </h2>
-            <p className="mt-1 text-sm leading-relaxed text-[#57534E]">
+            <p className="mt-1 text-[15px] leading-relaxed text-[#44403C]">
               Changing the address recalculates distance, delivery fee, and ETA with a fresh
               single-use confirmation code.
             </p>
@@ -125,7 +125,7 @@ export function ConfirmOrderView({
           <div>
             <label
               htmlFor="confirm-delivery-address"
-              className="block text-sm font-medium text-[#57534E]"
+              className="tg-label"
             >
               Delivery address
             </label>
@@ -324,7 +324,7 @@ export function OrdersView({
                 type="button"
                 disabled={busyAction}
                 onClick={() => void handleCancel(liveOrder.id)}
-                className="inline-flex min-h-[46px] shrink-0 items-center justify-center rounded-md border border-[#B91C1C]/40 px-5 py-2.5 text-base font-semibold text-[#B91C1C] transition-colors hover:bg-[#FEF2F2] disabled:opacity-40"
+                className="inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-md border border-[#B91C1C]/40 px-5 py-2.5 text-base font-semibold text-[#B91C1C] transition-colors hover:bg-[#FEF2F2] disabled:opacity-40"
               >
                 {busyAction ? 'Updating…' : 'Cancel order'}
               </button>
@@ -406,7 +406,7 @@ export function OrdersView({
           )}
 
           {/* Timeline */}
-          <ul className="mt-4 divide-y divide-[#E6E0D5] border-t border-[#E6E0D5] pt-2 text-sm">
+          <ul className="mt-4 divide-y divide-[#E6E0D5] border-t border-[#E6E0D5] pt-2 text-[15px]">
             {[...liveOrder.timeline].reverse().map((ev, i) => (
               <li key={i} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                 <div className="flex min-w-0 items-start gap-2.5">
@@ -419,7 +419,7 @@ export function OrdersView({
                     <p className="font-semibold text-[#1C1917]">
                       {STAGE_LABELS[ev.status] ?? ev.status.replace(/_/g, ' ')}
                     </p>
-                    <p className="text-[#57534E]">{ev.note}</p>
+                    <p className="text-[#44403C]">{ev.note}</p>
                   </div>
                 </div>
                 <span className="shrink-0 pl-6 font-mono text-sm text-[#78716C] sm:pl-0">
@@ -434,14 +434,14 @@ export function OrdersView({
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12 xl:gap-8">
           <div className="tg-card p-5 sm:p-6 lg:col-span-7">
             <h2 className="font-display text-xl font-semibold text-[#1C1917]">Items</h2>
-            <ul className="mt-3 divide-y divide-[#E6E0D5] text-[15px]">
+            <ul className="mt-3 divide-y divide-[#E6E0D5] text-base">
               {liveOrder.items.map((item) => (
                 <li key={item.id} className="py-3">
                   <div className="flex justify-between gap-3">
                     <span>
                       <strong className="tabular-nums">{item.quantity}×</strong> {item.dish_name}
                     </span>
-                    <span className="shrink-0 tabular-nums font-medium">{formatINR(item.line_total)}</span>
+                    <span className="shrink-0 tabular-nums font-semibold">{formatINR(item.line_total)}</span>
                   </div>
                   <p className="tg-caption mt-0.5">
                     {Array.isArray(item.allergens) && item.allergens.length > 0
@@ -451,16 +451,16 @@ export function OrdersView({
                 </li>
               ))}
             </ul>
-            <div className="mt-3 flex items-start gap-2.5 rounded-md border border-[#B45309]/35 bg-[#FFFBEB] p-3.5 text-sm leading-relaxed text-[#92400E]">
+            <div className="mt-3 flex items-start gap-2.5 rounded-md border border-[#B45309]/35 bg-[#FFFBEB] p-3.5 text-[15px] leading-relaxed text-[#92400E]">
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
               <span>
                 Allergen labels reflect menu dataset declarations only and are not restaurant-confirmed. Cross-contact risk cannot be ruled out — contact {liveOrder.restaurant_name} directly with allergy questions.
               </span>
             </div>
           </div>
-          <div className="tg-card p-5 text-[15px] sm:p-6 lg:col-span-5">
+          <div className="tg-card p-5 text-base sm:p-6 lg:col-span-5">
             <h2 className="font-display text-xl font-semibold text-[#1C1917]">Summary</h2>
-            <dl className="mt-3 space-y-2 text-[15px] text-[#57534E]">
+            <dl className="mt-3 space-y-2 text-base text-[#44403C]">
               <div className="flex justify-between">
                 <dt>Subtotal</dt>
                 <dd className="tabular-nums">{formatINR(liveOrder.subtotal)}</dd>
@@ -477,16 +477,16 @@ export function OrdersView({
                 <dt>Taxes (GST 5%)</dt>
                 <dd className="tabular-nums">{formatINR(liveOrder.taxes)}</dd>
               </div>
-              <div className="flex justify-between border-t border-[#E6E0D5] pt-2.5 text-lg font-semibold text-[#1C1917]">
+              <div className="flex justify-between border-t border-[#E6E0D5] pt-2.5 text-xl font-semibold text-[#1C1917]">
                 <dt>Final Total</dt>
                 <dd className="tabular-nums">{formatINR(liveOrder.total)}</dd>
               </div>
             </dl>
-            <p className="mt-4 flex items-start gap-2 text-sm text-[#57534E]">
+            <p className="mt-4 flex items-start gap-2 text-[15px] text-[#44403C]">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#C2410C]" />
               <span className="min-w-0 break-words">{liveOrder.delivery_address}</span>
             </p>
-            <p className="mt-2 break-all font-mono text-sm text-[#78716C]">
+            <p className="mt-2 break-all font-mono text-sm text-[#5E5852]">
               Confirmation ref: {liveOrder.confirmation_id}
             </p>
           </div>
@@ -501,7 +501,7 @@ export function OrdersView({
         <div className="min-w-0">
           <p className="tg-kicker">Order History &amp; Tracking</p>
           <h1 className="tg-title">Your orders</h1>
-          <p className="mt-1.5 text-[15px] text-[#57534E]">
+          <p className="mt-1.5 text-base text-[#44403C]">
             Status updates are simulated and persisted in the backend database (no live courier GPS).
           </p>
         </div>
@@ -525,7 +525,7 @@ export function OrdersView({
             <Package className="h-6 w-6" />
           </span>
           <p className="mt-3.5 font-display text-2xl font-semibold text-[#1C1917]">No orders yet</p>
-          <p className="mt-1.5 max-w-md text-[15px] text-[#57534E]">
+          <p className="mt-1.5 max-w-md text-base text-[#44403C]">
             Ask Genie or browse restaurants to place your first order.
           </p>
         </div>
@@ -544,7 +544,7 @@ export function OrdersView({
             <section className="mt-6">
               <div className="mb-3 flex items-baseline justify-between gap-2">
                 <h2 className="font-display text-2xl font-semibold text-[#1C1917]">{title}</h2>
-                <span className="text-sm font-medium text-[#78716C] tabular-nums">
+                <span className="text-[15px] font-medium text-[#57534E] tabular-nums">
                   {items.length} order{items.length === 1 ? '' : 's'}
                 </span>
               </div>
@@ -566,27 +566,27 @@ export function OrdersView({
                     >
                       <div className="min-w-0 flex-1 break-words">
                         <div className="flex flex-wrap items-center gap-2.5">
-                          <p className="font-mono text-sm text-[#78716C]">{order.id}</p>
+                          <p className="font-mono text-[15px] text-[#57534E]">{order.id}</p>
                           <span className={statusClass}>
                             {order.display_status_label ?? STAGE_LABELS[ds] ?? ds.replace(/_/g, ' ')}
                           </span>
                         </div>
-                        <p className="mt-1 font-display text-xl font-semibold text-[#1C1917]">
+                        <p className="mt-1 font-display text-[1.375rem] font-semibold text-[#1C1917]">
                           {order.restaurant_name}
                         </p>
-                        <p className="mt-1 text-sm text-[#57534E]">
+                        <p className="mt-1 text-base text-[#44403C]">
                           {order.items.map((i) => `${i.quantity}× ${i.dish_name}`).join(', ')}
                         </p>
                       </div>
                       <div className="shrink-0 sm:text-right">
-                        <p className="text-lg font-semibold tabular-nums text-[#1C1917]">
+                        <p className="text-xl font-semibold tabular-nums text-[#1C1917]">
                           {formatINR(order.total)}
                         </p>
-                        <p className="mt-1 flex items-center gap-1.5 text-sm text-[#78716C] sm:justify-end">
-                          <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <p className="mt-1 flex items-center gap-1.5 text-[15px] text-[#57534E] sm:justify-end">
+                          <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
                           {new Date(order.created_at).toLocaleString()}
                         </p>
-                        <p className="mt-1 text-sm font-semibold text-[#C2410C]">
+                        <p className="mt-1 text-[15px] font-semibold text-[#C2410C]">
                           {ds === 'DELIVERED' || ds === 'CANCELLED' ? 'View receipt' : 'Track order'}
                         </p>
                       </div>

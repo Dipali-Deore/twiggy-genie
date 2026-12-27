@@ -427,7 +427,7 @@ export function ChatView({
           <h1 className="tg-title mt-2">
             Sign in to start ordering with Genie
           </h1>
-          <p className="mx-auto mt-3 max-w-md text-[15px] leading-relaxed text-[#57534E]">
+          <p className="mx-auto mt-3 max-w-md text-base leading-relaxed text-[#44403C]">
             Your dietary preferences, allergen exclusions, cart, and confirmation codes are
             strictly scoped to your authenticated session.
           </p>
@@ -457,7 +457,7 @@ export function ChatView({
             </span>
             <div className="min-w-0">
               <h1 className="tg-title mt-0">Genie Chat</h1>
-              <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[15px] text-[#57534E]">
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-base text-[#44403C]">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-[#15803D]" aria-hidden="true" />
                 <span>{user.profile.city} · {user.profile.diet.toUpperCase()}</span>
                 {user.profile.allergens.length > 0 ? (
@@ -474,14 +474,14 @@ export function ChatView({
             type="button"
             onClick={handleReset}
             disabled={streaming || messages.length === 0}
-            className="tg-btn-secondary min-h-[44px] px-4 py-2 text-[15px]"
+            className="tg-btn-secondary min-h-[46px] px-4 py-2 text-base"
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             New chat
           </button>
         </div>
         {user.profile.allergens.length > 0 && (
-          <p className="mt-2.5 rounded-md border border-[#B45309]/35 bg-[#FFFBEB] px-3.5 py-2.5 text-sm leading-relaxed text-[#92400E]">
+          <p className="mt-2.5 rounded-md border border-[#B45309]/35 bg-[#FFFBEB] px-3.5 py-2.5 text-[15px] leading-relaxed text-[#92400E]">
             Dataset declarations only — not restaurant-confirmed. Absence of a listed allergen does
             not verify absence of{' '}
             {user.profile.allergens.map(formatAllergenLabel).join(', ')} or rule out kitchen
@@ -519,7 +519,7 @@ export function ChatView({
               <h2 className="mt-2 font-display text-2xl font-semibold text-[#1C1917] sm:text-3xl">
                 What are you craving today?
               </h2>
-              <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-[#57534E] sm:text-base">
+              <p className="mt-2 max-w-3xl text-base leading-relaxed text-[#44403C]">
                 Tell Genie your cuisine, budget, spice preference, or delivery time. Every
                 recommendation runs through our authenticated MCP commerce tools with your saved
                 diet and allergen rules applied on the server.
@@ -530,7 +530,7 @@ export function ChatView({
                     key={prompt}
                     type="button"
                     onClick={() => void sendMessage(prompt)}
-                    className="tg-card-interactive group flex min-h-[76px] items-start justify-between gap-3 bg-[#FAF8F4] px-4 py-3.5 text-left text-[15px] leading-relaxed text-[#1C1917]"
+                    className="tg-card-interactive group flex min-h-[82px] items-start justify-between gap-3 bg-[#FAF8F4] px-5 py-4 text-left text-base leading-relaxed text-[#1C1917]"
                   >
                     <span className="min-w-0">{prompt}</span>
                     <ArrowRight
@@ -553,7 +553,7 @@ export function ChatView({
               <div
                 className={`min-w-0 ${
                   msg.role === 'user'
-                    ? 'max-w-[90%] break-words rounded-lg bg-[#1C1917] px-4 py-3 text-[15px] text-white sm:max-w-[75%] lg:max-w-[60%] xl:max-w-[54%]'
+                    ? 'max-w-[90%] break-words rounded-lg bg-[#1C1917] px-5 py-3.5 text-base text-white sm:max-w-[75%] lg:max-w-[60%] xl:max-w-[54%]'
                     : 'w-full space-y-3'
                 }`}
               >
@@ -574,7 +574,7 @@ export function ChatView({
                               [msg.id]: !prev[msg.id],
                             }))
                           }
-                          className="flex min-h-[44px] w-full items-center justify-between px-4 py-2 text-sm font-medium text-[#57534E] transition-colors hover:text-[#1C1917]"
+                          className="flex min-h-[44px] w-full items-center justify-between px-4 py-2 text-[15px] font-medium text-[#44403C] transition-colors hover:text-[#1C1917]"
                         >
                           <span className="inline-flex items-center gap-2">
                             <Terminal className="h-4 w-4 text-[#C2410C]" aria-hidden="true" />
@@ -617,7 +617,7 @@ export function ChatView({
 
                     {/* Assistant Response (Markdown) */}
                     <div className="tg-card min-w-0 overflow-hidden px-4 py-4 sm:px-6 sm:py-5">
-                      <div className="mb-2.5 flex items-center gap-2 border-b border-[#E6E0D5]/70 pb-2 text-sm font-semibold text-[#1C1917]">
+                      <div className="mb-2.5 flex items-center gap-2 border-b border-[#E6E0D5]/70 pb-2 text-[15px] font-semibold text-[#1C1917]">
                         <span
                           aria-hidden="true"
                           className="flex h-6 w-6 items-center justify-center rounded-md bg-[#C2410C] font-display text-sm font-semibold text-white"
@@ -704,7 +704,7 @@ export function ChatView({
                     <button
                       type="button"
                       onClick={handleStopStreaming}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded border border-[#E6E0D5] bg-white px-3.5 py-2 text-sm font-medium text-[#57534E] hover:border-[#B91C1C] hover:text-[#B91C1C]"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded border border-[#D6CFC2] bg-white px-4 py-2 text-base font-semibold text-[#44403C] hover:border-[#B91C1C] hover:text-[#B91C1C]"
                     >
                       <Square className="h-3 w-3 fill-current" />
                       Stop
@@ -790,7 +790,7 @@ export function ChatView({
                 <button
                   type="button"
                   onClick={() => void sendMessage(lastPrompt)}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded border border-[#B91C1C]/30 bg-white px-3.5 py-2 text-sm font-medium text-[#991B1B] hover:border-[#B91C1C]"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded border border-[#B91C1C]/30 bg-white px-4 py-2 text-base font-semibold text-[#991B1B] hover:border-[#B91C1C]"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   Retry
@@ -826,7 +826,7 @@ export function ChatView({
             <button
               type="button"
               onClick={handleStopVoice}
-              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded border border-[#C2410C]/35 bg-white px-3.5 py-2 text-sm font-semibold text-[#9A3412] hover:border-[#9A3412]"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded border border-[#C2410C]/35 bg-white px-4 py-2 text-base font-semibold text-[#9A3412] hover:border-[#9A3412]"
             >
               <Square className="h-3 w-3 fill-current" aria-hidden="true" />
               Stop listening
@@ -872,7 +872,7 @@ export function ChatView({
 
         {/* Persistent gentle text-input fallback notice when browser lacks SpeechRecognition */}
         {!voiceSupported && !voiceNotice && (
-          <p className="mb-2 text-sm text-[#78716C]">{VOICE_FALLBACK_NOTICE}</p>
+          <p className="mb-2 text-[15px] text-[#57534E]">{VOICE_FALLBACK_NOTICE}</p>
         )}
 
         <label htmlFor="genie-chat-input" className="sr-only">
@@ -947,7 +947,7 @@ export function ChatView({
             <span className="hidden sm:inline">Send</span>
           </button>
         </div>
-        <p id="voice-privacy-hint" className="mt-1.5 text-sm text-[#78716C]">
+        <p id="voice-privacy-hint" className="mt-1.5 text-[15px] text-[#57534E]">
           {voiceUsedForDraft
             ? 'Review or edit transcript before sending. Orders require explicit confirmation.'
             : VOICE_PRIVACY_NOTE}

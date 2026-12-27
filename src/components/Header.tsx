@@ -61,7 +61,7 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-[#E6E0D5] bg-[#FAF8F4]/95 shadow-[0_1px_3px_rgba(28,25,23,0.03)] backdrop-blur-md">
-      <div className="tg-container flex h-[76px] items-center justify-between gap-3 lg:h-[80px] xl:gap-8">
+      <div className="tg-container flex h-[76px] items-center justify-between gap-3 lg:h-[82px] xl:gap-8">
         {/* Zone 1: Brand wordmark */}
         <button
           type="button"
@@ -75,7 +75,7 @@ export function Header({
           >
             T
           </span>
-          <span className="font-display text-xl font-semibold tracking-tight text-[#1C1917] sm:text-[1.375rem]">
+          <span className="font-display text-xl font-semibold tracking-tight text-[#1C1917] sm:text-[1.5rem]">
             Twiggy Genie
           </span>
         </button>
@@ -94,10 +94,10 @@ export function Header({
                 type="button"
                 onClick={() => handleNav(item.route)}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex h-[80px] shrink-0 items-center whitespace-nowrap text-base transition-colors duration-150 ${
+                className={`relative flex h-[82px] shrink-0 items-center whitespace-nowrap text-base transition-colors duration-150 ${
                   active
-                    ? 'font-semibold text-[#1C1917]'
-                    : 'font-medium text-[#57534E] hover:text-[#1C1917]'
+                    ? 'font-bold text-[#1C1917]'
+                    : 'font-semibold text-[#44403C] hover:text-[#1C1917]'
                 }`}
               >
                 {item.label}
@@ -123,10 +123,10 @@ export function Header({
                   onOpenCart();
                 }}
                 aria-label={`Open bag with ${cartCount} item${cartCount === 1 ? '' : 's'}`}
-                className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-md border px-3.5 py-2 text-base font-medium transition-colors duration-150 sm:min-h-[46px] sm:px-4 ${
+                className={`inline-flex min-h-[46px] shrink-0 items-center gap-2 whitespace-nowrap rounded-md border px-3.5 py-2 text-base font-semibold transition-colors duration-150 sm:min-h-[48px] sm:px-4 ${
                   cartCount > 0
                     ? 'border-[#C2410C]/45 bg-[#FFF1EB] text-[#9A3412] hover:border-[#C2410C]'
-                    : 'border-[#E6E0D5] bg-white text-[#1C1917] hover:border-[#1C1917]'
+                    : 'border-[#D6CFC2] bg-white text-[#1C1917] hover:border-[#1C1917]'
                 }`}
               >
                 <ShoppingBag className="h-[18px] w-[18px] shrink-0 text-[#C2410C]" aria-hidden="true" />
@@ -137,7 +137,7 @@ export function Header({
               <button
                 type="button"
                 onClick={onLogout}
-                className="hidden min-h-[46px] shrink-0 items-center whitespace-nowrap px-3 text-base font-medium text-[#57534E] transition-colors duration-150 hover:text-[#1C1917] lg:inline-flex"
+                className="hidden min-h-[48px] shrink-0 items-center whitespace-nowrap px-3 text-base font-semibold text-[#44403C] transition-colors duration-150 hover:text-[#1C1917] lg:inline-flex"
               >
                 Sign out
               </button>
@@ -146,7 +146,7 @@ export function Header({
             <button
               type="button"
               onClick={() => handleNav('auth')}
-              className="tg-btn-dark min-h-[44px] px-4 py-2 text-base sm:min-h-[46px] sm:px-5"
+              className="tg-btn-dark min-h-[46px] px-4 py-2 text-base sm:min-h-[48px] sm:px-5"
             >
               Sign in
             </button>

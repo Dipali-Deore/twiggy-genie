@@ -28,35 +28,35 @@ export function Footer({ user, onNavigate }: FooterProps) {
                 Twiggy Genie
               </span>
             </button>
-            <p className="mt-3 max-w-md text-[15px] leading-relaxed text-[#57534E]">
+            <p className="mt-3 max-w-md text-base leading-relaxed text-[#44403C]">
               Dietary-aware food ordering across six Indian cities with server-enforced allergen
               checks and explicit single-use confirmation before every order.
             </p>
           </div>
 
           <div className="min-w-0 md:col-span-2">
-            <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#78716C]">
+            <p className="text-[15px] font-bold uppercase tracking-[0.08em] text-[#44403C]">
               Explore
             </p>
-            <nav aria-label="Explore navigation" className="mt-3 flex flex-col gap-2 text-[15px]">
+            <nav aria-label="Explore navigation" className="mt-3 flex flex-col gap-2.5 text-base">
               <button
                 type="button"
                 onClick={() => onNavigate('home')}
-                className="w-fit font-medium text-[#57534E] transition-colors hover:text-[#1C1917]"
+                className="w-fit font-medium text-[#44403C] transition-colors hover:text-[#1C1917]"
               >
                 Home
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('discover')}
-                className="w-fit font-medium text-[#57534E] transition-colors hover:text-[#1C1917]"
+                className="w-fit font-medium text-[#44403C] transition-colors hover:text-[#1C1917]"
               >
                 Discover
               </button>
               <button
                 type="button"
                 onClick={() => onNavigate('chat')}
-                className="w-fit font-medium text-[#57534E] transition-colors hover:text-[#1C1917]"
+                className="w-fit font-medium text-[#44403C] transition-colors hover:text-[#1C1917]"
               >
                 Genie Chat
               </button>
@@ -64,30 +64,30 @@ export function Footer({ user, onNavigate }: FooterProps) {
           </div>
 
           <div className="min-w-0 md:col-span-2">
-            <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#78716C]">
+            <p className="text-[15px] font-bold uppercase tracking-[0.08em] text-[#44403C]">
               Account
             </p>
-            <nav aria-label="Account navigation" className="mt-3 flex flex-col gap-2 text-[15px]">
+            <nav aria-label="Account navigation" className="mt-3 flex flex-col gap-2.5 text-base">
               {user ? (
                 <>
                   <button
                     type="button"
                     onClick={() => onNavigate('dashboard')}
-                    className="w-fit font-medium text-[#57534E] transition-colors hover:text-[#1C1917]"
+                    className="w-fit font-medium text-[#44403C] transition-colors hover:text-[#1C1917]"
                   >
                     Dashboard
                   </button>
                   <button
                     type="button"
                     onClick={() => onNavigate('orders')}
-                    className="w-fit font-medium text-[#57534E] transition-colors hover:text-[#1C1917]"
+                    className="w-fit font-medium text-[#44403C] transition-colors hover:text-[#1C1917]"
                   >
                     Orders
                   </button>
                   <button
                     type="button"
                     onClick={() => onNavigate('profile')}
-                    className="w-fit font-medium text-[#57534E] transition-colors hover:text-[#1C1917]"
+                    className="w-fit font-medium text-[#44403C] transition-colors hover:text-[#1C1917]"
                   >
                     Profile
                   </button>
@@ -95,7 +95,7 @@ export function Footer({ user, onNavigate }: FooterProps) {
                     <button
                       type="button"
                       onClick={() => onNavigate('admin')}
-                      className="w-fit font-medium text-[#57534E] transition-colors hover:text-[#1C1917]"
+                      className="w-fit font-medium text-[#44403C] transition-colors hover:text-[#1C1917]"
                     >
                       Admin
                     </button>
@@ -105,7 +105,7 @@ export function Footer({ user, onNavigate }: FooterProps) {
                 <button
                   type="button"
                   onClick={() => onNavigate('auth')}
-                  className="w-fit font-medium text-[#57534E] transition-colors hover:text-[#1C1917]"
+                  className="w-fit font-medium text-[#44403C] transition-colors hover:text-[#1C1917]"
                 >
                   Sign in / Sign up
                 </button>
@@ -114,16 +114,16 @@ export function Footer({ user, onNavigate }: FooterProps) {
           </div>
 
           <div className="min-w-0 md:col-span-3">
-            <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#78716C]">
+            <p className="text-[15px] font-bold uppercase tracking-[0.08em] text-[#44403C]">
               Cities Served
             </p>
-            <p className="mt-3 text-[15px] leading-relaxed text-[#57534E]">
+            <p className="mt-3 text-base leading-relaxed text-[#44403C]">
               {SERVICE_CITIES.join(' · ')}
             </p>
           </div>
         </div>
 
-        <div className="mt-8 flex flex-col gap-2 border-t border-[#E6E0D5] pt-6 text-sm text-[#78716C] sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-8 flex flex-col gap-2 border-t border-[#E6E0D5] pt-6 text-[15px] text-[#57534E] sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} Twiggy Genie. Menu allergen labels are dataset declarations — confirm directly with the restaurant.</p>
         </div>
       </div>

@@ -126,7 +126,7 @@ export function LandingView({
             <h1 className="mt-3 font-display text-[2.25rem] font-semibold leading-[1.08] text-[#1C1917] sm:text-[2.75rem] lg:text-[3rem] xl:text-[3.25rem] 2xl:text-[3.5rem]">
               Your cravings, your preferences, your perfect meal — powered by AI.
             </h1>
-            <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#57534E] sm:text-[17px] xl:text-lg">
+            <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-[#44403C] sm:text-lg">
               Tell Twiggy Genie your budget, spice level, delivery window, and dietary
               rules. Every menu item is validated against allergen exclusions, live
               restaurant hours, and explicit order confirmation.
@@ -136,7 +136,7 @@ export function LandingView({
               <button
                 type="button"
                 onClick={() => onNavigate('chat')}
-                className="tg-btn-primary min-h-[50px] w-full px-6 py-3 sm:w-auto"
+                className="tg-btn-primary min-h-[52px] w-full px-7 py-3 sm:w-auto"
               >
                 <MessageSquare className="h-[18px] w-[18px]" aria-hidden="true" />
                 Order with Genie
@@ -144,7 +144,7 @@ export function LandingView({
               <button
                 type="button"
                 onClick={() => onNavigate('discover')}
-                className="tg-btn-secondary min-h-[50px] w-full border-[#1C1917] px-6 py-3 sm:w-auto"
+                className="tg-btn-secondary min-h-[52px] w-full border-[#1C1917] px-7 py-3 sm:w-auto"
               >
                 Browse Menus
                 <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -153,27 +153,27 @@ export function LandingView({
 
             <div className="mt-8 grid grid-cols-3 gap-4 border-t border-[#E6E0D5] pt-5 sm:gap-6">
               <div className="min-w-0">
-                <p className="font-display text-2xl font-semibold tabular-nums text-[#1C1917] sm:text-[1.75rem]">
+                <p className="font-display text-3xl font-semibold tabular-nums text-[#1C1917] sm:text-[2rem]">
                   {stats?.restaurants ?? 120}
                 </p>
-                <p className="mt-0.5 text-sm text-[#78716C]">Verified kitchens</p>
+                <p className="mt-1 text-[15px] font-medium text-[#57534E]">Verified kitchens</p>
               </div>
               <div className="min-w-0">
-                <p className="font-display text-2xl font-semibold tabular-nums text-[#1C1917] sm:text-[1.75rem]">
+                <p className="font-display text-3xl font-semibold tabular-nums text-[#1C1917] sm:text-[2rem]">
                   {stats ? stats.dishes.toLocaleString('en-IN') : '3,000+'}
                 </p>
-                <p className="mt-0.5 text-sm text-[#78716C]">Menu dishes</p>
+                <p className="mt-1 text-[15px] font-medium text-[#57534E]">Menu dishes</p>
               </div>
               <div className="min-w-0">
-                <p className="font-display text-2xl font-semibold tabular-nums text-[#1C1917] sm:text-[1.75rem]">
+                <p className="font-display text-3xl font-semibold tabular-nums text-[#1C1917] sm:text-[2rem]">
                   {stats?.cities.length ?? 6}
                 </p>
-                <p className="mt-0.5 text-sm text-[#78716C]">Indian cities</p>
+                <p className="mt-1 text-[15px] font-medium text-[#57534E]">Indian cities</p>
               </div>
             </div>
 
-            <div className="mt-6 rounded-lg border border-[#E6E0D5] bg-white p-4 shadow-[0_1px_2px_rgba(28,25,23,0.03)]">
-              <p className="text-sm font-semibold text-[#78716C]">Try an example request:</p>
+            <div className="mt-6 rounded-lg border border-[#E6E0D5] bg-white p-5 shadow-[0_1px_2px_rgba(28,25,23,0.03)]">
+              <p className="text-[15px] font-semibold text-[#57534E]">Try an example request:</p>
               <button
                 type="button"
                 onClick={() =>
@@ -181,12 +181,12 @@ export function LandingView({
                     'Order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I am vegetarian.'
                   )
                 }
-                className="mt-1 block text-left text-[15px] font-medium leading-relaxed text-[#1C1917] transition-colors duration-150 hover:text-[#C2410C]"
+                className="mt-1.5 block text-left text-base font-medium leading-relaxed text-[#1C1917] transition-colors duration-150 hover:text-[#C2410C]"
               >
                 “Order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I am vegetarian.”
-                <span className="ml-1.5 inline-flex items-center gap-0.5 text-[#C2410C]">
+                <span className="ml-1.5 inline-flex items-center gap-0.5 font-semibold text-[#C2410C]">
                   Ask Genie
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </span>
               </button>
             </div>
@@ -240,13 +240,13 @@ export function LandingView({
                   imgClassName="transition-opacity duration-150 group-hover:opacity-95"
                 />
                 <div className="flex flex-1 flex-col p-5">
-                  <h3 className="font-display text-xl font-semibold text-[#1C1917] transition-colors duration-150 group-hover:text-[#C2410C]">
+                  <h3 className="font-display text-xl font-semibold text-[#1C1917] transition-colors duration-150 group-hover:text-[#C2410C] sm:text-[1.375rem]">
                     {c.name}
                   </h3>
-                  <p className="mt-1.5 text-[15px] leading-relaxed text-[#57534E]">{c.caption}</p>
-                  <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-[#C2410C]">
+                  <p className="mt-1.5 text-base leading-relaxed text-[#44403C]">{c.caption}</p>
+                  <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-[15px] font-semibold text-[#C2410C]">
                     Explore kitchens
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
+                    <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
                   </span>
                 </div>
               </button>
@@ -292,30 +292,30 @@ export function LandingView({
                   />
                   <div className="flex flex-1 flex-col p-5">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-sm font-semibold uppercase tracking-wider text-[#78716C]">
+                      <p className="truncate text-[15px] font-semibold uppercase tracking-wider text-[#57534E]">
                         {r.cuisine} · {r.city}
                       </p>
                       <span className="tg-status-safe">Open</span>
                     </div>
-                    <h3 className="mt-2 line-clamp-1 font-display text-xl font-semibold text-[#1C1917] transition-colors duration-150 group-hover:text-[#C2410C]">
+                    <h3 className="mt-2 line-clamp-1 font-display text-xl font-semibold text-[#1C1917] transition-colors duration-150 group-hover:text-[#C2410C] sm:text-[1.375rem]">
                       {r.name}
                     </h3>
-                    <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[15px] text-[#57534E] tabular-nums">
+                    <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[15px] text-[#44403C] tabular-nums">
                       <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-semibold text-[#1C1917]">
                         <Star className="h-4 w-4 fill-[#C2410C] text-[#C2410C]" aria-hidden="true" />
                         {r.rating.toFixed(1)}
                       </span>
                       <span aria-hidden="true" className="text-[#D6CFC2]">·</span>
                       <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap">
-                        <Clock className="h-4 w-4 text-[#78716C]" aria-hidden="true" />
+                        <Clock className="h-4 w-4 text-[#5E5852]" aria-hidden="true" />
                         {r.min_eta_minutes} min
                       </span>
                       <span aria-hidden="true" className="text-[#D6CFC2]">·</span>
                       <span className="whitespace-nowrap">{formatPriceRange(r)}</span>
                     </div>
-                    <span className="mt-auto inline-flex items-center gap-1 border-t border-[#E6E0D5]/80 pt-3.5 text-sm font-semibold text-[#C2410C]">
+                    <span className="mt-auto inline-flex items-center gap-1.5 border-t border-[#E6E0D5]/80 pt-3.5 text-[15px] font-semibold text-[#C2410C]">
                       View menu
-                      <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
+                      <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
                     </span>
                   </div>
                 </button>
@@ -367,21 +367,21 @@ export function LandingView({
                       imgClassName="transition-opacity duration-150 group-hover:opacity-95"
                     />
                     <div className="flex flex-1 flex-col p-5">
-                      <p className="truncate text-sm font-semibold uppercase tracking-wider text-[#78716C]">
+                      <p className="truncate text-[15px] font-semibold uppercase tracking-wider text-[#57534E]">
                         {rec.name} · {rec.cuisine}
                       </p>
-                      <h3 className="mt-1.5 line-clamp-1 font-display text-xl font-semibold text-[#1C1917] transition-colors duration-150 group-hover:text-[#C2410C]">
+                      <h3 className="mt-1.5 line-clamp-1 font-display text-xl font-semibold text-[#1C1917] transition-colors duration-150 group-hover:text-[#C2410C] sm:text-[1.375rem]">
                         {dish.name}
                       </h3>
                       <div className="mt-2.5 flex items-baseline justify-between gap-2 tabular-nums">
-                        <span className="text-lg font-semibold text-[#1C1917]">
+                        <span className="text-xl font-semibold text-[#1C1917]">
                           {formatINR(dish.price)}
                         </span>
-                        <span className="text-sm text-[#78716C]">
+                        <span className="text-[15px] text-[#57534E]">
                           Est. total {formatINR(dish.estimated_total)}
                         </span>
                       </div>
-                      <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#E6E0D5]/80 pt-3.5 text-sm">
+                      <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#E6E0D5]/80 pt-3.5 text-[15px]">
                         <span className="inline-flex items-center gap-1 font-semibold text-[#1C1917] tabular-nums">
                           <Star className="h-4 w-4 fill-[#C2410C] text-[#C2410C]" aria-hidden="true" />
                           {rec.rating.toFixed(1)} · {rec.min_eta_minutes} min
@@ -409,10 +409,10 @@ export function LandingView({
               <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#FFF1EB] text-[#C2410C]">
                 <UtensilsCrossed className="h-5 w-5" aria-hidden="true" />
               </div>
-              <h3 className="mt-4 font-display text-xl font-semibold text-[#1C1917]">
+              <h3 className="mt-4 font-display text-[1.375rem] font-semibold text-[#1C1917]">
                 Dietary &amp; allergen enforcement
               </h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-[#57534E]">
+              <p className="mt-2 text-base leading-relaxed text-[#44403C]">
                 Jain, vegetarian, eggetarian, and 7 allergen exclusions are checked on the
                 server at search, cart addition, preview, and final checkout — never left to
                 prompt luck.
@@ -422,10 +422,10 @@ export function LandingView({
               <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#FFF1EB] text-[#C2410C]">
                 <ShieldCheck className="h-5 w-5" aria-hidden="true" />
               </div>
-              <h3 className="mt-4 font-display text-xl font-semibold text-[#1C1917]">
+              <h3 className="mt-4 font-display text-[1.375rem] font-semibold text-[#1C1917]">
                 Single-use order confirmation
               </h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-[#57534E]">
+              <p className="mt-2 text-base leading-relaxed text-[#44403C]">
                 Every order requires a cart-bound confirmation code from preview before
                 checkout, with an extra safety confirmation for totals above ₹2,000.
               </p>
@@ -434,12 +434,12 @@ export function LandingView({
               <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#FFF1EB] text-[#C2410C]">
                 <MessageSquare className="h-5 w-5" aria-hidden="true" />
               </div>
-              <h3 className="mt-4 font-display text-xl font-semibold text-[#1C1917]">
+              <h3 className="mt-4 font-display text-[1.375rem] font-semibold text-[#1C1917]">
                 Remote MCP commerce tools
               </h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-[#57534E]">
+              <p className="mt-2 text-base leading-relaxed text-[#44403C]">
                 The web assistant uses the same authenticated Streamable HTTP{' '}
-                <span className="font-mono text-sm">/mcp</span> endpoint available to external
+                <span className="font-mono text-[15px]">/mcp</span> endpoint available to external
                 evaluators and MCP inspectors.
               </p>
             </div>
