@@ -596,7 +596,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setPendingReplaceCart(null)}
-                className="tg-btn-secondary w-full text-sm sm:w-auto"
+                className="tg-btn-secondary w-full sm:w-auto"
               >
                 Keep existing bag
               </button>
@@ -604,7 +604,7 @@ export default function App() {
                 type="button"
                 disabled={cartBusy}
                 onClick={() => void handleConfirmReplaceCart()}
-                className="tg-btn-primary w-full text-sm sm:w-auto"
+                className="tg-btn-primary w-full sm:w-auto"
               >
                 Replace bag &amp; add
               </button>

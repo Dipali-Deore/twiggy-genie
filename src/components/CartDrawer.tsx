@@ -203,7 +203,7 @@ export function CartDrawer({
                         }
                         if (item.allergens.length > 0) {
                           return (
-                            <p className="mt-1 text-sm text-[#78716C]">
+                            <p className="mt-1 text-sm text-[#5E5852]">
                               Listed allergens: {item.allergens.map(formatAllergenLabel).join(', ')}
                               {excludesEgg ? ' · No egg listed, but unverified — Egg status unverified' : ''}
                             </p>
