@@ -60,18 +60,18 @@ export function Header({
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-[#E6E0D5] bg-[#FAF8F4]/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-40 w-full border-b border-[#E6E0D5] bg-[#FAF8F4]/95 shadow-[0_1px_3px_rgba(28,25,23,0.03)] backdrop-blur-md">
       <div className="tg-container flex h-[76px] items-center justify-between gap-3 lg:h-[80px] xl:gap-8">
         {/* Zone 1: Brand wordmark */}
         <button
           type="button"
           onClick={() => handleNav('home')}
           aria-label="Twiggy Genie home"
-          className="flex min-w-0 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md text-left sm:gap-3"
+          className="group flex min-w-0 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md text-left sm:gap-3"
         >
           <span
             aria-hidden="true"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#C2410C] font-display text-xl font-semibold text-white"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#C2410C] font-display text-xl font-semibold text-white shadow-[0_2px_6px_rgba(194,65,12,0.22)] transition-colors duration-150 group-hover:bg-[#9A3412]"
           >
             T
           </span>
@@ -94,15 +94,17 @@ export function Header({
                 type="button"
                 onClick={() => handleNav(item.route)}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex h-[80px] shrink-0 items-center whitespace-nowrap text-base font-medium transition-colors duration-150 ${
-                  active ? 'text-[#1C1917]' : 'text-[#57534E] hover:text-[#1C1917]'
+                className={`relative flex h-[80px] shrink-0 items-center whitespace-nowrap text-base transition-colors duration-150 ${
+                  active
+                    ? 'font-semibold text-[#1C1917]'
+                    : 'font-medium text-[#57534E] hover:text-[#1C1917]'
                 }`}
               >
                 {item.label}
                 {active && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-0 bottom-0 h-[3px] bg-[#C2410C]"
+                    className="absolute inset-x-0 bottom-0 h-[3px] rounded-t-sm bg-[#C2410C]"
                   />
                 )}
               </button>
@@ -121,11 +123,15 @@ export function Header({
                   onOpenCart();
                 }}
                 aria-label={`Open bag with ${cartCount} item${cartCount === 1 ? '' : 's'}`}
-                className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-md border border-[#E6E0D5] bg-white px-3.5 py-2 text-base font-medium text-[#1C1917] transition-colors duration-150 hover:border-[#1C1917] sm:min-h-[46px] sm:px-4"
+                className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-md border px-3.5 py-2 text-base font-medium transition-colors duration-150 sm:min-h-[46px] sm:px-4 ${
+                  cartCount > 0
+                    ? 'border-[#C2410C]/45 bg-[#FFF1EB] text-[#9A3412] hover:border-[#C2410C]'
+                    : 'border-[#E6E0D5] bg-white text-[#1C1917] hover:border-[#1C1917]'
+                }`}
               >
                 <ShoppingBag className="h-[18px] w-[18px] shrink-0 text-[#C2410C]" aria-hidden="true" />
-                <span className="tabular-nums">
-                  <span className="hidden min-[380px]:inline">Bag </span>({cartCount})
+                <span className="tabular-nums font-semibold">
+                  <span className="hidden min-[380px]:inline font-medium">Bag </span>({cartCount})
                 </span>
               </button>
               <button

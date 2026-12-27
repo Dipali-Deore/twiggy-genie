@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, CheckCircle2, Clock, MapPin, RefreshCw, ShieldAlert, XCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Clock, MapPin, Package, RefreshCw, ShieldAlert, XCircle } from 'lucide-react';
 import { OrderPreviewCard } from '../components/OrderPreviewCard';
 import { apiFetch, formatAllergenLabel, formatINR, streamSse } from '../lib/api';
 import type { OrderDisplayStatus, OrderPreviewPayload, OrderRecord } from '../types';
@@ -517,56 +517,93 @@ export function OrdersView({
       </div>
 
       {orders.length === 0 ? (
-        <div className="tg-card mt-6 px-6 py-16 text-center">
-          <p className="font-display text-2xl font-semibold text-[#1C1917]">No orders yet</p>
-          <p className="mt-1.5 text-[15px] text-[#57534E]">
+        <div className="tg-card mt-6 flex flex-col items-center px-6 py-16 text-center">
+          <span
+            aria-hidden="true"
+            className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FFF1EB] text-[#C2410C]"
+          >
+            <Package className="h-6 w-6" />
+          </span>
+          <p className="mt-3.5 font-display text-2xl font-semibold text-[#1C1917]">No orders yet</p>
+          <p className="mt-1.5 max-w-md text-[15px] text-[#57534E]">
             Ask Genie or browse restaurants to place your first order.
           </p>
         </div>
       ) : (
-        <div className="tg-card mt-6 divide-y divide-[#E6E0D5] overflow-hidden">
-          {orders.map((order) => {
-            const ds = getOrderDisplayStatus(order);
-            return (
-              <button
-                key={order.id}
-                type="button"
-                onClick={() => onSelectOrder(order.id)}
-                className="flex w-full min-w-0 flex-col gap-3 px-4 py-4 text-left transition-colors duration-150 hover:bg-[#FAF8F4] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6 sm:py-5"
-              >
-                <div className="min-w-0 flex-1 break-words">
-                  <p className="font-mono text-sm text-[#78716C]">{order.id}</p>
-                  <p className="mt-0.5 font-display text-xl font-semibold text-[#1C1917]">
-                    {order.restaurant_name}
-                  </p>
-                  <p className="mt-1 text-sm text-[#57534E]">
-                    {order.items.map((i) => `${i.quantity}× ${i.dish_name}`).join(', ')}
-                  </p>
-                </div>
-                <div className="shrink-0 sm:text-right">
-                  <p className="text-lg font-semibold tabular-nums text-[#1C1917]">
-                    {formatINR(order.total)}
-                  </p>
-                  <p
-                    className={`mt-0.5 text-sm font-semibold ${
-                      ds === 'CANCELLED'
-                        ? 'text-[#B91C1C]'
-                        : ds === 'DELIVERED'
-                        ? 'text-[#15803D]'
-                        : 'text-[#C2410C]'
-                    }`}
-                  >
-                    {order.display_status_label ?? STAGE_LABELS[ds] ?? ds.replace(/_/g, ' ')}
-                  </p>
-                  <p className="mt-0.5 flex items-center gap-1.5 text-sm text-[#78716C] sm:justify-end">
-                    <Clock className="h-3.5 w-3.5 shrink-0" />
-                    {new Date(order.created_at).toLocaleString()}
-                  </p>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+        (() => {
+          const activeList = orders.filter((o) => {
+            const ds = getOrderDisplayStatus(o);
+            return ds !== 'DELIVERED' && ds !== 'CANCELLED';
+          });
+          const previousList = orders.filter((o) => {
+            const ds = getOrderDisplayStatus(o);
+            return ds === 'DELIVERED' || ds === 'CANCELLED';
+          });
+
+          const renderOrderGroup = (title: string, items: OrderRecord[]) => (
+            <section className="mt-6">
+              <div className="mb-3 flex items-baseline justify-between gap-2">
+                <h2 className="font-display text-2xl font-semibold text-[#1C1917]">{title}</h2>
+                <span className="text-sm font-medium text-[#78716C] tabular-nums">
+                  {items.length} order{items.length === 1 ? '' : 's'}
+                </span>
+              </div>
+              <div className="tg-card divide-y divide-[#E6E0D5] overflow-hidden">
+                {items.map((order) => {
+                  const ds = getOrderDisplayStatus(order);
+                  const statusClass =
+                    ds === 'CANCELLED'
+                      ? 'tg-status-danger'
+                      : ds === 'DELIVERED'
+                        ? 'tg-status-safe'
+                        : 'tg-status-accent';
+                  return (
+                    <button
+                      key={order.id}
+                      type="button"
+                      onClick={() => onSelectOrder(order.id)}
+                      className="flex w-full min-w-0 flex-col gap-3 px-4 py-4 text-left transition-colors duration-150 hover:bg-[#FAF8F4] sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6 sm:py-5"
+                    >
+                      <div className="min-w-0 flex-1 break-words">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <p className="font-mono text-sm text-[#78716C]">{order.id}</p>
+                          <span className={statusClass}>
+                            {order.display_status_label ?? STAGE_LABELS[ds] ?? ds.replace(/_/g, ' ')}
+                          </span>
+                        </div>
+                        <p className="mt-1 font-display text-xl font-semibold text-[#1C1917]">
+                          {order.restaurant_name}
+                        </p>
+                        <p className="mt-1 text-sm text-[#57534E]">
+                          {order.items.map((i) => `${i.quantity}× ${i.dish_name}`).join(', ')}
+                        </p>
+                      </div>
+                      <div className="shrink-0 sm:text-right">
+                        <p className="text-lg font-semibold tabular-nums text-[#1C1917]">
+                          {formatINR(order.total)}
+                        </p>
+                        <p className="mt-1 flex items-center gap-1.5 text-sm text-[#78716C] sm:justify-end">
+                          <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          {new Date(order.created_at).toLocaleString()}
+                        </p>
+                        <p className="mt-1 text-sm font-semibold text-[#C2410C]">
+                          {ds === 'DELIVERED' || ds === 'CANCELLED' ? 'View receipt' : 'Track order'}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          );
+
+          return (
+            <>
+              {activeList.length > 0 && renderOrderGroup('Active orders', activeList)}
+              {previousList.length > 0 && renderOrderGroup('Previous orders', previousList)}
+            </>
+          );
+        })()
       )}
     </div>
   );

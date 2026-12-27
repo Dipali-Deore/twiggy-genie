@@ -456,11 +456,16 @@ export default function App() {
         {route === 'home' && (
           <LandingView
             stats={stats}
+            token={token}
             onNavigate={navigate}
             onSelectCuisine={(c) => {
               setDiscoverCuisine(c);
               setSelectedRestaurantId(null);
               setRoute('discover');
+            }}
+            onSelectRestaurant={(id) => {
+              setSelectedRestaurantId(id);
+              setRoute('restaurant');
             }}
             onQuickPrompt={handleQuickPrompt}
           />
@@ -612,7 +617,7 @@ export default function App() {
         <div
           role={toast.type === 'error' ? 'alert' : 'status'}
           aria-live={toast.type === 'error' ? 'assertive' : 'polite'}
-          className="fixed bottom-4 left-4 right-4 z-50 mx-auto flex max-w-md items-start justify-between gap-3 rounded-md border border-[#44403C] bg-[#1C1917] px-4 py-3.5 text-[15px] text-white shadow-md sm:bottom-5 sm:left-auto sm:right-5 sm:mx-0"
+          className="fixed bottom-4 left-4 right-4 z-50 mx-auto flex max-w-md items-start justify-between gap-3 rounded-md border border-[#44403C] bg-[#1C1917] px-4 py-3.5 text-[15px] text-white shadow-md sm:bottom-5 sm:left-5 sm:right-auto sm:mx-0"
         >
           <div className="flex items-start gap-2.5">
             {toast.type === 'error' ? (

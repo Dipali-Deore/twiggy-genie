@@ -197,7 +197,7 @@ export function AuthView({ onAuthenticated, onNotify }: AuthViewProps) {
             {mode === 'login' && (
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
-                  <label htmlFor="auth-login-email" className="block text-sm font-medium text-[#57534E]">
+                  <label htmlFor="auth-login-email" className="tg-label">
                     Email
                   </label>
                   <input
@@ -212,7 +212,7 @@ export function AuthView({ onAuthenticated, onNotify }: AuthViewProps) {
                   />
                 </div>
                 <div>
-                  <label htmlFor="auth-login-password" className="block text-sm font-medium text-[#57534E]">
+                  <label htmlFor="auth-login-password" className="tg-label">
                     Password
                   </label>
                   <input

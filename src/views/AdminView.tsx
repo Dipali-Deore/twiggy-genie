@@ -122,7 +122,12 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
     return (
       <div className="tg-page">
         <div className="tg-card mx-auto max-w-2xl px-6 py-16 text-center">
-          <Lock className="mx-auto h-8 w-8 text-[#B91C1C]" aria-hidden="true" />
+          <span
+            aria-hidden="true"
+            className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#FEF2F2] text-[#B91C1C]"
+          >
+            <Lock className="h-7 w-7" />
+          </span>
           <h1 className="tg-title mt-4">Administrator access required</h1>
           <p className="mx-auto mt-2 max-w-md text-[15px] text-[#57534E]">
             Analytics and AI evaluation controls are protected by server-side authorization and
@@ -446,11 +451,11 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                       ) : (
                         <div className="mt-4 w-full max-w-full min-w-0 overflow-x-auto">
                           <table className="w-full min-w-[460px] border-collapse text-left text-sm">
-                            <thead className="border-b border-[#E6E0D5] text-[#78716C]">
+                            <thead className="border-b border-[#E6E0D5] bg-[#FAF8F4] text-[#57534E]">
                               <tr>
-                                <th className="py-2.5 pr-3 font-medium">Dish</th>
-                                <th className="px-2 py-2.5 text-right font-medium">Units</th>
-                                <th className="py-2.5 pl-2 text-right font-medium">Revenue</th>
+                                <th className="px-3 py-2.5 font-semibold">Dish</th>
+                                <th className="px-2 py-2.5 text-right font-semibold">Units</th>
+                                <th className="px-3 py-2.5 text-right font-semibold">Revenue</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-[#E6E0D5]">
@@ -486,11 +491,11 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                       ) : (
                         <div className="mt-4 w-full max-w-full min-w-0 overflow-x-auto">
                           <table className="w-full min-w-[460px] border-collapse text-left text-sm">
-                            <thead className="border-b border-[#E6E0D5] text-[#78716C]">
+                            <thead className="border-b border-[#E6E0D5] bg-[#FAF8F4] text-[#57534E]">
                               <tr>
-                                <th className="py-2.5 pr-3 font-medium">Restaurant</th>
-                                <th className="px-2 py-2.5 text-right font-medium">Orders</th>
-                                <th className="py-2.5 pl-2 text-right font-medium">Revenue</th>
+                                <th className="px-3 py-2.5 font-semibold">Restaurant</th>
+                                <th className="px-2 py-2.5 text-right font-semibold">Orders</th>
+                                <th className="px-3 py-2.5 text-right font-semibold">Revenue</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-[#E6E0D5]">
@@ -746,14 +751,12 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
                           </td>
                           <td className="whitespace-nowrap px-4 py-3.5">
                             <span
-                              className={`inline-flex items-center gap-1 font-semibold ${
-                                tc.passed ? 'text-[#15803D]' : 'text-[#B91C1C]'
-                              }`}
+                              className={tc.passed ? 'tg-status-safe' : 'tg-status-danger'}
                             >
                               {tc.passed ? (
-                                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                               ) : (
-                                <XCircle className="h-4 w-4" aria-hidden="true" />
+                                <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                               )}
                               {tc.passed ? 'PASS' : 'FAIL'}
                             </span>

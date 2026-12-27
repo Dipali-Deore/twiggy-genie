@@ -5,60 +5,127 @@ interface FooterProps {
   onNavigate: (route: ViewRoute) => void;
 }
 
+const SERVICE_CITIES = ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Pune', 'Chennai'];
+
 export function Footer({ user, onNavigate }: FooterProps) {
   return (
     <footer className="mt-auto w-full border-t border-[#E6E0D5] bg-white">
-      <div className="tg-container flex flex-col gap-4 py-9 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <button
-            type="button"
-            onClick={() => onNavigate('home')}
-            className="font-display text-xl font-semibold tracking-tight text-[#1C1917] transition-colors hover:text-[#C2410C]"
-          >
-            Twiggy Genie
-          </button>
-          <p className="mt-1 text-[15px] text-[#78716C]">
-            Bengaluru · Mumbai · Delhi · Hyderabad · Pune · Chennai
-          </p>
+      <div className="tg-container py-10 sm:py-12">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:gap-10">
+          <div className="min-w-0 md:col-span-5">
+            <button
+              type="button"
+              onClick={() => onNavigate('home')}
+              className="inline-flex items-center gap-2.5 text-left transition-opacity hover:opacity-85"
+            >
+              <span
+                aria-hidden="true"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#C2410C] font-display text-lg font-semibold text-white"
+              >
+                T
+              </span>
+              <span className="font-display text-xl font-semibold tracking-tight text-[#1C1917]">
+                Twiggy Genie
+              </span>
+            </button>
+            <p className="mt-3 max-w-md text-[15px] leading-relaxed text-[#57534E]">
+              Dietary-aware food ordering across six Indian cities with server-enforced allergen
+              checks and explicit single-use confirmation before every order.
+            </p>
+          </div>
+
+          <div className="min-w-0 md:col-span-2">
+            <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#78716C]">
+              Explore
+            </p>
+            <nav aria-label="Explore navigation" className="mt-3 flex flex-col gap-2 text-[15px]">
+              <button
+                type="button"
+                onClick={() => onNavigate('home')}
+                className="w-fit font-medium text-[#57534E] transition-colors hover:text-[#1C1917]"
+              >
+                Home
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('discover')}
+                className="w-fit font-medium text-[#57534E] transition-colors hover:text-[#1C1917]"
+              >
+                Discover
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('chat')}
+                className="w-fit font-medium text-[#57534E] transition-colors hover:text-[#1C1917]"
+              >
+                Genie Chat
+              </button>
+            </nav>
+          </div>
+
+          <div className="min-w-0 md:col-span-2">
+            <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#78716C]">
+              Account
+            </p>
+            <nav aria-label="Account navigation" className="mt-3 flex flex-col gap-2 text-[15px]">
+              {user ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('dashboard')}
+                    className="w-fit font-medium text-[#57534E] transition-colors hover:text-[#1C1917]"
+                  >
+                    Dashboard
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('orders')}
+                    className="w-fit font-medium text-[#57534E] transition-colors hover:text-[#1C1917]"
+                  >
+                    Orders
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('profile')}
+                    className="w-fit font-medium text-[#57534E] transition-colors hover:text-[#1C1917]"
+                  >
+                    Profile
+                  </button>
+                  {user.is_admin && (
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('admin')}
+                      className="w-fit font-medium text-[#57534E] transition-colors hover:text-[#1C1917]"
+                    >
+                      Admin
+                    </button>
+                  )}
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('auth')}
+                  className="w-fit font-medium text-[#57534E] transition-colors hover:text-[#1C1917]"
+                >
+                  Sign in / Sign up
+                </button>
+              )}
+            </nav>
+          </div>
+
+          <div className="min-w-0 md:col-span-3">
+            <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#78716C]">
+              Cities Served
+            </p>
+            <p className="mt-3 text-[15px] leading-relaxed text-[#57534E]">
+              {SERVICE_CITIES.join(' · ')}
+            </p>
+          </div>
         </div>
 
-        <nav
-          aria-label="Footer navigation"
-          className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[15px] font-medium text-[#57534E]"
-        >
-          <button
-            type="button"
-            onClick={() => onNavigate('discover')}
-            className="whitespace-nowrap transition-colors hover:text-[#1C1917]"
-          >
-            Discover
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('chat')}
-            className="whitespace-nowrap transition-colors hover:text-[#1C1917]"
-          >
-            Genie Chat
-          </button>
-          {user && (
-            <>
-              <button
-                type="button"
-                onClick={() => onNavigate('orders')}
-                className="whitespace-nowrap transition-colors hover:text-[#1C1917]"
-              >
-                Orders
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('profile')}
-                className="whitespace-nowrap transition-colors hover:text-[#1C1917]"
-              >
-                Profile
-              </button>
-            </>
-          )}
-        </nav>
+        <div className="mt-8 flex flex-col gap-2 border-t border-[#E6E0D5] pt-6 text-sm text-[#78716C] sm:flex-row sm:items-center sm:justify-between">
+          <p>© {new Date().getFullYear()} Twiggy Genie. Menu allergen labels are dataset declarations — confirm directly with the restaurant.</p>
+        </div>
       </div>
     </footer>
   );

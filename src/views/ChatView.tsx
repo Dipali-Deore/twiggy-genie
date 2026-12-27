@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
+  ArrowRight,
   ChevronDown,
   ChevronRight,
   RotateCcw,
   Send,
   ShieldCheck,
+  Sparkles,
   Terminal,
   AlertCircle,
   CheckCircle2,
@@ -446,27 +448,35 @@ export function ChatView({
       {/* Top context strip */}
       <div className="shrink-0 border-b border-[#E6E0D5] py-3.5 sm:py-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="tg-title mt-0">Genie Chat</h1>
-            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[15px] text-[#57534E]">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-[#15803D]" />
-              <span>{user.profile.city} · {user.profile.diet.toUpperCase()}</span>
-              {user.profile.allergens.length > 0 ? (
-                <span>
-                  · Excluding {user.profile.allergens.map(formatAllergenLabel).join(', ')}
-                </span>
-              ) : (
-                <span>· No allergen exclusions</span>
-              )}
-            </p>
+          <div className="flex min-w-0 items-center gap-3.5">
+            <span
+              aria-hidden="true"
+              className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#FFF1EB] text-[#C2410C] sm:flex"
+            >
+              <Sparkles className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <h1 className="tg-title mt-0">Genie Chat</h1>
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[15px] text-[#57534E]">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-[#15803D]" aria-hidden="true" />
+                <span>{user.profile.city} · {user.profile.diet.toUpperCase()}</span>
+                {user.profile.allergens.length > 0 ? (
+                  <span>
+                    · Excluding {user.profile.allergens.map(formatAllergenLabel).join(', ')}
+                  </span>
+                ) : (
+                  <span>· No allergen exclusions</span>
+                )}
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={handleReset}
             disabled={streaming || messages.length === 0}
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-md border border-[#E6E0D5] bg-white px-4 py-2 text-[15px] font-medium text-[#57534E] hover:border-[#1C1917] hover:text-[#1C1917] disabled:opacity-40"
+            className="tg-btn-secondary min-h-[44px] px-4 py-2 text-[15px]"
           >
-            <RotateCcw className="h-4 w-4" />
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
             New chat
           </button>
         </div>
@@ -501,24 +511,35 @@ export function ChatView({
         )}
         {!historyLoading && messages.length === 0 && !streaming && (
           <div className="w-full py-4 sm:py-8">
-            <h2 className="font-display text-2xl font-semibold text-[#1C1917] sm:text-3xl">
-              What are you craving today?
-            </h2>
-            <p className="mt-2 text-[15px] text-[#57534E]">
-              Every request runs through our authenticated MCP commerce tools before recommending
-              or adding dishes.
-            </p>
-            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {SUGGESTED_PROMPTS.map((prompt) => (
-                <button
-                  key={prompt}
-                  type="button"
-                  onClick={() => void sendMessage(prompt)}
-                  className="rounded-md border border-[#E6E0D5] bg-white px-4 py-3.5 text-left text-[15px] leading-relaxed text-[#1C1917] transition-colors hover:border-[#C2410C]"
-                >
-                  {prompt}
-                </button>
-              ))}
+            <div className="tg-card p-6 sm:p-8">
+              <p className="tg-kicker inline-flex items-center gap-1.5">
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                AI Ordering Concierge
+              </p>
+              <h2 className="mt-2 font-display text-2xl font-semibold text-[#1C1917] sm:text-3xl">
+                What are you craving today?
+              </h2>
+              <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-[#57534E] sm:text-base">
+                Tell Genie your cuisine, budget, spice preference, or delivery time. Every
+                recommendation runs through our authenticated MCP commerce tools with your saved
+                diet and allergen rules applied on the server.
+              </p>
+              <div className="mt-6 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+                {SUGGESTED_PROMPTS.map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    onClick={() => void sendMessage(prompt)}
+                    className="tg-card-interactive group flex min-h-[76px] items-start justify-between gap-3 bg-[#FAF8F4] px-4 py-3.5 text-left text-[15px] leading-relaxed text-[#1C1917]"
+                  >
+                    <span className="min-w-0">{prompt}</span>
+                    <ArrowRight
+                      className="mt-1 h-4 w-4 shrink-0 text-[#C2410C] transition-transform duration-150 group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         )}
@@ -595,7 +616,16 @@ export function ChatView({
                     )}
 
                     {/* Assistant Response (Markdown) */}
-                    <div className="min-w-0 overflow-hidden rounded-md border border-[#E6E0D5] bg-white px-4 py-3.5 sm:px-5 sm:py-4">
+                    <div className="tg-card min-w-0 overflow-hidden px-4 py-4 sm:px-6 sm:py-5">
+                      <div className="mb-2.5 flex items-center gap-2 border-b border-[#E6E0D5]/70 pb-2 text-sm font-semibold text-[#1C1917]">
+                        <span
+                          aria-hidden="true"
+                          className="flex h-6 w-6 items-center justify-center rounded-md bg-[#C2410C] font-display text-sm font-semibold text-white"
+                        >
+                          T
+                        </span>
+                        Twiggy Genie
+                      </div>
                       <ChatMarkdown text={msg.text} />
                     </div>
 
@@ -652,9 +682,20 @@ export function ChatView({
             <div className="w-full min-w-0 space-y-3" role="status" aria-live="polite">
               <div className="rounded-lg border border-[#E6E0D5] bg-[#F2EFE9]/80 px-4 py-3.5 text-sm">
                 <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 font-medium text-[#1C1917]">
+                  <div className="flex items-center gap-2.5 font-medium text-[#1C1917]">
                     <Loader2 className="h-4 w-4 animate-spin text-[#C2410C]" aria-hidden="true" />
                     <span>{activePhaseLabel}</span>
+                    <span className="inline-flex items-center gap-1" aria-hidden="true">
+                      <span className="tg-typing-dot h-1.5 w-1.5 rounded-full bg-[#C2410C]" />
+                      <span
+                        className="tg-typing-dot h-1.5 w-1.5 rounded-full bg-[#C2410C]"
+                        style={{ animationDelay: '0.15s' }}
+                      />
+                      <span
+                        className="tg-typing-dot h-1.5 w-1.5 rounded-full bg-[#C2410C]"
+                        style={{ animationDelay: '0.3s' }}
+                      />
+                    </span>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <span className="font-mono text-sm text-[#78716C] tabular-nums">
@@ -837,7 +878,7 @@ export function ChatView({
         <label htmlFor="genie-chat-input" className="sr-only">
           Ask Genie what you would like to eat
         </label>
-        <div className="flex w-full min-w-0 items-center gap-2 rounded-md border border-[#E6E0D5] bg-white p-1.5 focus-within:border-[#1C1917]">
+        <div className="flex w-full min-w-0 items-center gap-2 rounded-lg border border-[#E6E0D5] bg-white p-1.5 shadow-[0_2px_8px_rgba(28,25,23,0.05)] focus-within:border-[#C2410C]">
           <input
             ref={inputRef}
             id="genie-chat-input"

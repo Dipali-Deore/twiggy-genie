@@ -1,12 +1,23 @@
-import { ArrowRight, MessageSquare, ShieldCheck, UtensilsCrossed } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  ArrowRight,
+  Clock,
+  MessageSquare,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  UtensilsCrossed,
+} from 'lucide-react';
 import { SafeFoodImage } from '../components/SafeFoodImage';
-import { HERO_IMAGE, getCuisineImage } from '../lib/api';
-import type { DatasetStats, ViewRoute } from '../types';
+import { HERO_IMAGE, apiFetch, formatINR, getCuisineImage } from '../lib/api';
+import type { ChatRestaurantCard, DatasetStats, RestaurantSummary, ViewRoute } from '../types';
 
 interface LandingViewProps {
   stats: DatasetStats | null;
+  token: string | null;
   onNavigate: (route: ViewRoute) => void;
   onSelectCuisine: (cuisine: string) => void;
+  onSelectRestaurant: (id: string) => void;
   onQuickPrompt: (prompt: string) => void;
 }
 
@@ -27,14 +38,80 @@ const FEATURED_CUISINES = [
     name: 'Chinese',
     caption: 'Wok-tossed noodles, dim sum, and chilli paneer checked for soy and gluten.',
   },
+  {
+    name: 'Street Food',
+    caption: 'Tangy chaats, pav bhaji, and crispy rolls crafted for quick cravings.',
+  },
+  {
+    name: 'Healthy',
+    caption: 'Protein bowls, balanced salads, and lighter everyday lunch plates.',
+  },
+  {
+    name: 'Desserts',
+    caption: 'Warm gulab jamun, kulfi, and artisanal sweets with clear dairy labels.',
+  },
+  {
+    name: 'Seafood',
+    caption: 'Coastal curries, grilled fillets, and masala prawns marked for shellfish.',
+  },
 ];
+
+function formatPriceRange(
+  r: Pick<RestaurantSummary, 'min_dish_price' | 'max_dish_price' | 'price_band'>
+): string {
+  if (r.min_dish_price > 0 && r.max_dish_price > 0) {
+    return `${formatINR(r.min_dish_price)}–${formatINR(r.max_dish_price)}`;
+  }
+  return '₹'.repeat(Math.max(1, Math.min(4, r.price_band || 1)));
+}
 
 export function LandingView({
   stats,
+  token,
   onNavigate,
   onSelectCuisine,
+  onSelectRestaurant,
   onQuickPrompt,
 }: LandingViewProps) {
+  const [popularRestaurants, setPopularRestaurants] = useState<RestaurantSummary[]>([]);
+  const [featuredDishes, setFeaturedDishes] = useState<ChatRestaurantCard[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch<{ restaurants: RestaurantSummary[] }>(
+      '/api/restaurants?open_only=true&min_rating=4.3',
+      { token }
+    )
+      .then((res) => {
+        if (!cancelled && Array.isArray(res.restaurants)) {
+          const sorted = [...res.restaurants].sort((a, b) => b.rating - a.rating);
+          setPopularRestaurants(sorted.slice(0, 4));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setPopularRestaurants([]);
+      });
+
+    apiFetch<{ recommendations?: ChatRestaurantCard[] }>(
+      '/api/recommendations?open_only=true&limit=4',
+      { token }
+    )
+      .then((res) => {
+        if (!cancelled && Array.isArray(res.recommendations)) {
+          setFeaturedDishes(
+            res.recommendations.filter((r) => Boolean(r.top_recommended_dish)).slice(0, 4)
+          );
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setFeaturedDishes([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
   return (
     <div className="w-full min-w-0 bg-[#FAF8F4]">
       {/* Section 1: Editorial Split Hero */}
@@ -59,7 +136,7 @@ export function LandingView({
               <button
                 type="button"
                 onClick={() => onNavigate('chat')}
-                className="tg-btn-primary w-full min-h-[48px] px-6 py-3 sm:w-auto"
+                className="tg-btn-primary min-h-[50px] w-full px-6 py-3 sm:w-auto"
               >
                 <MessageSquare className="h-[18px] w-[18px]" aria-hidden="true" />
                 Order with Genie
@@ -67,15 +144,36 @@ export function LandingView({
               <button
                 type="button"
                 onClick={() => onNavigate('discover')}
-                className="tg-btn-secondary w-full min-h-[48px] border-[#1C1917] px-6 py-3 sm:w-auto"
+                className="tg-btn-secondary min-h-[50px] w-full border-[#1C1917] px-6 py-3 sm:w-auto"
               >
                 Browse Menus
                 <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="mt-8 border-t border-[#E6E0D5] pt-5">
-              <p className="text-sm font-medium text-[#78716C]">Try an example request:</p>
+            <div className="mt-8 grid grid-cols-3 gap-4 border-t border-[#E6E0D5] pt-5 sm:gap-6">
+              <div className="min-w-0">
+                <p className="font-display text-2xl font-semibold tabular-nums text-[#1C1917] sm:text-[1.75rem]">
+                  {stats?.restaurants ?? 120}
+                </p>
+                <p className="mt-0.5 text-sm text-[#78716C]">Verified kitchens</p>
+              </div>
+              <div className="min-w-0">
+                <p className="font-display text-2xl font-semibold tabular-nums text-[#1C1917] sm:text-[1.75rem]">
+                  {stats ? stats.dishes.toLocaleString('en-IN') : '3,000+'}
+                </p>
+                <p className="mt-0.5 text-sm text-[#78716C]">Menu dishes</p>
+              </div>
+              <div className="min-w-0">
+                <p className="font-display text-2xl font-semibold tabular-nums text-[#1C1917] sm:text-[1.75rem]">
+                  {stats?.cities.length ?? 6}
+                </p>
+                <p className="mt-0.5 text-sm text-[#78716C]">Indian cities</p>
+              </div>
+            </div>
+
+            <div className="mt-6 rounded-lg border border-[#E6E0D5] bg-white p-4 shadow-[0_1px_2px_rgba(28,25,23,0.03)]">
+              <p className="text-sm font-semibold text-[#78716C]">Try an example request:</p>
               <button
                 type="button"
                 onClick={() =>
@@ -83,9 +181,13 @@ export function LandingView({
                     'Order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I am vegetarian.'
                   )
                 }
-                className="mt-1.5 block text-left text-base leading-relaxed text-[#1C1917] underline decoration-[#E6E0D5] underline-offset-4 transition-colors duration-150 hover:text-[#C2410C] hover:decoration-[#C2410C]"
+                className="mt-1 block text-left text-[15px] font-medium leading-relaxed text-[#1C1917] transition-colors duration-150 hover:text-[#C2410C]"
               >
                 “Order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I am vegetarian.”
+                <span className="ml-1.5 inline-flex items-center gap-0.5 text-[#C2410C]">
+                  Ask Genie
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
               </button>
             </div>
           </div>
@@ -96,29 +198,25 @@ export function LandingView({
               alt="Editorial Indian dinner table spread with saffron biryani, crispy dosa, paneer tikka, and mint chutney"
               fallbackLabel="Twiggy Genie Indian Kitchen Spread"
               aspectClass="aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[480px] xl:min-h-[540px] 2xl:min-h-[600px]"
-              className="rounded-lg border border-[#E6E0D5]"
+              className="rounded-xl border border-[#E6E0D5] shadow-[0_8px_24px_rgba(28,25,23,0.06)]"
               priority
             />
           </div>
         </div>
       </section>
 
-      {/* Section 2: Featured Cuisines Grid */}
+      {/* Section 2: All Eight Cuisines */}
       <section className="border-t border-[#E6E0D5] bg-white py-12 sm:py-16 lg:py-20">
         <div className="tg-container">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-sm font-semibold uppercase tracking-[0.1em] text-[#78716C]">
-                Explore Kitchens
-              </p>
-              <h2 className="mt-1.5 font-display text-2xl font-semibold text-[#1C1917] sm:text-3xl">
-                Curated across eight cuisines
-              </h2>
+              <p className="tg-kicker">Explore Kitchens</p>
+              <h2 className="tg-section-title">Curated across eight cuisines</h2>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('discover')}
-              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap text-base font-medium text-[#C2410C] transition-colors duration-150 hover:text-[#9A3412]"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap text-base font-semibold text-[#C2410C] transition-colors duration-150 hover:text-[#9A3412]"
             >
               View all {stats?.restaurants ?? 120} restaurants
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -137,18 +235,19 @@ export function LandingView({
                   src={getCuisineImage(c.name)}
                   alt={`${c.name} dishes`}
                   fallbackLabel={c.name}
-                  aspectClass="aspect-[4/3]"
+                  aspectClass="aspect-[16/10]"
                   className="border-b border-[#E6E0D5]"
                   imgClassName="transition-opacity duration-150 group-hover:opacity-95"
                 />
-                <div className="flex flex-1 flex-col p-5 sm:p-6">
-                  <p className="text-sm font-semibold uppercase tracking-wider text-[#78716C]">
-                    Cuisine
-                  </p>
-                  <h3 className="mt-1 font-display text-xl font-semibold text-[#1C1917] transition-colors duration-150 group-hover:text-[#C2410C] sm:text-[1.375rem]">
+                <div className="flex flex-1 flex-col p-5">
+                  <h3 className="font-display text-xl font-semibold text-[#1C1917] transition-colors duration-150 group-hover:text-[#C2410C]">
                     {c.name}
                   </h3>
-                  <p className="mt-2 text-base leading-relaxed text-[#57534E]">{c.caption}</p>
+                  <p className="mt-1.5 text-[15px] leading-relaxed text-[#57534E]">{c.caption}</p>
+                  <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-[#C2410C]">
+                    Explore kitchens
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
+                  </span>
                 </div>
               </button>
             ))}
@@ -156,12 +255,160 @@ export function LandingView({
         </div>
       </section>
 
-      {/* Section 3: How Guardrails Work */}
+      {/* Section 3: Popular Restaurants (live from public API) */}
+      {popularRestaurants.length > 0 && (
+        <section className="border-t border-[#E6E0D5] bg-[#FAF8F4] py-12 sm:py-16 lg:py-20">
+          <div className="tg-container">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="min-w-0">
+                <p className="tg-kicker">Open Now · Top Rated</p>
+                <h2 className="tg-section-title">Popular restaurants</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('discover')}
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap text-base font-semibold text-[#C2410C] transition-colors duration-150 hover:text-[#9A3412]"
+              >
+                Browse full directory
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 xl:gap-6 2xl:gap-7">
+              {popularRestaurants.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => onSelectRestaurant(r.id)}
+                  className="tg-card-interactive group flex h-full flex-col overflow-hidden text-left"
+                >
+                  <SafeFoodImage
+                    src={getCuisineImage(r.cuisine)}
+                    alt={r.name}
+                    fallbackLabel={r.cuisine}
+                    aspectClass="aspect-[16/10]"
+                    className="border-b border-[#E6E0D5]"
+                    imgClassName="transition-opacity duration-150 group-hover:opacity-95"
+                  />
+                  <div className="flex flex-1 flex-col p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate text-sm font-semibold uppercase tracking-wider text-[#78716C]">
+                        {r.cuisine} · {r.city}
+                      </p>
+                      <span className="tg-status-safe">Open</span>
+                    </div>
+                    <h3 className="mt-2 line-clamp-1 font-display text-xl font-semibold text-[#1C1917] transition-colors duration-150 group-hover:text-[#C2410C]">
+                      {r.name}
+                    </h3>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[15px] text-[#57534E] tabular-nums">
+                      <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-semibold text-[#1C1917]">
+                        <Star className="h-4 w-4 fill-[#C2410C] text-[#C2410C]" aria-hidden="true" />
+                        {r.rating.toFixed(1)}
+                      </span>
+                      <span aria-hidden="true" className="text-[#D6CFC2]">·</span>
+                      <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap">
+                        <Clock className="h-4 w-4 text-[#78716C]" aria-hidden="true" />
+                        {r.min_eta_minutes} min
+                      </span>
+                      <span aria-hidden="true" className="text-[#D6CFC2]">·</span>
+                      <span className="whitespace-nowrap">{formatPriceRange(r)}</span>
+                    </div>
+                    <span className="mt-auto inline-flex items-center gap-1 border-t border-[#E6E0D5]/80 pt-3.5 text-sm font-semibold text-[#C2410C]">
+                      View menu
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Section 4: Featured Dishes (live from public recommendations) */}
+      {featuredDishes.length > 0 && (
+        <section className="border-t border-[#E6E0D5] bg-white py-12 sm:py-16 lg:py-20">
+          <div className="tg-container">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="min-w-0">
+                <p className="tg-kicker inline-flex items-center gap-1.5">
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  Handpicked Matches
+                </p>
+                <h2 className="tg-section-title">Featured dishes right now</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('chat')}
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap text-base font-semibold text-[#C2410C] transition-colors duration-150 hover:text-[#9A3412]"
+              >
+                Ask Genie for yours
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 xl:gap-6 2xl:gap-7">
+              {featuredDishes.map((rec) => {
+                const dish = rec.top_recommended_dish;
+                if (!dish) return null;
+                return (
+                  <button
+                    key={`${rec.id}-${dish.id}`}
+                    type="button"
+                    onClick={() => onSelectRestaurant(rec.id)}
+                    className="tg-card-interactive group flex h-full flex-col overflow-hidden text-left"
+                  >
+                    <SafeFoodImage
+                      src={getCuisineImage(rec.cuisine)}
+                      alt={dish.name}
+                      fallbackLabel={rec.cuisine}
+                      aspectClass="aspect-[16/10]"
+                      className="border-b border-[#E6E0D5]"
+                      imgClassName="transition-opacity duration-150 group-hover:opacity-95"
+                    />
+                    <div className="flex flex-1 flex-col p-5">
+                      <p className="truncate text-sm font-semibold uppercase tracking-wider text-[#78716C]">
+                        {rec.name} · {rec.cuisine}
+                      </p>
+                      <h3 className="mt-1.5 line-clamp-1 font-display text-xl font-semibold text-[#1C1917] transition-colors duration-150 group-hover:text-[#C2410C]">
+                        {dish.name}
+                      </h3>
+                      <div className="mt-2.5 flex items-baseline justify-between gap-2 tabular-nums">
+                        <span className="text-lg font-semibold text-[#1C1917]">
+                          {formatINR(dish.price)}
+                        </span>
+                        <span className="text-sm text-[#78716C]">
+                          Est. total {formatINR(dish.estimated_total)}
+                        </span>
+                      </div>
+                      <div className="mt-auto flex items-center justify-between gap-2 border-t border-[#E6E0D5]/80 pt-3.5 text-sm">
+                        <span className="inline-flex items-center gap-1 font-semibold text-[#1C1917] tabular-nums">
+                          <Star className="h-4 w-4 fill-[#C2410C] text-[#C2410C]" aria-hidden="true" />
+                          {rec.rating.toFixed(1)} · {rec.min_eta_minutes} min
+                        </span>
+                        <span className="font-semibold text-[#C2410C]">Order</span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Section 5: How Guardrails Work */}
       <section className="border-t border-[#E6E0D5] bg-[#FAF8F4] py-12 sm:py-16 lg:py-20">
         <div className="tg-container">
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3 xl:gap-7">
+          <div className="max-w-2xl">
+            <p className="tg-kicker">Safety-First Architecture</p>
+            <h2 className="tg-section-title">How Twiggy Genie keeps every order checked</h2>
+          </div>
+          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3 xl:gap-7">
             <div className="tg-card flex h-full flex-col p-6">
-              <UtensilsCrossed className="h-6 w-6 shrink-0 text-[#C2410C]" aria-hidden="true" />
+              <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#FFF1EB] text-[#C2410C]">
+                <UtensilsCrossed className="h-5 w-5" aria-hidden="true" />
+              </div>
               <h3 className="mt-4 font-display text-xl font-semibold text-[#1C1917]">
                 Dietary &amp; allergen enforcement
               </h3>
@@ -172,7 +419,9 @@ export function LandingView({
               </p>
             </div>
             <div className="tg-card flex h-full flex-col p-6">
-              <ShieldCheck className="h-6 w-6 shrink-0 text-[#C2410C]" aria-hidden="true" />
+              <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#FFF1EB] text-[#C2410C]">
+                <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+              </div>
               <h3 className="mt-4 font-display text-xl font-semibold text-[#1C1917]">
                 Single-use order confirmation
               </h3>
@@ -182,7 +431,9 @@ export function LandingView({
               </p>
             </div>
             <div className="tg-card flex h-full flex-col p-6">
-              <MessageSquare className="h-6 w-6 shrink-0 text-[#C2410C]" aria-hidden="true" />
+              <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#FFF1EB] text-[#C2410C]">
+                <MessageSquare className="h-5 w-5" aria-hidden="true" />
+              </div>
               <h3 className="mt-4 font-display text-xl font-semibold text-[#1C1917]">
                 Remote MCP commerce tools
               </h3>

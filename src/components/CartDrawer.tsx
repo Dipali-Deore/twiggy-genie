@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Minus, Plus, ShieldAlert, Trash2, X, AlertTriangle } from 'lucide-react';
+import { Minus, Plus, ShieldAlert, ShoppingBag, Trash2, X, AlertTriangle } from 'lucide-react';
 import type { CartView } from '../types';
 import { formatAllergenLabel, formatINR } from '../lib/api';
 
@@ -74,8 +74,16 @@ export function CartDrawer({
 
         <div className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
           {!hasItems ? (
-            <div className="flex h-full flex-col items-center justify-center text-center">
-              <p className="font-display text-xl font-semibold text-[#1C1917]">Your bag is empty</p>
+            <div className="flex h-full flex-col items-center justify-center px-4 text-center">
+              <span
+                aria-hidden="true"
+                className="flex h-14 w-14 items-center justify-center rounded-full bg-[#FFF1EB] text-[#C2410C]"
+              >
+                <ShoppingBag className="h-7 w-7" />
+              </span>
+              <p className="mt-4 font-display text-2xl font-semibold text-[#1C1917]">
+                Your bag is empty
+              </p>
               <p className="mt-2 max-w-xs text-[15px] leading-relaxed text-[#57534E]">
                 Ask Genie for a tailored meal or browse open restaurants across 6 cities.
               </p>
@@ -85,7 +93,7 @@ export function CartDrawer({
                   onClose();
                   onBrowse();
                 }}
-                className="tg-btn-dark mt-5"
+                className="tg-btn-primary mt-6"
               >
                 Explore Restaurants
               </button>

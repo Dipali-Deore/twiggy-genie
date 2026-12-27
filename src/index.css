@@ -111,19 +111,60 @@
     @apply mt-1.5 font-display text-3xl font-semibold leading-[1.12] text-[#1C1917] sm:text-4xl lg:text-[2.5rem];
   }
 
-  /* Single-elevation card surface */
-  .tg-card {
-    @apply min-w-0 rounded-lg border border-[#E6E0D5] bg-white;
+  /* Consistent section heading (24-30px) */
+  .tg-section-title {
+    @apply mt-1.5 font-display text-2xl font-semibold leading-[1.18] text-[#1C1917] sm:text-[1.875rem];
   }
 
-  /* Interactive card hover state (border color shift only — zero layout jump) */
+  /* Consistent card title (18-22px) */
+  .tg-card-title {
+    @apply font-display text-lg font-semibold leading-snug text-[#1C1917] sm:text-[1.25rem];
+  }
+
+  /* Consistent KPI numeric value (26-34px) */
+  .tg-kpi-value {
+    @apply mt-2 font-display text-[1.875rem] font-semibold leading-none tracking-tight tabular-nums text-[#1C1917] sm:text-[2.125rem];
+  }
+
+  /* Consistent form field label (>=14px) */
+  .tg-label {
+    @apply block text-sm font-semibold text-[#44403C];
+  }
+
+  /* Single-elevation card surface with subtle warm shadow */
+  .tg-card {
+    @apply min-w-0 rounded-lg border border-[#E6E0D5] bg-white shadow-[0_1px_2px_rgba(28,25,23,0.04)];
+  }
+
+  /* Interactive card hover state (border accent + gentle shadow elevation — zero layout jump) */
   .tg-card-interactive {
-    @apply min-w-0 rounded-lg border border-[#E6E0D5] bg-white transition-colors duration-150 hover:border-[#C2410C]/65;
+    @apply min-w-0 rounded-lg border border-[#E6E0D5] bg-white shadow-[0_1px_2px_rgba(28,25,23,0.04)] transition-[border-color,box-shadow] duration-150 hover:border-[#C2410C]/65 hover:shadow-[0_6px_18px_rgba(28,25,23,0.07)];
+  }
+
+  /* Subtle reusable status indicators (real states only) */
+  .tg-status-safe {
+    @apply inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-[#15803D]/25 bg-[#F0FDF4] px-2 py-0.5 text-sm font-semibold text-[#15803D];
+  }
+
+  .tg-status-warn {
+    @apply inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-[#B45309]/25 bg-[#FFFBEB] px-2 py-0.5 text-sm font-semibold text-[#92400E];
+  }
+
+  .tg-status-danger {
+    @apply inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-[#B91C1C]/25 bg-[#FEF2F2] px-2 py-0.5 text-sm font-semibold text-[#B91C1C];
+  }
+
+  .tg-status-accent {
+    @apply inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-[#C2410C]/25 bg-[#FFF1EB] px-2 py-0.5 text-sm font-semibold text-[#9A3412];
+  }
+
+  .tg-status-neutral {
+    @apply inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-2 py-0.5 text-sm font-medium text-[#57534E];
   }
 
   /* Unified button primitives (single-line labels, >=46px target, readable 16px typography) */
   .tg-btn-primary {
-    @apply inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#C2410C] px-5 py-2.5 text-base font-semibold text-white transition-colors duration-150 hover:bg-[#9A3412] disabled:cursor-not-allowed disabled:bg-[#E6E0D5] disabled:text-[#78716C];
+    @apply inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-[#C2410C] px-5 py-2.5 text-base font-semibold text-white shadow-[0_1px_2px_rgba(194,65,12,0.2)] transition-colors duration-150 hover:bg-[#9A3412] disabled:cursor-not-allowed disabled:bg-[#E6E0D5] disabled:text-[#78716C] disabled:shadow-none;
   }
 
   .tg-btn-dark {
@@ -131,7 +172,7 @@
   }
 
   .tg-btn-secondary {
-    @apply inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#E6E0D5] bg-white px-5 py-2.5 text-base font-medium text-[#1C1917] transition-colors duration-150 hover:border-[#1C1917] disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-[46px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-[#E6E0D5] bg-white px-5 py-2.5 text-base font-medium text-[#1C1917] shadow-[0_1px_2px_rgba(28,25,23,0.03)] transition-colors duration-150 hover:border-[#1C1917] disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .tg-btn-ghost {
@@ -140,7 +181,7 @@
 
   /* Unified form input & select (16px everywhere for comfortable reading & zero iOS Safari zoom) */
   .tg-input {
-    @apply min-h-[46px] w-full min-w-0 rounded-md border border-[#E6E0D5] bg-white px-3.5 py-2.5 text-base text-[#1C1917] placeholder:text-[#78716C] transition-colors duration-150 focus:border-[#1C1917] focus:outline-none;
+    @apply min-h-[46px] w-full min-w-0 rounded-md border border-[#E6E0D5] bg-white px-3.5 py-2.5 text-base text-[#1C1917] placeholder:text-[#78716C] transition-colors duration-150 hover:border-[#D6CFC2] focus:border-[#C2410C] focus:outline-none;
   }
 
   /* Unified subtle notice banners (no thick left borders) */
@@ -159,6 +200,21 @@
   .tg-notice-safe {
     @apply rounded-md border border-[#15803D]/30 bg-[#F0FDF4] p-4 text-[15px] leading-relaxed text-[#166534];
   }
+}
+
+@keyframes tg-typing-bounce {
+  0%, 80%, 100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+.tg-typing-dot {
+  animation: tg-typing-bounce 1.2s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
