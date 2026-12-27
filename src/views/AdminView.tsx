@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   XCircle,
 } from 'lucide-react';
+import { SelectMenu } from '../components/SelectMenu';
 import { ApiError, apiFetch, formatINR } from '../lib/api';
 import type { AdminAnalyticsReport, AiEvaluationReport } from '../types';
 
@@ -204,17 +205,19 @@ export function AdminView({ token, isAdmin }: AdminViewProps) {
               <label htmlFor="analytics-window" className="font-medium text-[#57534E]">
                 Time range:
               </label>
-              <select
+              <SelectMenu
                 id="analytics-window"
+                ariaLabel="Time range"
                 value={windowOpt}
-                onChange={(e) => setWindowOpt(e.target.value as WindowOption)}
-                className="tg-input w-auto min-w-[160px]"
-              >
-                <option value="7">Last 7 days</option>
-                <option value="30">Last 30 days</option>
-                <option value="90">Last 90 days</option>
-                <option value="all">All time</option>
-              </select>
+                onChange={(val) => setWindowOpt(val as WindowOption)}
+                className="min-w-[180px]"
+                options={[
+                  { value: '7', label: 'Last 7 days' },
+                  { value: '30', label: 'Last 30 days' },
+                  { value: '90', label: 'Last 90 days' },
+                  { value: 'all', label: 'All time' },
+                ]}
+              />
               <label className="ml-1 inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-md border border-[#D6CFC2] bg-white px-4 py-2 text-base text-[#1C1917]">
                 <input
                   type="checkbox"

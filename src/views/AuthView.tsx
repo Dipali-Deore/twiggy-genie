@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { AlertCircle, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { SafeFoodImage } from '../components/SafeFoodImage';
+import { SelectMenu } from '../components/SelectMenu';
 import { ALL_ALLERGENS, ALL_CITIES, HERO_IMAGE, apiFetch, formatAllergenLabel } from '../lib/api';
 import type { DietType, User } from '../types';
 
@@ -314,34 +315,36 @@ export function AuthView({ onAuthenticated, onNotify }: AuthViewProps) {
                     <label htmlFor="auth-pref-city" className="tg-label">
                       City
                     </label>
-                    <select
+                    <SelectMenu
                       id="auth-pref-city"
+                      ariaLabel="City"
                       value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      className="tg-input mt-1.5 bg-[#FAF8F4]"
-                    >
-                      {ALL_CITIES.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setCity}
+                      searchable
+                      searchPlaceholder="Search city…"
+                      className="mt-1.5"
+                      buttonClassName="bg-[#FAF8F4]"
+                      options={ALL_CITIES.map((c) => ({ value: c, label: c }))}
+                    />
                   </div>
                   <div>
                     <label htmlFor="auth-pref-diet" className="tg-label">
                       Diet
                     </label>
-                    <select
+                    <SelectMenu
                       id="auth-pref-diet"
+                      ariaLabel="Diet"
                       value={diet}
-                      onChange={(e) => setDiet(e.target.value as DietType)}
-                      className="tg-input mt-1.5 bg-[#FAF8F4]"
-                    >
-                      <option value="veg">Vegetarian</option>
-                      <option value="jain">Jain</option>
-                      <option value="eggetarian">Eggetarian</option>
-                      <option value="nonveg">Non-Vegetarian</option>
-                    </select>
+                      onChange={(val) => setDiet(val as DietType)}
+                      className="mt-1.5"
+                      buttonClassName="bg-[#FAF8F4]"
+                      options={[
+                        { value: 'veg', label: 'Vegetarian' },
+                        { value: 'jain', label: 'Jain' },
+                        { value: 'eggetarian', label: 'Eggetarian' },
+                        { value: 'nonveg', label: 'Non-Vegetarian' },
+                      ]}
+                    />
                   </div>
                   <div>
                     <label htmlFor="auth-pref-budget" className="tg-label">

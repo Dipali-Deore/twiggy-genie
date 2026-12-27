@@ -14,6 +14,7 @@ import {
   Star,
 } from 'lucide-react';
 import { SafeFoodImage } from '../components/SafeFoodImage';
+import { SelectMenu } from '../components/SelectMenu';
 import {
   ALL_CITIES,
   ALL_CUISINES,
@@ -430,22 +431,23 @@ export function DiscoverView({
                   className="tg-input tabular-nums"
                 />
               </div>
-              <div className="min-w-0 sm:w-36">
+              <div className="min-w-0 sm:w-44">
                 <label htmlFor="menu-min-spice" className="sr-only">
                   Minimum spice level
                 </label>
-                <select
+                <SelectMenu
                   id="menu-min-spice"
+                  ariaLabel="Minimum spice level"
                   value={menuMinSpice}
-                  onChange={(e) => setMenuMinSpice(e.target.value)}
-                  className="tg-input"
-                >
-                  <option value="">Any spice</option>
-                  <option value="1">Mild (1+)</option>
-                  <option value="3">Spicy (3+)</option>
-                  <option value="4">Hot (4+)</option>
-                  <option value="5">Fiery (5)</option>
-                </select>
+                  onChange={setMenuMinSpice}
+                  options={[
+                    { value: '', label: 'Any spice' },
+                    { value: '1', label: 'Mild (1+)' },
+                    { value: '3', label: 'Spicy (3+)' },
+                    { value: '4', label: 'Hot (4+)' },
+                    { value: '5', label: 'Fiery (5)' },
+                  ]}
+                />
               </div>
               {user && (
                 <label className="col-span-2 flex min-h-[44px] cursor-pointer items-center gap-2.5 text-base font-medium text-[#44403C] sm:col-span-1">
@@ -676,13 +678,13 @@ export function DiscoverView({
 
       {/* Filters (structured card + interactive cuisine quick-filter strip) */}
       <section aria-label="Filter restaurants" className="tg-card mt-6 p-4 sm:p-5">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-12">
-          <div className="relative min-w-0 sm:col-span-2 lg:col-span-4 xl:col-span-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(0,1.75fr)_minmax(0,0.95fr)_minmax(0,1.05fr)_minmax(0,1.25fr)_minmax(0,0.95fr)]">
+          <div className="relative min-w-0 sm:col-span-2 lg:col-span-3 xl:col-span-1">
             <label htmlFor="discover-search" className="sr-only">
               Search restaurant, dish, or ID
             </label>
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#78716C]"
+              className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#5E5852]"
               aria-hidden="true"
             />
             <input
@@ -690,76 +692,81 @@ export function DiscoverView({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search restaurant, dish, or ID (R001)…"
-              className="tg-input bg-[#FAF8F4] pl-9"
+              placeholder="Search restaurant, dish, or ID…"
+              className="tg-input bg-[#FAF8F4] pl-11"
             />
           </div>
-          <div className="min-w-0 xl:col-span-2">
+          <div className="min-w-0">
             <label htmlFor="discover-city" className="sr-only">
               City
             </label>
-            <select
+            <SelectMenu
               id="discover-city"
+              ariaLabel="City"
               value={city}
-              onChange={(e) => setCity(e.target.value)}
-              className="tg-input bg-[#FAF8F4]"
-            >
-              <option value="All">All cities</option>
-              {ALL_CITIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+              onChange={setCity}
+              searchable
+              searchPlaceholder="Search city…"
+              buttonClassName="bg-[#FAF8F4]"
+              options={[
+                { value: 'All', label: 'All cities' },
+                ...ALL_CITIES.map((c) => ({ value: c, label: c })),
+              ]}
+            />
           </div>
-          <div className="min-w-0 xl:col-span-2">
+          <div className="min-w-0">
             <label htmlFor="discover-cuisine" className="sr-only">
               Cuisine
             </label>
-            <select
+            <SelectMenu
               id="discover-cuisine"
+              ariaLabel="Cuisine"
               value={cuisine}
-              onChange={(e) => setCuisine(e.target.value)}
-              className="tg-input bg-[#FAF8F4]"
-            >
-              <option value="All">All cuisines</option>
-              {ALL_CUISINES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+              onChange={setCuisine}
+              searchable
+              searchPlaceholder="Search cuisine…"
+              buttonClassName="bg-[#FAF8F4]"
+              options={[
+                { value: 'All', label: 'All cuisines' },
+                ...ALL_CUISINES.map((c) => ({ value: c, label: c })),
+              ]}
+            />
           </div>
-          <div className="min-w-0 xl:col-span-2">
+          <div className="min-w-0">
             <label htmlFor="discover-eta" className="sr-only">
               Maximum delivery time
             </label>
-            <select
+            <SelectMenu
               id="discover-eta"
+              ariaLabel="Maximum delivery time"
               value={maxEta}
-              onChange={(e) => setMaxEta(e.target.value)}
-              className="tg-input bg-[#FAF8F4]"
-            >
-              <option value="">Any delivery time</option>
-              <option value="25">Under 25 min</option>
-              <option value="30">Under 30 min</option>
-              <option value="40">Under 40 min</option>
-            </select>
+              onChange={setMaxEta}
+              buttonClassName="bg-[#FAF8F4]"
+              options={[
+                { value: '', label: 'Any delivery time' },
+                { value: '25', label: 'Under 25 min' },
+                { value: '30', label: 'Under 30 min' },
+                { value: '40', label: 'Under 40 min' },
+              ]}
+            />
           </div>
-          <div className="min-w-0 xl:col-span-2">
+          <div className="min-w-0">
             <label htmlFor="discover-rating" className="sr-only">
               Minimum rating
             </label>
-            <select
+            <SelectMenu
               id="discover-rating"
+              ariaLabel="Minimum rating"
               value={minRating}
-              onChange={(e) => setMinRating(e.target.value)}
-              className="tg-input bg-[#FAF8F4]"
-            >
-              <option value="">Any rating</option>
-              <option value="4">4.0+ stars</option>
-              <option value="4.3">4.3+ stars</option>
-            </select>
+              onChange={setMinRating}
+              align="right"
+              buttonClassName="bg-[#FAF8F4]"
+              options={[
+                { value: '', label: 'Any rating' },
+                { value: '4', label: '4.0+ stars' },
+                { value: '4.3', label: '4.3+ stars' },
+              ]}
+            />
           </div>
         </div>
 
@@ -800,21 +807,23 @@ export function DiscoverView({
               />
               <span className="whitespace-nowrap">Open restaurants only</span>
             </label>
-            <div className="min-w-0">
+            <div className="min-w-[210px]">
               <label htmlFor="discover-price-band" className="sr-only">
                 Price band
               </label>
-              <select
+              <SelectMenu
                 id="discover-price-band"
+                ariaLabel="Price band"
                 value={maxPriceBand}
-                onChange={(e) => setMaxPriceBand(e.target.value)}
-                className="tg-input w-auto min-w-[180px] bg-[#FAF8F4]"
-              >
-                <option value="">Any price range</option>
-                <option value="1">₹ Budget</option>
-                <option value="2">₹₹ Moderate</option>
-                <option value="3">₹₹₹ Upscale</option>
-              </select>
+                onChange={setMaxPriceBand}
+                buttonClassName="bg-[#FAF8F4]"
+                options={[
+                  { value: '', label: 'Any price range' },
+                  { value: '1', label: '₹ Budget' },
+                  { value: '2', label: '₹₹ Moderate' },
+                  { value: '3', label: '₹₹₹ Upscale' },
+                ]}
+              />
             </div>
             {hasActiveFilters && (
               <button

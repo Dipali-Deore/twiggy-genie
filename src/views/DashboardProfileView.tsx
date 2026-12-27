@@ -14,6 +14,7 @@ import {
   UserCog,
   Wallet,
 } from 'lucide-react';
+import { SelectMenu } from '../components/SelectMenu';
 import {
   ALL_ALLERGENS,
   ALL_CITIES,
@@ -651,21 +652,20 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
                 <label htmlFor="profile-city" className="tg-label">
                   City
                 </label>
-                <select
+                <SelectMenu
                   id="profile-city"
+                  ariaLabel="City"
                   value={city}
-                  onChange={(e) => {
+                  onChange={(val) => {
                     setSaveSuccess(null);
-                    setCity(e.target.value);
+                    setCity(val);
                   }}
-                  className="tg-input mt-1.5 bg-[#FAF8F4]"
-                >
-                  {ALL_CITIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
+                  searchable
+                  searchPlaceholder="Search city…"
+                  className="mt-1.5"
+                  buttonClassName="bg-[#FAF8F4]"
+                  options={ALL_CITIES.map((c) => ({ value: c, label: c }))}
+                />
               </div>
             </div>
 
@@ -703,20 +703,23 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
                 <label htmlFor="profile-diet" className="tg-label">
                   Diet preference
                 </label>
-                <select
+                <SelectMenu
                   id="profile-diet"
+                  ariaLabel="Diet preference"
                   value={diet}
-                  onChange={(e) => {
+                  onChange={(val) => {
                     setSaveSuccess(null);
-                    setDiet(e.target.value as DietType);
+                    setDiet(val as DietType);
                   }}
-                  className="tg-input mt-1.5 bg-[#FAF8F4]"
-                >
-                  <option value="veg">Vegetarian</option>
-                  <option value="jain">Jain</option>
-                  <option value="eggetarian">Eggetarian</option>
-                  <option value="nonveg">Non-Vegetarian</option>
-                </select>
+                  className="mt-1.5"
+                  buttonClassName="bg-[#FAF8F4]"
+                  options={[
+                    { value: 'veg', label: 'Vegetarian' },
+                    { value: 'jain', label: 'Jain' },
+                    { value: 'eggetarian', label: 'Eggetarian' },
+                    { value: 'nonveg', label: 'Non-Vegetarian' },
+                  ]}
+                />
               </div>
               <div>
                 <label htmlFor="profile-budget" className="tg-label">
@@ -743,23 +746,26 @@ export function ProfileView({ token, user, onUserUpdated, onNotify }: ProfileVie
                 <label htmlFor="profile-spice" className="tg-label">
                   Spice level (0–5)
                 </label>
-                <select
+                <SelectMenu
                   id="profile-spice"
+                  ariaLabel="Spice level"
                   value={spice}
-                  onChange={(e) => {
+                  onChange={(val) => {
                     setSaveSuccess(null);
-                    setSpice(e.target.value);
+                    setSpice(val);
                   }}
-                  className="tg-input mt-1.5 bg-[#FAF8F4]"
-                >
-                  <option value="">No preference</option>
-                  <option value="0">0 — Sweet / None</option>
-                  <option value="1">1 — Mild</option>
-                  <option value="2">2 — Medium-mild</option>
-                  <option value="3">3 — Medium-spicy</option>
-                  <option value="4">4 — Spicy</option>
-                  <option value="5">5 — Fiery</option>
-                </select>
+                  className="mt-1.5"
+                  buttonClassName="bg-[#FAF8F4]"
+                  options={[
+                    { value: '', label: 'No preference' },
+                    { value: '0', label: '0 — Sweet / None' },
+                    { value: '1', label: '1 — Mild' },
+                    { value: '2', label: '2 — Medium-mild' },
+                    { value: '3', label: '3 — Medium-spicy' },
+                    { value: '4', label: '4 — Spicy' },
+                    { value: '5', label: '5 — Fiery' },
+                  ]}
+                />
               </div>
             </div>
           </div>

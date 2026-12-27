@@ -115,28 +115,28 @@ export function LandingView({
   return (
     <div className="w-full min-w-0 bg-[#FAF8F4]">
       {/* Section 1: Editorial Split Hero */}
-      <section className="tg-container pb-10 pt-6 sm:pb-12 sm:pt-8 lg:pb-12 lg:pt-7 xl:pb-16 xl:pt-10">
-        <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12 lg:gap-10 xl:gap-14 2xl:gap-16">
+      <section className="tg-container pb-10 pt-5 sm:pb-12 sm:pt-7 lg:pb-10 lg:pt-5 xl:pb-14 xl:pt-8">
+        <div className="grid grid-cols-1 items-stretch gap-7 lg:grid-cols-12 lg:gap-9 xl:gap-12 2xl:gap-16">
           <div className="flex min-w-0 flex-col justify-center lg:col-span-6">
             <p className="tg-kicker">
               {stats
                 ? `${stats.restaurants} Restaurants · ${stats.dishes.toLocaleString('en-IN')} Dishes · ${stats.cities.length} Cities`
                 : 'Six Indian Cities · Checked Menus'}
             </p>
-            <h1 className="mt-2.5 font-display text-[2.25rem] font-semibold leading-[1.08] text-[#1C1917] sm:text-[2.75rem] lg:text-[3rem] xl:text-[3.25rem] 2xl:text-[3.5rem]">
+            <h1 className="mt-2 font-display text-[2.2rem] font-semibold leading-[1.06] text-[#1C1917] sm:text-[2.6rem] lg:text-[2.5rem] xl:text-[2.95rem] 2xl:text-[3.2rem]">
               Your cravings, your preferences, your perfect meal — powered by AI.
             </h1>
-            <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-[#44403C] sm:text-lg">
+            <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#44403C] sm:text-[1.05rem]">
               Tell Twiggy Genie your budget, spice level, delivery window, and dietary
               rules. Every menu item is validated against allergen exclusions, live
               restaurant hours, and explicit order confirmation.
             </p>
 
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <button
                 type="button"
                 onClick={() => onNavigate('chat')}
-                className="tg-btn-primary min-h-[52px] w-full px-7 py-3 sm:w-auto"
+                className="tg-btn-primary min-h-[50px] w-full px-6 py-2.5 sm:w-auto"
               >
                 <MessageSquare className="h-[18px] w-[18px]" aria-hidden="true" />
                 Order with Genie
@@ -144,36 +144,36 @@ export function LandingView({
               <button
                 type="button"
                 onClick={() => onNavigate('discover')}
-                className="tg-btn-secondary min-h-[52px] w-full border-[#1C1917] px-7 py-3 sm:w-auto"
+                className="tg-btn-secondary min-h-[50px] w-full border-[#1C1917] px-6 py-2.5 sm:w-auto"
               >
                 Browse Menus
                 <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="mt-6 grid grid-cols-3 gap-4 border-t border-[#E6E0D5] pt-4 sm:gap-6">
+            <div className="mt-5 grid grid-cols-3 gap-4 border-t border-[#E6E0D5] pt-3.5 sm:gap-6">
               <div className="min-w-0">
-                <p className="font-display text-3xl font-semibold tabular-nums text-[#1C1917] sm:text-[2rem]">
+                <p className="font-display text-3xl font-semibold tabular-nums text-[#1C1917] sm:text-[1.95rem]">
                   {stats?.restaurants ?? 120}
                 </p>
-                <p className="mt-1 text-[15px] font-medium text-[#57534E]">Verified kitchens</p>
+                <p className="mt-0.5 text-[0.9rem] font-medium text-[#57534E]">Verified kitchens</p>
               </div>
               <div className="min-w-0">
-                <p className="font-display text-3xl font-semibold tabular-nums text-[#1C1917] sm:text-[2rem]">
+                <p className="font-display text-3xl font-semibold tabular-nums text-[#1C1917] sm:text-[1.95rem]">
                   {stats ? stats.dishes.toLocaleString('en-IN') : '3,000+'}
                 </p>
-                <p className="mt-1 text-[15px] font-medium text-[#57534E]">Menu dishes</p>
+                <p className="mt-0.5 text-[0.9rem] font-medium text-[#57534E]">Menu dishes</p>
               </div>
               <div className="min-w-0">
-                <p className="font-display text-3xl font-semibold tabular-nums text-[#1C1917] sm:text-[2rem]">
+                <p className="font-display text-3xl font-semibold tabular-nums text-[#1C1917] sm:text-[1.95rem]">
                   {stats?.cities.length ?? 6}
                 </p>
-                <p className="mt-1 text-[15px] font-medium text-[#57534E]">Indian cities</p>
+                <p className="mt-0.5 text-[0.9rem] font-medium text-[#57534E]">Indian cities</p>
               </div>
             </div>
 
-            <div className="mt-5 rounded-lg border border-[#E6E0D5] bg-white px-5 py-4 shadow-[0_1px_2px_rgba(28,25,23,0.03)]">
-              <p className="text-[15px] font-semibold text-[#57534E]">Try an example request:</p>
+            <div className="mt-4 rounded-lg border border-[#E6E0D5] bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(28,25,23,0.03)]">
+              <p className="text-[0.9rem] font-semibold text-[#57534E]">Try an example request:</p>
               <button
                 type="button"
                 onClick={() =>
@@ -181,7 +181,7 @@ export function LandingView({
                     'Order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I am vegetarian.'
                   )
                 }
-                className="mt-1 block text-left text-base font-medium leading-relaxed text-[#1C1917] transition-colors duration-150 hover:text-[#C2410C]"
+                className="mt-0.5 block text-left text-[0.95rem] font-medium leading-snug text-[#1C1917] transition-colors duration-150 hover:text-[#C2410C]"
               >
                 “Order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I am vegetarian.”
                 <span className="ml-1.5 inline-flex items-center gap-0.5 font-semibold text-[#C2410C]">
@@ -197,7 +197,7 @@ export function LandingView({
               src={HERO_IMAGE}
               alt="Editorial Indian dinner table spread with saffron biryani, crispy dosa, paneer tikka, and mint chutney"
               fallbackLabel="Twiggy Genie Indian Kitchen Spread"
-              aspectClass="aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[460px] xl:min-h-[500px] 2xl:min-h-[560px]"
+              aspectClass="aspect-[16/10] lg:aspect-auto lg:h-full lg:min-h-[440px] xl:min-h-[480px] 2xl:min-h-[540px]"
               className="rounded-xl border border-[#E6E0D5] shadow-[0_8px_24px_rgba(28,25,23,0.06)]"
               priority
             />
